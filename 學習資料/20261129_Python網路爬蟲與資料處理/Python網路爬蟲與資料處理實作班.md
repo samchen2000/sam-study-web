@@ -132,6 +132,90 @@ print(nums_a & nums_b)      # 交集 (兩者皆有)：{3, 4}
 print(nums_a | nums_b)      # 聯集 (全部合併)：{1, 2, 3, 4, 5, 6}
 ```
 ### 上課筆記
+1. 上課會議室網址 : https://meet.google.com/bsp-czbs-qvk?authuser=0&pli=1
+2. 安裝 Anaconda Navigator (Anaconda3)
+3. 進入 Jupyter
+4. 建立一個 Folder, 再增加file ,  因為是使用 Jupyter, 所以副檔名為 ipynb .
+5. 如果要使用 Anaconda 安裝 延伸程式 "! pip install "
+6. 第一支程式 " print("Hello, World")
+7. 執行快捷鍵 `Ctrl` + `Enter` or `Shift` + `Enter`
+   ```python
+   # x = 變數是一個箱子, 只能裝一份資料(值) 變數不能憑空存在的, 必須要有值才能使用(呼叫)
+   # 變數要使用必須先賦值
+   # 賦值 "= " , 例: x=3 把3 這個值 賦予到變數x
+   x=3 
+   print(2 * x * 1 + 3 )
+   #值可以是各式各樣的格式
+   #變數可以重賦賦值, 會把舊值覆蓋掉
+   首飾 = "項鍊", "手環", "戒指"
+   print(首飾)
+   ```
+8. 資料型態
+   
+```python
+#數字 運算
+# 檢查格式的函示 type()
+#int 整數 integer
+#float 浮點數
+print(3 + 4)#加法
+print(3 - 4, type(3-4))#減法
+print(3 * 4)#乘法
+print(3 / 4, type(3/4))#除法, 除法的輸出必為浮點數
+print(3 ** 4)#n次法
+print(3 // 4)#商數整數方法
+print(3 % 4)#取餘數法
+```
+```python
+#晚餐 1000元, 外加稅額5% 服務費一成, 請計算出總應付額?
+#denner = 1000
+denner = input("輸入晚餐菜單金額")
+denner = int(denner)
+other = 5 # %
+service = 10 # %
+denner_1 = denner + denner * (service/100)
+denner_2 = denner_1 * (other/100) 
+list = "應付總額 : "
+print("晚餐+服務費 : ", denner_1)
+print("外加稅額 : ", denner_2)
+print(list, denner_1 + denner_1 * (other/100))
+```
+```python
+# str 字串 string 任意文字與符號以""或'' 標註, 按照順序排列而組成的一個值(一個字叫做字元, 但python 將兩者融合.
+hello = "Hello, World!!"
+print(hello,type(hello))
+#字串運算
+print(hello+"!?")# 串接, 字串+字串, 按照順序組成新字串
+print(hello*3)#重複 字串*整數 重複幾次組成新字串
+print("10"+"3"*2)
+```
+```python
+#輸入 input("提示詞(純文字)") 產生輸入框, 在程式執行中取得人工輸入的資料, 輸出必為字串
+輸入 = input("請輸入數字")
+print(輸入, type(輸入))
+輸入 = int(輸入)
+print(輸入, )
+```
+```python
+old = input("輸入你的年齡")
+old_year = input("輸入你的年分")
+old = int(old)
+old_year = int(old_year)
+西元 =  old + 1911
+退休年 = old_year + 65 
+工作年 = 65 - old
+今年_西元 = 2026
+今年_國曆 = 105
+result = 工作年
+if result > 31:
+    print ("辛苦了還有", result , "年, 慢慢熬吧!" )
+elif result <= 30 and result >= 10:
+    print ("辛苦了只剩", result, "年,撐一下就過去了!")
+else:
+    print ("撐住阿!! 剩下", result, "年就可以退休了!!!")
+print("退休預計年(西元) : ", 今年_西元 + 工作年, "年")
+print("退休預計年(國曆) : ", 今年_國曆 + 工作年, "年")
+print("退休年(西元)", 退休年)
+```
 ---
 ### 第二周
 ### - 布林值、條件判斷 

@@ -216,6 +216,93 @@ print("退休預計年(西元) : ", 今年_西元 + 工作年, "年")
 print("退休預計年(國曆) : ", 今年_國曆 + 工作年, "年")
 print("退休年(西元)", 退休年)
 ```
+9. 索引
+```python
+#索引選取 [] index 從集合中特定資料 集合[索引值]
+n = "-3"
+print(hello, hello[0])
+print(hello[int(n)-3])
+print (hello[3:7])# 選取區間,有頭沒尾
+print (hello[-4:-2])#選取區間可以超過範圍
+print (hello[3:]) #從頭
+print (hello[:7]) #到尾
+print (hello[:])#從頭到尾
+print(hello[1:9:2])#1~9(捨去9), 間隔2, 取得1,3,5,7
+print(hello[8:2:-2])#倒選
+```
+```python
+alphabet = "abcdefghijklmnopqrstuvwxyz"
+#1. cfilo
+print(alphabet, alphabet[2:15:3])
+#2. Z~a
+print(alphabet, alphabet[-1:-27:-1])
+print(alphabet, alphabet[::-1])
+#3. xsni
+print(alphabet, alphabet[23:6:-5])
+```
+10 清單(list)
+```python
+#清單 list 由多個值按照順序排列而成的值
+number = [1,2,"3","四",[5,6,"七"],8,"nine"]
+print(number[4][1])
+print(number[6][1])
+print(number[-1][2])
+print(number[1:5])
+print(number[2] + "10") #串接 字串只能加字串
+print(number + ["10"]) #串接 清單只能加清單
+print(number*3) #重複
+number.append(["10"])#添加項目
+print(number)
+number[0] = "壹"#修改指定位置的值
+print(number)
+number.insert(2,"0")#插入值到指定位置
+print(number)
+number.remove("0")#刪除指定的值
+print(number)
+del number[-1]
+print(number)
+```
+```python
+#補充:tuple 元組, 是建立後就不能變更的list
+tup = (1, "2", "三")
+print(tup[1])
+one, two, three = tup #可一次拆開賦值
+print(one, two, three)
+tup[1] = "two" #無法修改
+```
+11. 字典 (disctionary)
+```python
+#字典 dictuinary 由鍵值對組合而成, 值沒有順序, 鍵只能是數字或字串
+#movie = {"名稱"":"","上映日":{"年":,"月":,"日":}, "演員":[], "時長":}
+movie = {"名稱":"復仇者聯盟",
+         "上映日":{"年":2021,"月":7,"日":25}, 
+         "演員":["美國隊長","鋼鐵人","雷神","綠巨人","黑寡婦","鷹眼"], 
+         "時長":134, 3.14 :"pi",
+         "演員":["美國隊長","鋼鐵人","雷神","綠巨人","黑寡婦","鷹眼", "蜘蛛人", "奇異博士"] #有重複key時 ,會在先出現的位置採用後出現的值.
+        }   
+print(movie)
+print(movie["名稱"])#不能用順序選取值
+print(movie[3.14])
+movie["導演"] = "約翰"#新增與修改都是指定key後賦值
+movie[3.13] = "p1p"
+del movie["時長"]#刪除
+print(movie)
+print(movie.keys()) #取得key
+print(movie.values()) # 取得value
+print(movie.items()) # 取得key:value
+```
+```python
+#集合 set{,} 沒有順序,可修改,不會重複的list,方便處理文氏圖計算
+set1={1,2,3,4}
+set2={2,5,8,2}
+#set1.add(0)
+print(set1,set2)
+#集合運算
+print(set1|set2)#合集
+print(set1&set2)#交集
+print(set1-set2)#只在set1
+print(set2-set1)#只在set2
+```
 ---
 ### 第二周
 ### - 布林值、條件判斷 

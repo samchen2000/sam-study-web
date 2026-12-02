@@ -133,7 +133,30 @@
             font-size: 0.9rem;
             border-top: 1px solid #e0e0e0;
         }
+        .img-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin: 1.5rem 0;
+        }
 
+        .img-container img {
+            width: 100%;
+            max-width: 700px;
+            height: auto;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .img-caption {
+            font-size: 0.95rem;
+            color: var(--color-secondary-text);
+            text-align: center;
+            font-style: italic;
+            margin-top: 0.5rem;
+        }
         /* Back to Top Button Styles */
         #back-to-top-btn {
             display: none; /* Hidden by default */

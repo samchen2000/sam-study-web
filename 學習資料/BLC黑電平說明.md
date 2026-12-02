@@ -2,21 +2,21 @@
 
 ## 1. 定義
 
-BLC（Black Level Correction，黑電平校正）是 ISP 流程中的前端校正步驟，用來扣除 sensor 在無光或低光時仍會輸出的底部偏移值，使 RAW 的黑位回到接近 0。[web:1][web:2]
+BLC（Black Level Correction，黑電平校正）是 ISP 流程中的前端校正步驟，用來扣除 sensor 在無光或低光時仍會輸出的底部偏移值，使 RAW 的黑位回到接近 0。
 
-這個偏移通常來自暗電流、器件偏置、ADC pedestal，以及讀出電路的固定誤差。[web:1][web:13]
+這個偏移通常來自暗電流、器件偏置、ADC pedestal，以及讀出電路的固定誤差。
 
 ---
 
 ## 2. 為什麼要做
 
-若不做 BLC，畫面暗部會發灰、黑位抬高，甚至出現偏綠或偏紫等色偏問題。[web:3][web:10]
+若不做 BLC，畫面暗部會發灰、黑位抬高，甚至出現偏綠或偏紫等色偏問題。
 
 BLC 的目的包括：
 
-- 消除 sensor 固有偏移。[web:1][web:2]
-- 讓 R、Gr、Gb、B 四個通道黑位一致。[web:3][web:15]
-- 提供正確的 RAW 基準，避免影響 AWB、Demosaic、Gamma 與後續影像處理。[web:1][web:3]
+- 消除 sensor 固有偏移。
+- 讓 R、Gr、Gb、B 四個通道黑位一致。
+- 提供正確的 RAW 基準，避免影響 AWB、Demosaic、Gamma 與後續影像處理。
 
 ---
 

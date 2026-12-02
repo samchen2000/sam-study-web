@@ -1,0 +1,7296 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPROC（Color Processing，色彩處理）說明</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet">
+    <!-- KaTeX for crisp math formula rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+        onload="renderMathInElement(document.body, {
+            delimiters: [
+                {left: '$$', right: '$$', display: true},
+                {left: '$', right: '$', display: false}
+            ],
+            throwOnError: false
+        });"></script>
+    <style>
+        :root {
+            --color-bg: #FDFDFD;
+            --color-primary-text: #2C3E50;
+            --color-secondary-text: #6A737D;
+            --color-accent: #E67E22;
+            --color-subtle-bg: #FFFBE6;
+            --font-heading: 'Noto Serif TC', serif;
+            --font-body: 'Noto Sans TC', sans-serif;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background-color: var(--color-bg);
+            color: var(--color-secondary-text);
+            line-height: 1.8;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            padding: 2rem;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1, h2, h3, h4 {
+            font-family: var(--font-heading);
+            color: var(--color-primary-text);
+            border-bottom: 1px solid #e0e0e0;
+            padding-bottom: 0.5rem;
+            margin-top: 2.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            border-bottom-width: 2px;
+            margin-top: 1rem;
+        }
+
+        h2 {
+            font-size: 2rem;
+        }
+
+        h3 {
+            font-size: 1.5rem;
+            border-bottom-style: dashed;
+        }
+
+        h4 {
+            font-size: 1.2rem;
+            border-bottom-style: dotted;
+        }
+
+        img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 5px;
+            margin: 15px 0;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+        }
+
+        figure {
+            margin: 1.5rem 0;
+            text-align: center;
+        }
+
+        figcaption {
+            font-size: 0.9rem;
+            color: var(--color-secondary-text);
+            margin-top: 0.5rem;
+            font-style: italic;
+        }
+
+        p {
+            margin-bottom: 1.2rem;
+        }
+
+        ul, ol {
+            padding-left: 2rem;
+        }
+
+        li {
+            margin-bottom: 1rem;
+        }
+
+        strong {
+            color: var(--color-primary-text);
+        }
+
+        hr {
+            margin: 2.5rem 0;
+            border: 0;
+            border-top: 1px dashed #e0e0e0;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            margin-bottom: 1.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 0;
+            background-color: #fff;
+            border: 1px solid #e0e0e0;
+        }
+
+        th, td {
+            padding: 0.9rem 1rem;
+            border: 1px solid #e0e0e0;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f9f9f9;
+            color: var(--color-primary-text);
+        }
+
+        pre {
+            background: #fafafa;
+            border: 1px solid #e0e0e0;
+            padding: 1rem;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin-bottom: 1.5rem;
+            border-radius: 4px;
+        }
+
+        code {
+            background: #f2f2f2;
+            padding: 0.15rem 0.35rem;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+        }
+
+        pre code {
+            background: transparent;
+            padding: 0;
+        }
+
+        .math-formula {
+            background-color: var(--color-subtle-bg);
+            padding: 1rem 1.5rem;
+            border-left: 4px solid var(--color-accent);
+            margin: 1rem 0 1.5rem 0;
+            font-family: 'Courier New', monospace;
+            font-size: 1.1rem;
+            color: var(--color-primary-text);
+            border-radius: 0 4px 4px 0;
+            overflow-x: auto;
+        }
+
+        .navbar {
+            background-color: var(--color-primary-text);
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .navbar-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .navbar-brand {
+            font-family: var(--font-heading);
+            font-size: 1.5rem;
+            color: var(--color-bg);
+            text-decoration: none;
+        }
+
+        .nav-links a {
+            color: #ecf0f1;
+            text-decoration: none;
+            margin-left: 1.5rem;
+            font-size: 1rem;
+            transition: color 0.3s ease;
+        }
+
+        .nav-links a:hover {
+            color: var(--color-accent);
+        }
+
+        .footer {
+            background-color: #f8f9fa;
+            color: var(--color-secondary-text);
+            text-align: center;
+            padding: 1.5rem 2rem;
+            margin-top: 3rem;
+            font-size: 0.9rem;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        #back-to-top-btn {
+            display: none;
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 99;
+            border: none;
+            outline: none;
+            background-color: var(--color-accent);
+            color: white;
+            cursor: pointer;
+            padding: 12px 16px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            line-height: 1;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            transition: opacity 0.3s, visibility 0.3s, background-color 0.3s;
+            text-decoration: none;
+        }
+
+        #back-to-top-btn:hover {
+            background-color: #d35400;
+        }
+
+        .image-pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .image-pair figure {
+            margin: 0;
+        }
+
+        @media (max-width: 600px) {
+            .image-pair {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-content">
+            <a href="#" class="navbar-brand">Sam's Study Notes</a>
+            <div class="nav-links">
+                <a href="../index.html">首頁</a>
+                <a href="../study_notes.html">文章</a>
+                <a href="#">關於我</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="container">
+<h1>CPROC（Color Processing，色彩處理）說明</h1>
+<p>在相機的影像信號處理（ISP）管線中，CPROC（Color Processing，色彩處理）通常位於色彩空間轉換與伽馬校正等核心基礎處理之後、輸出最終 RGB 影像前的階段。它是針對影像進行主觀畫質微調（Fine-tuning）與色彩風格化（Styling）的重要模組。
+依照調整的項目可以分為:</p>
+<figure>
+    <img src="../image/Study_note_image/CPROC/調整項目.webp" alt="調整項目">
+    <figcaption>調整項目</figcaption>
+</figure>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>項次</th>
+<th>項目</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.</td>
+<td>飽和度（Saturation）</td>
+</tr>
+<tr>
+<td>2.</td>
+<td>色相（Hue）</td>
+</tr>
+<tr>
+<td>3.</td>
+<td>亮度 / 明度（Brightness / Value）</td>
+</tr>
+<tr>
+<td>4.</td>
+<td>對比度（Contrast）</td>
+</tr>
+<tr>
+<td>5.</td>
+<td>3D / 2D NR (Noise Reduction，二維/三維降噪)</td>
+</tr>
+<tr>
+<td>6.</td>
+<td>HDR / WDR (High Dynamic Range / Wide Dynamic Range，高動態範圍)</td>
+</tr>
+<tr>
+<td>7.</td>
+<td>Crosstalk / Green Equal (通道串擾與綠色平衡)</td>
+</tr>
+<tr>
+<td>8.</td>
+<td>PFC (Purple Fringing Compensation，紫邊補償)</td>
+</tr>
+<tr>
+<td>9.</td>
+<td>False Color (假色抑制)</td>
+</tr>
+<tr>
+<td>10.</td>
+<td>Sharpness (銳利度調整)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以下是 CPROC 常見的調整項目與其對應的目的：</p>
+<h1>一、 主要調整目的與項目說明</h1>
+<h2>1. 飽和度（Saturation）</h2>
+<h3>一、什麼是飽和度？</h3>
+<p>飽和度描述的是色彩的純度：一個顏色裡「純色成分」佔多少、「灰色成分」佔多少。</p>
+<figure>
+    <img src="../image/Study_note_image/CPROC/飽和度.webp" alt="飽和度">
+    <figcaption>飽和度</figcaption>
+</figure>
+<ul>
+<li>高飽和度：顏色純粹、濃郁、鮮豔（如消防車的紅）</li>
+<li>低飽和度：混入較多灰色，顏色淡雅、含蓄（如莫蘭迪色系）</li>
+<li>飽和度為 0：完全沒有色彩，變成灰階（黑白照片）</li>
+</ul>
+<pre><code>一個簡單的比喻：把一滴紅墨水滴進水裡。水越少，紅越濃（高飽和）；水越多，紅越淡（低飽和）；全是水，就沒有顏色了。</code></pre>
+<figure>
+    <img src="../image/Study_note_image/CPROC/飽和度_1.webp" alt="飽和度比喻">
+    <figcaption>飽和度比喻</figcaption>
+</figure>
+<h4>調整目的：控制色彩是顯得濃郁、鮮豔，還是淡雅、自然。</h4>
+<p>適度提高飽和度能讓景物（如藍天、綠草、花朵）更討好人眼；若過低則會趨近於黑白或灰階。</p>
+<h4>項目說明：調整畫面中色彩的純度與鮮豔程度。</h4>
+<h3>二、飽和度的數學原理</h3>
+<ol>
+<li>HSV / HSL 色彩模型
+- 在 HSV 模型中，飽和度的定義為：</li>
+</ol>
+<div class="math-formula">$$S = \frac{\max(R,G,B) - \min(R,G,B)}{\max(R,G,B)}$$</div>
+<p>也就是 RGB 三個通道的差距越大，飽和度越高；三者越接近，越趨近灰色。
+舉例（RGB 範圍 0–255）：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>顏色</th>
+<th>R</th>
+<th>G</th>
+<th>B</th>
+<th>飽和度</th>
+<th>說明</th>
+<th>色塊</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>純紅</td>
+<td>255</td>
+<td>0</td>
+<td>0</td>
+<td>100%</td>
+<td>通道差距最大</td>
+<td><span style="display: inline-block; width: 14px; height: 14px; background-color: #FF0000; border-radius: 3px;"></span> 純紅</td>
+</tr>
+<tr>
+<td>淡紅（粉）</td>
+<td>255</td>
+<td>128</td>
+<td>128</td>
+<td>約 50%</td>
+<td>混入一些灰/白</td>
+<td><span style="display: inline-block; width: 14px; height: 14px; background-color: #FF8080; border-radius: 3px;"></span> 淡紅（粉）</td>
+</tr>
+<tr>
+<td>灰紅</td>
+<td>200</td>
+<td>150</td>
+<td>150</td>
+<td>約 25%</td>
+<td>通道差距小</td>
+<td><span style="display: inline-block; width: 14px; height: 14px; background-color: #C89696; border-radius: 3px;"></span> 灰紅</td>
+</tr>
+<tr>
+<td>灰色</td>
+<td>128</td>
+<td>128</td>
+<td>128</td>
+<td>0%</td>
+<td>三通道相等</td>
+<td><span style="display: inline-block; width: 14px; height: 14px; background-color: #808080; border-radius: 3px;"></span> 灰色</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="2">
+<li>調整飽和度的運算概念
+軟體調整飽和度，本質上是調整每個像素偏離灰階的程度：
+先算出該像素的灰階值（亮度）$Y = 0.299R + 0.587G + 0.114B$
+把原色與灰階值做「拉開」或「拉近」：</li>
+</ol>
+<div class="math-formula">$$C_{new} = Y + k \times (C_{old} - Y)$$</div>
+<ul>
+<li>
+<p>$k &gt; 1$：遠離灰色 → 飽和度提高</p>
+</li>
+<li>
+<p>$k = 1$：不變</p>
+</li>
+<li>
+<p>$0 &lt; k &lt; 1$：靠近灰色 → 飽和度降低</p>
+</li>
+<li>
+<p>$k = 0$：完全等於灰階 → 黑白</p>
+</li>
+</ul>
+<p>數值舉例： 某像素 R=200, G=100, B=100，灰階值 Y≈133。取 k = 1.5：</p>
+<p>R' = 133 + 1.5×(200−133) ≈ 233
+G' = 133 + 1.5×(100−133) ≈ 84
+B' = 133 + 1.5×(100−133) ≈ 84</p>
+<p>結果：紅更紅、綠藍更暗，色彩更濃郁。</p>
+<h3>三、影像上的調整效果</h3>
+<ol>
+<li>提高飽和度
+<strong>效果</strong>： 色彩鮮豔、對比感強、畫面有活力。</li>
+</ol>
+<h4>適合的場景：</h4>
+<ul>
+<li>藍天、海洋：讓藍色更通透</li>
+<li>綠草、樹葉：讓植物更青翠</li>
+<li>花朵、水果、美食：更討喜、更有食慾</li>
+<li>日出日落：強化橘紅天空的戲劇感</li>
+</ul>
+<h4>常見風險：</h4>
+<ul>
+<li><strong>色彩溢出（Clipping）</strong>：某個通道衝到 255，細節消失，變成一整塊死色</li>
+<li><strong>膚色失真</strong>：人像變得橘紅、不自然</li>
+<li><strong>色階斷層（Banding）</strong>：天空漸層出現明顯的條紋</li>
+<li><strong>雜訊變色</strong>：暗部雜訊被放大成彩色噪點</li>
+</ul>
+<ol start="2">
+<li>降低飽和度
+效果： 色彩沉靜、內斂、質感高級。</li>
+</ol>
+<h4>適合的場景：</h4>
+<ul>
+<li><strong>人像</strong>：膚色更自然、柔和</li>
+<li><strong>復古、膠片風格</strong>：低飽和 + 偏色調</li>
+<li><strong>極簡、冷淡風</strong>：莫蘭迪色系</li>
+<li><strong>街拍、紀實攝影</strong>：重視氛圍而非色彩
+<strong>極端情況</strong>： 飽和度降為 0 即成黑白照，常用於強調光影、構圖、情緒。</li>
+</ul>
+<h3>四、舉例對照</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>場景</th>
+<th>原始問題</th>
+<th>建議調整</th>
+<th>效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>陰天風景照</td>
+<td>灰濛濛、色彩平淡</td>
+<td>飽和度 +20～+30</td>
+<td>草地、花朵色彩回來</td>
+</tr>
+<tr>
+<td>晴天藍天</td>
+<td>已經夠藍</td>
+<td>小幅 +10 或不動</td>
+<td>避免天空過度青藍</td>
+</tr>
+<tr>
+<td>人像照</td>
+<td>皮膚偏橘紅</td>
+<td>飽和度 −10～−15</td>
+<td>膚色更自然</td>
+</tr>
+<tr>
+<td>美食照</td>
+<td>食物看起來不新鮮</td>
+<td>飽和度 +15～+25</td>
+<td>更有食慾</td>
+</tr>
+<tr>
+<td>懷舊風格</td>
+<td>太鮮豔、太現代</td>
+<td>飽和度 −30</td>
+<td>柔和復古感</td>
+</tr>
+<tr>
+<td>夕陽</td>
+<td>色彩不夠戲劇</td>
+<td>飽和度 +25，搭配加強暖色</td>
+<td>天空更濃烈</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>五、調整時的實務技巧</h3>
+<ul>
+<li>適度原則：多數照片調整 ±10～±30 已足夠，避免過猶不及</li>
+<li>分色調整：用 HSL 面板單獨調整特定顏色（例如只加強藍天、不動膚色）</li>
+<li>注意亮度配合：高飽和度的顏色通常也需要適當的明度，否則顯得髒或沉</li>
+<li>螢幕色域：在廣色域螢幕上看起來剛好的飽和度，在一般螢幕或印刷時可能過頭</li>
+<li>觀察直方圖：確認 R、G、B 通道沒有被推到邊緣而削頂</li>
+</ul>
+<h3>六、重點整理</h3>
+<ul>
+<li>飽和度 = 色彩的純度，由 RGB 三通道的差距決定</li>
+<li>提高飽和度 → 色彩濃郁鮮豔；降低 → 淡雅自然，到 0 即灰階</li>
+<li>本質運算是拉開或拉近色彩與灰階之間的距離</li>
+<li>調整要適度，並留意膚色、爆色與色階斷層</li>
+</ul>
+<h2>2. 色相（Hue）</h2>
+<h3>一、什麼是色相？</h3>
+<p>色相描述的是 <strong>「這是什麼顏色」</strong>，也就是色彩的相貌：偏紅、偏黃、偏綠還是偏藍。
+它對應光的波長：不同波長的可見光，被人眼感受成不同的顏色。在影像處理中，色相用一個角度（0°～360°） 表示，排列在色相環上。</p>
+<figure>
+    <img src="../image/Study_note_image/CPROC/色相環.webp" alt="色相環">
+    <figcaption>色相環</figcaption>
+</figure>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>角度</th>
+<th>顏色</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0° / 360°</td>
+<td>紅</td>
+</tr>
+<tr>
+<td>60°</td>
+<td>黃</td>
+</tr>
+<tr>
+<td>120°</td>
+<td>綠</td>
+</tr>
+<tr>
+<td>180°</td>
+<td>青（Cyan）</td>
+</tr>
+<tr>
+<td>240°</td>
+<td>藍</td>
+</tr>
+<tr>
+<td>300°</td>
+<td>洋紅（Magenta）</td>
+</tr>
+</tbody>
+</table>
+</div>
+<pre><code>比喻：色相像收音機的頻道旋鈕，轉動時換的是「哪個台」，而不是音量（明度）或訊號清晰度（飽和度）。</code></pre>
+<figure>
+    <img src="../image/Study_note_image/CPROC/色相.webp" alt="色相">
+    <figcaption>色相</figcaption>
+</figure>
+<p>色相環上<strong>相對 180° 的兩色互為補色</strong>，例如紅↔青、綠↔洋紅、藍↔黃。這對色偏修正很重要。
+- 調整目的：微調整體色調傾向，修正微小的環境色偏。
+或者營造特殊的藝術風格與氛圍（例如將膚色或某些色彩導向特定的視覺感受）。
+- 項目說明：調整整體畫面色彩的旋轉角度或特定色彩的相貌傾向（例如偏紅、偏黃、偏綠或偏藍）。</p>
+<h3>二、色相的數學原理</h3>
+<ol>
+<li>由 RGB 計算色相</li>
+</ol>
+<h3>令 $\Delta = \max(R,G,B) - \min(R,G,B)$，則：</h3>
+<div class="math-formula">$$
+H = \begin{cases}
+60° \times \left(\dfrac{G-B}{\Delta} \bmod 6\right) &amp; \text{最大值為 R} \\[2mm]
+60° \times \left(\dfrac{B-R}{\Delta} + 2\right) &amp; \text{最大值為 G} \\[2mm]
+60° \times \left(\dfrac{R-G}{\Delta} + 4\right) &amp; \text{最大值為 B}
+\end{cases}
+$$</div>
+<p><strong>意義</strong>： 色相取決於哪個通道最強，以及另外兩個通道的相對比例。</p>
+<p>舉例：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>顏色</th>
+<th>R</th>
+<th>G</th>
+<th>B</th>
+<th>色相</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>純紅</td>
+<td>255</td>
+<td>0</td>
+<td>0</td>
+<td>0°</td>
+<td>R 最大，G=B</td>
+</tr>
+<tr>
+<td>橘黃</td>
+<td>255</td>
+<td>200</td>
+<td>0</td>
+<td>約 47°</td>
+<td>R最大，G 偏多，往黃靠</td>
+</tr>
+<tr>
+<td>純綠</td>
+<td>0</td>
+<td>255</td>
+<td>0</td>
+<td>120°</td>
+<td>G 最大</td>
+</tr>
+<tr>
+<td>天藍</td>
+<td>0</td>
+<td>128</td>
+<td>255</td>
+<td>約 210°</td>
+<td>B 最大，G 偏多，往青靠</td>
+</tr>
+<tr>
+<td>膚色</td>
+<td>224</td>
+<td>172</td>
+<td>140</td>
+<td>約 23°</td>
+<td>R 最大，G 略多於 B，落在紅橙之間</td>
+</tr>
+<tr>
+<td>灰色</td>
+<td>128</td>
+<td>128</td>
+<td>128</td>
+<td>無定義</td>
+<td>$\Delta = 0$，沒有色相可言</td>
+</tr>
+</tbody>
+</table>
+</div>
+<pre><code>灰階像素沒有色相，所以調整色相不會影響黑、白、灰。</code></pre>
+<ol start="2">
+<li>調整色相＝旋轉角度</li>
+</ol>
+<div class="math-formula">$$H_{new} = (H_{old} + \theta) \bmod 360°$$</div>
+<p>數值舉例（膚色，原色相約 23°）：
+- $\theta = -5°$ → 18°：更偏紅潤
+- $\theta = +5°$ → 28°：更偏黃橙
+- $\theta = +180°$ → 203°：變成藍色系（顏色反轉成補色）
+同一個像素在飽和度、明度不變的情況下，只有「顏色種類」改變。</p>
+<h3>三、影像上的調整方式</h3>
+<ol>
+<li>全域色相旋轉
+整張圖的所有顏色一起旋轉相同角度。
+小角度（±5°～±15°）：整體色調微微偏移，可用於風格化
+大角度（±90°以上）：顏色完全錯亂，如紅花變藍、綠草變紫，屬於創意特效</li>
+<li>分色相調整（HSL 面板）
+只針對特定顏色範圍微調，這是實務上最常用的方式。以 Lightroom 為例：</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>調整的顏色</th>
+<th>往負方向</th>
+<th>往正方向</th>
+<th>典型用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>紅</td>
+<td>偏洋紅／紫</td>
+<td>偏橙</td>
+<td>調整嘴唇、紅花</td>
+</tr>
+<tr>
+<td>橙</td>
+<td>偏紅</td>
+<td>偏黃</td>
+<td>調整膚色</td>
+</tr>
+<tr>
+<td>黃</td>
+<td>偏橙</td>
+<td>偏綠</td>
+<td>調整秋葉、燈光</td>
+</tr>
+<tr>
+<td>綠</td>
+<td>偏黃綠（暖</td>
+<td>偏青綠（冷）</td>
+<td>調整草地、樹葉</td>
+</tr>
+<tr>
+<td>藍</td>
+<td>偏青</td>
+<td>偏紫</td>
+<td>調整天空、海水</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>四、調整目的與舉例</h3>
+<ol>
+<li>微調色調傾向、修正局部色偏</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>場景</th>
+<th>問題</th>
+<th>調整</th>
+<th>效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>人像</td>
+<td>膚色偏黃、顯得氣色差</td>
+<td>橙色色相 −5～−10</td>
+<td>膚色偏紅潤、健康</td>
+</tr>
+<tr>
+<td>人像</td>
+<td>膚色偏紅、像曬傷</td>
+<td>橙色色相 +5</td>
+<td>膚色偏黃、自然</td>
+</tr>
+<tr>
+<td>風景</td>
+<td>草地偏黃綠、顯得枯黃</td>
+<td>綠色色相 +10～+15</td>
+<td>草地偏翠綠、青蔥</td>
+</tr>
+<tr>
+<td>風景</td>
+<td>草地太冷、偏青</td>
+<td>綠色色相 −10</td>
+<td>草地偏黃綠、溫暖</td>
+</tr>
+<tr>
+<td>天空</td>
+<td>藍天偏青、不夠深邃</td>
+<td>藍色色相 +5～+10</td>
+<td>偏純藍、更有深度</td>
+</tr>
+<tr>
+<td>室內</td>
+<td>日光燈下白牆偏綠</td>
+<td>綠色色相往洋紅方向微調</td>
+<td>色偏減輕</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="2">
+<li>營造藝術風格與氛圍
+- 青橙色調（Teal &amp; Orange）：將膚色維持在橙色、陰影與天空推向青色，利用補色對比，是電影感調色的經典配方
+- 秋日風格：綠色色相往黃色偏移，整片樹葉變金黃
+- 冷調科幻感：綠、黃往青藍推
+- 夢幻粉紫風：藍天往紫色偏、紅往洋紅偏
+- 特效／創意：全域旋轉 180°，製造「負片」或超現實效果</li>
+</ol>
+<h3>五、常見風險與注意事項</h3>
+<ol>
+<li>膚色最敏感：人眼對膚色變化極為敏銳，±5° 就會明顯改變氣色，人像調整幅度宜小</li>
+<li>牽連性：調整某一色相會連帶影響所有該色範圍的物體（例如調整橙色，會同時改變膚色、木頭、橘子）。必要時要搭配遮罩局部調整</li>
+<li>明度會跟著感受改變：色相轉動後，感知亮度會變。黃色看起來比藍色亮，所以黃轉藍後可能顯得變暗</li>
+<li>色相接縫不自然：如果只調一個色相範圍，邊緣處可能出現生硬的顏色斷層</li>
+<li>螢幕與印刷差異：某些色相（如鮮豔的青、洋紅）超出印刷色域，轉換後會被壓縮，與螢幕看到的不同</li>
+<li>不要與飽和度過度同步：色相偏移後若飽和度同時拉高，更容易產生不自然的色彩</li>
+</ol>
+<h3>六、重點整理</h3>
+<ul>
+<li>色相 = 色彩的種類／相貌，用色相環上的 0°～360° 角度表示</li>
+<li>由 RGB 中最強的通道與另外兩通道的比例決定</li>
+<li>調整色相 = 旋轉角度，不改變明度與飽和度，也不影響灰階</li>
+<li>小幅調整用來修正局部色偏（膚色、草地、天空）</li>
+<li>大幅調整用來創造風格與氛圍</li>
+<li>整體色偏優先用白平衡，局部顏色細修才用色相</li>
+</ul>
+<h2>3. 亮度 / 明度（Brightness / Value）</h2>
+<h3>一、什麼是亮度／明度？</h3>
+<p>亮度描述的是 <strong>「這個顏色有多亮、多暗」</strong>，與色相（什麼顏色）、飽和度（多鮮豔）彼此獨立。</p>
+<figure>
+    <img src="../image/Study_note_image/CPROC/亮度.webp" alt="亮度/明度">
+    <figcaption>亮度/明度</figcaption>
+</figure>
+<ul>
+<li>高明度：明亮、輕盈、通透</li>
+<li>低明度：深沉、厚重、有重量感</li>
+<li>明度為 0：純黑</li>
+<li>明度為最大：純白（或該色相最亮的狀態）</li>
+</ul>
+<pre><code>比喻：像調光燈的旋鈕。轉動時，房間的顏色種類沒變，只是整體變亮或變暗。</code></pre>
+<figure>
+    <img src="../image/Study_note_image/CPROC/亮度_2.webp" alt="亮度/明度比喻">
+    <figcaption>亮度/明度比喻</figcaption>
+</figure>
+<ul>
+<li>調整目的：在不破壞整體曝光曲線的前提下，快速提亮或壓暗畫面的主觀視覺亮度，增強整體的通透感或層次感。</li>
+<li>項目說明：調整影像整體或色彩空間中的明暗程度。</li>
+</ul>
+<h3>二、「亮度」這個詞的不同定義</h3>
+<p>在影像處理中，「亮度」其實有好幾種意義，容易混淆：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>名稱</th>
+<th>英文</th>
+<th>定義</th>
+<th>常見出現位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>明度</td>
+<td>Value（HSV 的 V）</td>
+<td>$V = \max(R,G,B)$</td>
+<td>HSV 色彩模型</td>
+</tr>
+<tr>
+<td>亮度</td>
+<td>Lightness（HSL 的 L）</td>
+<td>　$L = \dfrac{\max + \min}{2}$</td>
+<td>HSL 色彩模型</td>
+</tr>
+<tr>
+<td>光亮度</td>
+<td>Luma（Y）</td>
+<td>$Y = 0.299R + 0.587G + 0.114B$</td>
+<td>影像／視訊處理</td>
+</tr>
+<tr>
+<td>感知明度</td>
+<td>$L^*$（CIELAB）</td>
+<td>依人眼感知均勻化</td>
+<td>色彩管理、精確調色</td>
+</tr>
+</tbody>
+</table>
+</div>
+<figure>
+    <img src="../image/Study_note_image/CPROC/亮度_1.webp" alt="亮度/明度">
+    <figcaption>亮度/明度</figcaption>
+</figure>
+<h4>這四種指標雖然都與「明暗」有關，但計算方式與貼近人眼視覺的程度不同：</h4>
+<ol>
+<li><strong>明度（Value, HSV）</strong>：取 $R、G、B$ 三通道的最大值，最直接反映某個通道的最高強度，但純色在 $V$ 滿載時仍顯得鮮豔而不像「白」。</li>
+<li><strong>亮度（Lightness, HSL）</strong>：以最大與最小通道的平均定義，當 $L=100\%$ 時會趨近白色，適合用來觀察從暗到亮對稱變化的模型。</li>
+<li><strong>光亮度（Luma, Y）</strong>：依權重加權（綠光權重最高、藍光最低），比單純取最大或平均更貼近人眼對不同顏色的明暗感受，廣泛用於視訊與影像編碼。</li>
+<li><strong>感知明度（$L^*$, CIELAB）</strong>：以人眼視覺感知均勻化為核心設計，在跨色彩空間轉換、色彩管理與精確調色時能維持更一致的明暗步進。</li>
+</ol>
+<h3>為什麼要區分？ 因為人眼對三原色的敏感度不同：</h3>
+<h3>綠色最敏感（權重約 0.587）</h3>
+<h3>紅色次之（約 0.299）</h3>
+<h3>藍色最不敏感（約 0.114）</h3>
+<p>所以純黃（255,255,0）看起來比純藍（0,0,255）亮非常多，雖然兩者在 HSV 的 V 都是 100%。
+舉例對照（RGB 0–255）：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>顏色</th>
+<th>R</th>
+<th>G</th>
+<th>B</th>
+<th>V（HSV）</th>
+<th>Y（Luma）</th>
+<th>視覺感受</th>
+<th>色塊</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>純黃</td>
+<td>255</td>
+<td>255</td>
+<td>0</td>
+<td>255</td>
+<td>約 226</td>
+<td>很亮</td>
+<td><span style="display: inline-block; width: 14px; height: 14px; background-color: #FFFF00; border-radius: 3px;"></span> 純黃</td>
+</tr>
+<tr>
+<td>純綠</td>
+<td>0</td>
+<td>255</td>
+<td>0</td>
+<td>255</td>
+<td>約 150</td>
+<td>偏亮</td>
+<td><span style="display: inline-block; width: 14px; height: 14px; background-color: #00FF00; border-radius: 3px;"></span> 純綠</td>
+</tr>
+<tr>
+<td>純紅</td>
+<td>255</td>
+<td>0</td>
+<td>0</td>
+<td>255</td>
+<td>約 76</td>
+<td>中等</td>
+<td><span style="display: inline-block; width: 14px; height: 14px; background-color: #FF0000; border-radius: 3px;"></span> 純紅</td>
+</tr>
+<tr>
+<td>純藍</td>
+<td>0</td>
+<td>0</td>
+<td>255</td>
+<td>255</td>
+<td>約 29</td>
+<td>很暗</td>
+<td><span style="display: inline-block; width: 14px; height: 14px; background-color: #0000FF; border-radius: 3px;"></span> 純藍</td>
+</tr>
+</tbody>
+</table>
+</div>
+<pre><code>這說明：V 值相同，視覺亮度可以差很多。</code></pre>
+<h3>三、亮度調整的數學原理</h3>
+<ol>
+<li>加法型調整（Brightness，基本亮度）</li>
+</ol>
+<div class="math-formula">$$C_{new} = C_{old} + b$$</div>
+<p>對每個像素的每個通道加上（或減去）一個固定值 $b$。
+數值舉例： 某像素 (100, 80, 60)，$b = +40$：
+- 結果：(140, 120, 100)，整體變亮
+特性：
+- 運算簡單，整張圖等量平移
+- 整個直方圖左右平移
+- 暗部會被拉起來變灰、發白，缺乏層次
+- 亮部容易被推到 255 而削頂，細節消失</p>
+<ol start="2">
+<li>乘法型調整（增益／曝光）</li>
+</ol>
+<div class="math-formula">$$C_{new} = g \times C_{old}$$</div>
+<ul>
+<li>$g &gt; 1$：變亮；$g &lt; 1$：變暗</li>
+</ul>
+<h3>黑色（0）永遠保持為 0，不會被拉灰</h3>
+<h3>更接近真實相機曝光值（EV） 的變化：每 +1 EV ≈ 亮度乘以 2</h3>
+<p>數值舉例： 某像素 (100, 80, 60)，$g = 1.4$：
+結果：(140, 112, 84)，保留了通道間的比例，色彩關係較自然
+3. 伽瑪調整（Gamma，非線性亮度）</p>
+<div class="math-formula">$$C_{new} = 255 \times \left(\frac{C_{old}}{255}\right)^{\gamma}$$</div>
+<ul>
+<li>
+<p>$\gamma &lt; 1$：中間調提亮，黑點與白點不動</p>
+</li>
+<li>
+<p>$\gamma &gt; 1$：中間調壓暗
+數值舉例（$\gamma = 0.7$）：</p>
+</li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>輸入</th>
+<th>輸出</th>
+<th>變化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>不變（黑點）</td>
+</tr>
+<tr>
+<td>64</td>
+<td>約 100</td>
+<td>+36（暗部大幅提亮）</td>
+</tr>
+<tr>
+<td>128</td>
+<td>約 156</td>
+<td>+28（中間調提亮）</td>
+</tr>
+<tr>
+<td>192</td>
+<td>約 213</td>
+<td>+21（亮部小幅提亮）</td>
+</tr>
+<tr>
+<td>255</td>
+<td>255</td>
+<td>不變（白點）</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>這正是「在不破壞整體曝光曲線前提下提亮」的關鍵：Gamma 不會讓亮部爆掉，也不會讓暗部發灰。</p>
+<ol start="4">
+<li>三種方式比較</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>方式</th>
+<th>公式</th>
+<th>黑點</th>
+<th>白點</th>
+<th>亮部削頂風險</th>
+<th>暗部發灰</th>
+<th>適用情境</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>加法</td>
+<td>$C + b$</td>
+<td>被拉起</td>
+<td>容易爆</td>
+<td>高</td>
+<td>會</td>
+<td>快速簡易調整</td>
+</tr>
+<tr>
+<td>乘法</td>
+<td>$g \times C$</td>
+<td>不動</td>
+<td>　容易爆</td>
+<td>中高</td>
+<td>不會</td>
+<td>模擬曝光補償</td>
+</tr>
+<tr>
+<td>Gamma</td>
+<td>$C^{\gamma}$</td>
+<td>不動</td>
+<td>不動</td>
+<td>低</td>
+<td>不會</td>
+<td>提升通透感、保護高低光</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>四、在 HSV／HSL 空間調整明度</h3>
+<p>若只想改變明度、不改變色相與飽和度，需要轉換色彩空間：
+1. RGB → HSV（或 HSL）
+2. 只修改 V（或 L）通道
+3. 轉回 RGB
+優點： 色相和飽和度數值保持不變，不會出現「提亮後顏色偏掉」。</p>
+<h3>注意： 在 HSV 中提高 V，高飽和的顏色看起來未必更亮（如藍色），這是 V 與感知亮度不一致造成的。需要更精確時，建議在 Lab 的 L* 通道調整。</h3>
+<h3>五、舉例對照</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>場景</th>
+<th>原始問題</th>
+<th>建議調整</th>
+<th>效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>逆光人像</td>
+<td>臉部偏暗</td>
+<td>提亮陰影或 Gamma 0.8</td>
+<td>臉部清楚、背景不爆</td>
+</tr>
+<tr>
+<td>陰天風景</td>
+<td>灰暗沉悶</td>
+<td>亮度 +10～+20，搭配對比</td>
+<td>通透、明亮</td>
+</tr>
+<tr>
+<td>過曝天空</td>
+<td>高光發白</td>
+<td>降低高光、整體 −10</td>
+<td>找回雲層細節</td>
+</tr>
+<tr>
+<td>夜景人像</td>
+<td>太暗、雜訊多</td>
+<td>適度提亮，搭配降噪</td>
+<td>主體清楚</td>
+</tr>
+<tr>
+<td>美食照</td>
+<td>暗沉、不誘人</td>
+<td>亮度 +15～+25</td>
+<td>清爽、有食慾</td>
+</tr>
+<tr>
+<td>氛圍人像</td>
+<td>太亮、缺乏情緒</td>
+<td>亮度 −15～−25</td>
+<td>沉穩、有質感</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>六、「亮度」與「曝光」的差別</h3>
+<p>很多軟體同時有「曝光（Exposure）」與「亮度（Brightness）」，兩者不同：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>曝光 Exposure</th>
+<th>亮度 Brightness</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>運算方式</td>
+<td>偏向乘法／線性空間增益</td>
+<td>偏向加法或非線性曲線</td>
+</tr>
+<tr>
+<td>白點、黑點</td>
+<td>白點會被推高（容易爆）</td>
+<td>較平滑地提亮中間調</td>
+</tr>
+<tr>
+<td>對暗部影響</td>
+<td>暗部保持黑</td>
+<td>暗部可能被拉灰</td>
+</tr>
+<tr>
+<td>適用情境</td>
+<td>RAW 檔、曝光不足／過度的修正</td>
+<td>JPEG、微調視覺亮度</td>
+</tr>
+<tr>
+<td>效果</td>
+<td>像「改變拍攝時的進光量」</td>
+<td>像「螢幕亮度旋鈕」</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>實務建議：</h3>
+<ol>
+<li>曝光明顯不準：先調曝光</li>
+<li>想微調整體明暗感：再用亮度或 Gamma</li>
+<li>想保護高光與暗部：優先用 Gamma、曲線或陰影／高光工具</li>
+</ol>
+<h3>七、調整時的實務技巧</h3>
+<ol>
+<li><strong>先看直方圖</strong>：確認亮度分佈是否偏左（太暗）或偏右（太亮），避免只靠肉眼判斷</li>
+<li><strong>避免兩端貼邊</strong>：直方圖最左、最右不要有大量堆疊，否則代表死黑或爆白</li>
+<li><strong>優先使用非線性工具</strong>：曲線（Curves）、Gamma、陰影／高光，比單純拉亮度滑桿更能保留層次</li>
+<li><strong>螢幕亮度會影響判斷</strong>：校正螢幕或在固定環境下調色，避免偏亮或偏暗的誤判</li>
+<li><strong>提亮後補對比與飽和度</strong>：提亮常讓畫面變灰、變淡，可適度增加對比或飽和度補償</li>
+<li><strong>局部調整</strong>：用遮罩或漸層濾鏡只調整需要的區域（如只提亮臉部、只壓暗天空）</li>
+</ol>
+<h3>八、重點整理</h3>
+<ul>
+<li>明度／亮度 = 色彩的明暗程度，與色相、飽和度互相獨立</li>
+<li>有多種定義：V、L、Y（Luma）、L*，視覺亮度與數值不一定一致</li>
+<li>常見運算：加法（平移）、乘法（增益）、Gamma（非線性）</li>
+<li>Gamma 與曲線最能達成「不破壞曝光曲線」的提亮或壓暗</li>
+<li>提亮要小心高光削頂與暗部發灰；壓暗要小心死黑與色彩混濁</li>
+<li>精確調整建議在 Lab 的 L*，或使用曲線工具</li>
+</ul>
+<h2>4. 對比度（Contrast） (部分平台或架構會納入 CPROC 範疇)</h2>
+<h3>一、什麼是對比度？</h3>
+<p>對比度描述的是畫面中最亮與最暗之間的差異幅度，也包括相鄰區域之間明暗差異的強弱。</p>
+<figure>
+    <img src="../image/Study_note_image/CPROC/對比.webp" alt="對比度">
+    <figcaption>對比度</figcaption>
+</figure>
+<ul>
+<li>高對比：亮的很亮、暗的很暗，明暗交界銳利，畫面立體、有衝擊力</li>
+<li>低對比：亮暗接近，畫面柔和、平淡，嚴重時會顯得灰濛濛</li>
+<li>對比為 0：整張圖變成同一種灰，沒有任何明暗差異</li>
+</ul>
+<pre><code>比喻：像拉開或收攏一把尺的刻度。對比度高，是把刻度拉開，亮暗差距大；對比度低，是把刻度擠在一起，差距小。</code></pre>
+<figure>
+    <img src="../image/Study_note_image/CPROC/對比_2.webp" alt="對比度比喻">
+    <figcaption>對比度比喻</figcaption>
+</figure>
+<p><strong>與明度的差別</strong>： 亮度是整體「平移」明暗，對比度是「拉開」明暗的距離。</p>
+<figure>
+    <img src="../image/Study_note_image/CPROC/對比_1.webp" alt="對比度">
+    <figcaption>對比度</figcaption>
+</figure>
+<ul>
+<li>調整目的：讓影像的明暗交界更為鮮明、立體，避免畫面顯得灰暗或平淡。</li>
+<li>項目說明：調整亮部與暗部之間的差異幅度。</li>
+</ul>
+<h3>二、對比度的數學定義</h3>
+<ol>
+<li>常見的量化方式</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>名稱</th>
+<th>公式</th>
+<th>適用情境</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Michelson 對比</td>
+<td>$C = \dfrac{L_{max} - L_{min}}{L_{max} + L_{min}}$</td>
+<td>週期性圖案、條紋、MTF 分析</td>
+</tr>
+<tr>
+<td>Weber 對比</td>
+<td>$C = \dfrac{L - L_b}{L_b}$</td>
+<td>小目標在均勻背景上</td>
+</tr>
+<tr>
+<td>RMS 對比</td>
+<td>$C = \sqrt{\dfrac{1}{N}\sum (I_i - \bar{I})^2}$（即灰階標準差）</td>
+<td>自然影像的整體對比</td>
+</tr>
+<tr>
+<td>對比比（Contrast Ratio）</td>
+<td>$\dfrac{L_{white}}{L_{black}}$</td>
+<td>螢幕、投影機規格（如 1000:1）</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>舉例： 某影像最亮 200、最暗 50：</p>
+<div class="math-formula">$$C = \frac{200-50}{200+50} = 0.6$$</div>
+<p>若拉開成最亮 250、最暗 10：</p>
+<div class="math-formula">$$C = \frac{250-10}{250+10} \approx 0.92$$</div>
+<p>對比明顯提高。</p>
+<pre><code>這個 Michelson 對比正是 MTF 中「調變度」的定義，和你之前學習的解析度指標直接相關：影像細節的對比度保留得越多，MTF 越高。</code></pre>
+<h3>三、對比度調整的運算原理</h3>
+<ol>
+<li>線性對比（以中間灰為軸心拉伸）</li>
+</ol>
+<div class="math-formula">$$C_{new} = k \times (C_{old} - 128) + 128$$</div>
+<ul>
+<li>
+<p>$k &gt; 1$：以 128 為中心，亮的更亮、暗的更暗 → 對比提高</p>
+</li>
+<li>
+<p>$k = 1$：不變</p>
+</li>
+<li>
+<p>$0 &lt; k &lt; 1$：向中間灰收攏 → 對比降低</p>
+</li>
+<li>
+<p>$k = 0$：全部變成 128 灰</p>
+</li>
+</ul>
+<p>數值舉例（$k = 1.5$）：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>輸入</th>
+<th>計算</th>
+<th>輸出</th>
+<th>變化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>50</td>
+<td>1.5×(50−128)+128</td>
+<td>11</td>
+<td>更暗</td>
+</tr>
+<tr>
+<td>100</td>
+<td>1.5×(100−128)+128</td>
+<td>86</td>
+<td>更暗</td>
+</tr>
+<tr>
+<td>128</td>
+<td>128</td>
+<td>128</td>
+<td>不變（軸心）</td>
+</tr>
+<tr>
+<td>160</td>
+<td>1.5×(160−128)+128</td>
+<td>176</td>
+<td>更亮</td>
+</tr>
+<tr>
+<td>200</td>
+<td>1.5×(200−128)+128</td>
+<td>236</td>
+<td>更亮</td>
+</tr>
+<tr>
+<td>230</td>
+<td>1.5×(230−128)+128</td>
+<td>255（削頂）</td>
+<td>超出範圍被截斷</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>重點： 兩端的資訊會被擠出 0～255 範圍，造成暗部死黑、亮部爆白，細節永久遺失。</p>
+<ol start="2">
+<li>S 型曲線對比（Curves）
+實務上更常用 S 形曲線：
+- 暗部往下壓（更暗）
+- 亮部往上拉（更亮）
+- 中間調斜率變大（對比增強）
+- 曲線兩端斜率趨緩，柔和過渡，不容易硬性削頂</li>
+</ol>
+<p>常見的數學形式是 Sigmoid 函數：</p>
+<div class="math-formula">$$C_{new} = \frac{255}{1 + e^{-a(C_{old}-128)/255}}$$</div>
+<h3>其中 $a$ 越大，S 曲線越陡，對比越強。</h3>
+<ol start="3">
+<li>直方圖均衡化（Histogram Equalization）
+<strong>原理</strong>： 把集中在某段灰階的像素，重新分散到整個 0～255 範圍。
+- 自動提高對比
+- 對於灰濛濛、直方圖擠在中間的影像效果明顯
+- 缺點：可能讓雜訊、背景過度強化，色彩不自然
+改良版 CLAHE（限制對比度自適應直方圖均衡化）：將影像分成小區塊分別處理，並限制放大倍率，避免過度強化。</li>
+</ol>
+<h3>四、全域對比與局部對比</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>類型</th>
+<th>說明</th>
+<th>常見工具</th>
+<th>效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全域對比</td>
+<td>整張圖套用同一條曲線</td>
+<td>對比度滑桿、曲線</td>
+<td>整體明暗反差</td>
+</tr>
+<tr>
+<td>局部對比</td>
+<td>依鄰近區域的明暗差異調整</td>
+<td>清晰度（Clarity）、紋理（Texture）、非銳化遮罩</td>
+<td>強化質感、細節立體感</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>局部對比的概念：
+- 與周圍像素比較，放大邊緣附近的明暗差
+- 小半徑：增強細節、紋理（類似銳化）
+- 大半徑：增強中尺度明暗層次，讓畫面更立體通透</p>
+<h3>五、影像上的調整效果</h3>
+<ol>
+<li>提高對比度
+效果： 畫面銳利、立體、有力量，色彩看起來更飽滿。
+適合場景：
+- 陰天、霧氣、逆光照片：消除灰濛感
+- 建築、機械、工業題材：強調線條與質感
+- 黑白照片：對比是黑白攝影的靈魂
+- 風景照：強化雲層、光影層次
+常見風險：
+- 高光爆白、暗部死黑：細節永久遺失
+- 色彩飽和度上升：對比增強時色彩也變濃，易失真
+- 膚色變粗糙：人像的毛孔、皺紋被強化
+- 色階斷層：天空漸層出現條紋
+- 雜訊增加：暗部雜訊被放大</li>
+<li>降低對比度
+效果： 柔和、朦朧、溫柔，亮暗過渡平順。
+適合場景：
+- 人像：膚色更柔嫩、皺紋不明顯
+- 高對比光線：如正午強烈日光，壓縮動態範圍
+- 復古、膠片、夢幻風格：霧面感、低反差
+- HDR 合成後的收尾：避免過度誇張
+常見風險：
+- 畫面發灰、沒精神
+- 層次感消失，前後景分不開
+- 主體不突出</li>
+</ol>
+<h3>六、舉例對照</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>場景</th>
+<th>原始問題</th>
+<th>建議調整</th>
+<th>效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>霧天風景</td>
+<td>灰濛、無層次</td>
+<td>對比 +25～+40，或 S 曲線</td>
+<td>景深、層次回來</td>
+</tr>
+<tr>
+<td>陰天街拍</td>
+<td>平淡、沒張力</td>
+<td>對比 +15～+25</td>
+<td>更有質感</td>
+</tr>
+<tr>
+<td>正午人像</td>
+<td>臉上陰影過重</td>
+<td>對比 −10～−20，提亮陰影</td>
+<td>膚色柔和</td>
+</tr>
+<tr>
+<td>黑白照</td>
+<td>層次平平</td>
+<td>對比 +30，S 曲線</td>
+<td>戲劇感強</td>
+</tr>
+<tr>
+<td>逆光剪影</td>
+<td>想強調輪廓</td>
+<td>對比 +30～+50</td>
+<td>剪影更純粹</td>
+</tr>
+<tr>
+<td>復古風格</td>
+<td>太銳利、太現代</td>
+<td>對比 −15～−25，提黑點</td>
+<td>霧面膠片感</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>七、對比度與其他參數的關係</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>搭配參數</th>
+<th>關係</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>亮度</td>
+<td>兩者獨立但相互影響</td>
+<td>對比拉高時，常需要重新調整亮度，避免整體過亮或過暗</td>
+</tr>
+<tr>
+<td>飽和度</td>
+<td>對比提高 → 色彩感受變濃</td>
+<td>增加對比後，可能需要降低飽和度</td>
+</tr>
+<tr>
+<td>高光／陰影</td>
+<td>更精準的分區控制</td>
+<td>降低高光、提亮陰影 = 壓縮動態範圍，降低「整體對比」但保留細節</td>
+</tr>
+<tr>
+<td>白點／黑點</td>
+<td>決定對比的上下界</td>
+<td>設定得當，直方圖剛好鋪滿，對比最佳</td>
+</tr>
+<tr>
+<td>清晰度</td>
+<td>局部對比</td>
+<td>針對中間調邊緣，增強立體感</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>八、對比度與影像品質指標</h3>
+<p>對比度與銳利度、解析度的概念密不可分：
+- 影像中的邊緣，本質是明暗之間的快速過渡
+- 邊緣處的對比度越高，人眼感覺越「清晰」
+- 相機鏡頭的MTF 曲線，本質是描述「不同空間頻率下，對比度被保留了多少」
+因此：<strong>對比度 ≠ 只是畫面看起來有沒有力道，也直接關係到細節是否可被辨識</strong>。</p>
+<h3>九、調整時的實務技巧</h3>
+<ol>
+<li>看直方圖：理想情況是左右剛好鋪滿，不貼邊；若集中在中間，代表對比不足</li>
+<li>設定黑白點：先把黑點、白點定好，再微調中間調</li>
+<li>優先用曲線：S 型曲線比單純拉對比滑桿更自然，且可分別控制暗部、中間調、亮部</li>
+<li>配合局部對比：全域對比不足時，可加入少量清晰度，增加立體感</li>
+<li>人像保守調整：對比過高會讓膚質變粗糙，建議 ±10 內</li>
+<li>避免「過度處理感」：對比、飽和度、清晰度三者同時拉高，最容易產生廉價的 HDR 感</li>
+<li>螢幕差異：不同螢幕的對比表現不同，校正後再調色，更可靠</li>
+</ol>
+<h3>十、重點整理</h3>
+<ul>
+<li>對比度 = 亮部與暗部之間的差異幅度</li>
+<li>量化方式：Michelson、RMS、對比比，其中 Michelson 與 MTF 的「調變度」概念一致</li>
+<li>亮度是平移，對比度是拉伸</li>
+<li>基本公式：$C_{new} = k(C_{old} - 128) + 128$，但容易削頂；S 曲線更自然</li>
+<li>提高對比讓畫面立體、有力；過度則死黑、爆白、失去細節</li>
+<li>降低對比讓畫面柔和；過度則灰暗、缺乏層次</li>
+<li>整體反差用全域對比，質感與立體感用局部對比（清晰度）</li>
+</ul>
+<h2>5. 3D / 2D NR (Noise Reduction，二維/三維降噪)</h2>
+<h3>一、什麼是影像噪點？</h3>
+<p>噪點是影像中不屬於真實場景、隨機出現的亮度或顏色波動，在低光、高 ISO 時特別明顯。</p>
+<figure>
+    <img src="../image/Study_note_image/CPROC/何謂噪點.webp" alt="何謂噪點">
+    <figcaption>何謂噪點</figcaption>
+</figure>
+<ul>
+<li>調整目的：在低光或高感光度（High ISO）環境下，有效去除畫面中的隨機噪點與顆粒感，同時最大程度地保留影像的主體邊緣與細節。</li>
+<li>項目說明：<ul>
+<li>2D NR (空間降噪)：針對單張畫面的相鄰像素進行平滑濾波（如空間低通或雙邊濾波），消除單幀中的空間噪點。</li>
+<li>3D NR (時間降噪)：利用連續多幀影像的時域資訊，進行運動估計與補償（ME/MC）。靜止區域透過多幀平均大幅消除噪點，運動區域則自動降低時域權重以避免產生拖影（Ghosting）。
+1. 噪點的來源</li>
+</ul>
+</li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>來源</th>
+<th>說明</th>
+<th>特性</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>光子散粒噪聲（Shot noise）</td>
+<td>光子到達感光元件的數量本身有隨機性</td>
+<td>　服從<code>泊松分佈</code>，亮度越低，相對噪點越大</td>
+</tr>
+<tr>
+<td>讀出噪聲（Read noise）</td>
+<td>電路讀取、放大訊號時引入</td>
+<td>與光量無關，暗部明顯</td>
+</tr>
+<tr>
+<td>暗電流噪聲（Dark current）</td>
+<td>感光元件發熱產生的假訊號</td>
+<td>長曝光、高溫時增加</td>
+</tr>
+<tr>
+<td>固定圖樣噪聲（FPN）</td>
+<td>各像素特性不一致</td>
+<td>位置固定，可事先校正</td>
+</tr>
+<tr>
+<td>量化噪聲</td>
+<td>ADC 轉換誤差</td>
+<td>位元數低時明顯</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
+<h3>泊松分佈（又稱卜瓦松分布，Poisson distribution）是一種離散機率分佈，用來描述在固定時間或空間內，獨立隨機事件發生 k 次的機率。</h3>
+<h3>機率質量函數（PMF）</h3>
+<div class="math-formula">$$(P(X=k)=\frac{\lambda ^{k}e^{-\lambda }}{k!})$$</div>
+<ul>
+<li>(k = 0, 1, 2, .....)：事件發生的次數</li>
+<li>λ &gt; 0：單位時間或空間內的平均發生率，同時也是期望值與變異數（E(X) = Var(X) = λ）</li>
+</ul>
+<hr />
+<ol start="2">
+<li>為什麼高 ISO 噪點變多？
+ISO 提高等於放大訊號，連同噪點一起放大。光子數少時，訊號本身就弱，放大後信噪比（SNR）更差：</li>
+</ol>
+<div class="math-formula">$$SNR = \frac{\text{訊號}}{\text{噪聲}} \approx \sqrt{N_{photon}}$$</div>
+<p>光子數 $N$ 少 4 倍，SNR 就掉一半。</p>
+<ol start="3">
+<li>兩種噪點型態</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>類型</th>
+<th>外觀</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>亮度噪點（Luma noise）</td>
+<td>灰階顆粒感</td>
+<td>類似底片顆粒，較自然</td>
+</tr>
+<tr>
+<td>色彩噪點（Chroma noise）</td>
+<td>彩色斑點（紅綠藍雜點）</td>
+<td>觀感差，較容易去除</td>
+</tr>
+</tbody>
+</table>
+</div>
+<figure>
+    <img src="../image/Study_note_image/CPROC/噪點型態.webp" alt="噪點型態">
+    <figcaption>噪點型態</figcaption>
+</figure>
+<h3>二、降噪的核心概念</h3>
+<p>降噪基於一個關鍵假設：</p>
+<pre><code>真實訊號具有相關性（相鄰像素、相鄰幀相似），而噪聲是隨機、互相獨立的。
+所以只要把相似的樣本平均起來，訊號保留、噪聲互相抵消。</code></pre>
+<p>平均的效果： 對 $N$ 個獨立樣本取平均，噪聲標準差降為原來的 $\dfrac{1}{\sqrt{N}}$：</p>
+<div class="math-formula">$$\sigma_{avg} = \frac{\sigma}{\sqrt{N}}$$</div>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>平均樣本數 N</th>
+<th>噪聲剩餘</th>
+<th>降噪幅度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>100%</td>
+<td>0 dB</td>
+</tr>
+<tr>
+<td>4</td>
+<td>50%</td>
+<td>約 6 dB</td>
+</tr>
+<tr>
+<td>9</td>
+<td>33%</td>
+<td>約 9.5 dB</td>
+</tr>
+<tr>
+<td>16</td>
+<td>25%</td>
+<td>約 12 dB</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3><strong>問題在於</strong>： 平均什麼樣本？</h3>
+<h4>- 在<code>空間</code>上找相鄰像素 → <code>2D NR</code></h4>
+<h4>- 在<code>時間</code>上找前後幀 → <code>3D NR</code></h4>
+<pre><code>命名由來：2D = 空間的 X、Y 兩維；3D = X、Y 加上時間 T，共三維。</code></pre>
+<h3>三、2D NR（空間降噪）</h3>
+<ol>
+<li>基本原理
+只利用單張畫面內相鄰像素的資訊進行平滑。</li>
+</ol>
+<figure>
+    <img src="../image/Study_note_image/CPROC/2DNR_1.webp" alt="2D NR（空間降噪）">
+    <figcaption>2D NR（空間降噪）</figcaption>
+</figure>
+<p><strong>優點</strong>： 不需要多幀、沒有拖影問題、延遲低
+<strong>缺點</strong>： 平滑的同時，容易抹掉真實的細節與紋理（空間上無法分辨「噪點」與「細節」）
+2. 常見的 2D 濾波方法</p>
+<h4>(1) 均值濾波（Mean Filter）</h4>
+<pre><code>- 取視窗內所有像素的平均：
+</code></pre>
+<div class="math-formula">$$I&#x27;(x,y) = \frac{1}{(2r+1)^2}\sum_{i,j} I(x+i, y+j)$$</div>
+<p><strong>數值舉例（3×3 視窗）</strong>：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>100</th>
+<th>102</th>
+<th>98</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>101</td>
+<td>140</td>
+<td>99</td>
+</tr>
+<tr>
+<td>97</td>
+<td>103</td>
+<td>100</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>中心像素 140 是明顯噪點。平均後：$(100+102+98+101+140+99+97+103+100)/9 \approx 104.4$，噪點被拉回。
+- <strong>缺點</strong>： 邊緣會被一起抹糊。</p>
+<h4>(2) 高斯濾波（Gaussian Filter）</h4>
+<p>距離越近權重越大：</p>
+<div class="math-formula">$$w(i,j) = \frac{1}{2\pi\sigma^2} e^{-\frac{i^2+j^2}{2\sigma^2}}$$</div>
+<ul>
+<li>比均值濾波更自然，但<strong>仍然不分邊緣與平坦區</strong>，邊緣一樣會糊。</li>
+</ul>
+<h4>(3) 中值濾波（Median Filter）</h4>
+<p>取視窗內像素的中間值，而非平均。
+舉例： 上面視窗排序後為 97, 98, 99, 100, 100, 101, 102, 103, 140，中位數 = 100。
+特性：
+對<strong>椒鹽噪點</strong>（極端亮點、暗點）效果極佳
+比均值更能<strong>保留邊緣</strong>
+- 對一般高斯噪點效果較差，且可能讓紋理變得「塑膠感」</p>
+<h4>(4) 雙邊濾波（Bilateral Filter）</h4>
+<p>同時考慮空間距離與像素值差異：</p>
+<div class="math-formula">$$w = \underbrace{e^{-\frac{d^2}{2\sigma_s^2}}}_{\text{空間距離權重}} \times \underbrace{e^{-\frac{(I_p - I_q)^2}{2\sigma_r^2}}}_{\text{灰階相似度權重}}$$</div>
+<ul>
+<li><strong>核心概念</strong>： 灰階差很大的鄰居（可能在邊緣另一側）權重極低，不參與平均。</li>
+<li><strong>數值舉例</strong>： 邊緣兩側分別是 50 與 200：<ul>
+<li>同側像素（差異小）：權重高，參與平均</li>
+<li>對側像素（差 150）：權重趨近 0，不參與</li>
+</ul>
+</li>
+<li><strong>效果</strong>： 平坦區被平滑，邊緣被保留。</li>
+</ul>
+<h4>(5) 非局部均值（Non-Local Means, NLM）</h4>
+<p>不只看鄰近像素，而是在較大範圍內尋找<strong>「長得像」的小區塊</strong>（patch），加權平均。
+- <strong>優點</strong>：對重複紋理、規則結構效果好，細節保留更佳
+- <strong>缺點</strong>：運算量大，硬體即時實作成本高</p>
+<h4>(6) 頻域與小波降噪</h4>
+<ul>
+<li>將影像轉到頻域或小波域</li>
+<li>噪聲多為高頻、小幅度係數 → 設定閾值過濾（軟閾值／硬閾值）</li>
+<li>反轉換回空間域</li>
+</ul>
+<h4>(7) BM3D（區塊匹配＋三維濾波）</h4>
+<p>找出相似區塊堆疊成 3D 群組，在變換域做協同濾波，是傳統演算法中效果最好的之一，但運算量極高。</p>
+<ol start="3">
+<li>2D 方法比較</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>邊緣保留</th>
+<th>運算量</th>
+<th>噪聲類型</th>
+<th>常見風險</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>均值</td>
+<td>差</td>
+<td>極低</td>
+<td>高斯</td>
+<td>整體模糊</td>
+</tr>
+<tr>
+<td>高斯</td>
+<td>差</td>
+<td>低</td>
+<td>高斯</td>
+<td>整體模糊</td>
+</tr>
+<tr>
+<td>中值</td>
+<td>中</td>
+<td>低～中</td>
+<td>椒鹽</td>
+<td>紋理塑膠感</td>
+</tr>
+<tr>
+<td>雙邊</td>
+<td>佳</td>
+<td>中</td>
+<td>高斯</td>
+<td>階梯感、油畫感</td>
+</tr>
+<tr>
+<td>NLM</td>
+<td>很佳</td>
+<td>高</td>
+<td>多種</td>
+<td>運算量大</td>
+</tr>
+<tr>
+<td>小波</td>
+<td>佳</td>
+<td>中</td>
+<td>高斯</td>
+<td>振鈴、偽影</td>
+</tr>
+<tr>
+<td>BM3D</td>
+<td>極佳</td>
+<td>極高</td>
+<td>高斯</td>
+<td>難即時</td>
+</tr>
+<tr>
+<td>AI 降噪</td>
+<td>極佳</td>
+<td>高（需 NPU）</td>
+<td>多種</td>
+<td>可能「腦補」出假細節</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>四、3D NR（時域降噪）</h3>
+<ol>
+<li>基本原理
+利用<strong>連續多幀</strong>的資訊。同一個位置的場景，在前後幀中<strong>內容相同但噪聲不同</strong>，所以逐幀平均就能抵消噪聲。</li>
+</ol>
+<figure>
+    <img src="../image/Study_note_image/CPROC/3DNR_1.webp" alt="3D NR（時域降噪）">
+    <figcaption>3D NR（時域降噪）</figcaption>
+</figure>
+<p><strong>這是 2D NR 辦不到的</strong>： 空間濾波無法區分細節與噪點，但時間上，靜止場景的真實值是固定的，變化的就是噪聲。</p>
+<ol start="2">
+<li>最基本的時域濾波：遞迴式（IIR）</li>
+</ol>
+<div class="math-formula">$$O_t(x,y) = \alpha \cdot I_t(x,y) + (1-\alpha)\cdot O_{t-1}(x,y)$$</div>
+<ul>
+<li>
+<p>$I_t$：當前幀輸入</p>
+</li>
+<li>
+<p>$O_{t-1}$：上一幀的輸出（已降噪）</p>
+</li>
+<li>
+<p>$\alpha$：當前幀權重（0～1）</p>
+</li>
+</ul>
+<p><strong>數值舉例</strong>： 某靜止像素真實值 100，各幀輸入被噪聲污染為 108、94、103、97，取 $\alpha = 0.5$，初始 $O_0 = 108$：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>幀</th>
+<th>輸入 $I_t$</th>
+<th>輸出 $O_t$</th>
+<th>與真值誤差</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>108</td>
+<td>108</td>
+<td>+8</td>
+</tr>
+<tr>
+<td>2</td>
+<td>94</td>
+<td>0.5×94 + 0.5×108 = 101</td>
+<td>+1</td>
+</tr>
+<tr>
+<td>3</td>
+<td>103</td>
+<td>0.5×103 + 0.5×101 = 102</td>
+<td>+2</td>
+</tr>
+<tr>
+<td>4</td>
+<td>97</td>
+<td>0.5×97 + 0.5×102 = 99.5</td>
+<td>−0.5</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>輸入誤差在 ±6 到 ±8 之間，輸出很快收斂至 ±2 以內。</p>
+<ul>
+<li>$\alpha$ 的意義：</li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>$\alpha$</th>
+<th>效果</th>
+<th>等效平均幀數</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>接近 1</td>
+<td>幾乎不降噪、反應快</td>
+<td>約 1 幀</td>
+</tr>
+<tr>
+<td>0.5</td>
+<td>中度降噪</td>
+<td>約 3 幀</td>
+</tr>
+<tr>
+<td>0.2</td>
+<td>強降噪、反應慢</td>
+<td>約 9 幀</td>
+</tr>
+<tr>
+<td>接近 0</td>
+<td>極強降噪，但動態會嚴重拖影</td>
+<td>很多幀</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>等效幀數約為 $\dfrac{2-\alpha}{\alpha}$。</p>
+<ol start="3">
+<li>3D NR 最大的敵人：運動
+靜止區域平均很有效，但如果物體移動了，把不同位置的內容平均在一起，就會產生拖影（Ghosting）。</li>
+</ol>
+<p>舉例： 一個白球（255）從左往右移動，背景是黑（0）。同一像素的時間序列：
+- 第 1 幀：黑（0）
+- 第 2 幀：白球經過（255）
+- 第 3 幀：又回到黑（0）</p>
+<p>若直接 $\alpha=0.3$ 遞迴濾波，第 2 幀輸出 $= 0.3 \times 255 + 0.7 \times 0 = 76$，球的亮度被「稀釋」；第 3 幀之後還殘留 $0.7 \times 76 \approx 53$，留下殘影尾巴。</p>
+<ol start="4">
+<li>運動檢測與補償（ME / MC）
+- 為了解決運動問題，3D NR 會做兩件事：</li>
+</ol>
+<h4>(1) 運動估計（Motion Estimation, ME）</h4>
+<pre><code>- 找出每個區塊在前後幀之間的移動向量（Motion Vector）。
+- 區塊匹配法：
+    - 將當前幀分成小區塊（如 8×8）
+    - 在前一幀的搜尋範圍內，找最相似的區塊
+    - 相似度常用 SAD（絕對差總和）：
+</code></pre>
+<div class="math-formula">$$SAD = \sum_{i,j} |I_t(x+i,y+j) - I_{t-1}(x+i+d_x, y+j+d_y)|$$</div>
+<p>SAD 最小的位置，就是運動向量 $(d_x, d_y)$。</p>
+<ul>
+<li>
+<p>(2) 運動補償（Motion Compensation, MC）</p>
+<p>根據運動向量，把前一幀的內容對齊到當前幀位置，再進行時域平均。</p>
+<p>效果： 移動的物體也能被對齊後平均，達到降噪，同時不產生拖影。</p>
+</li>
+</ul>
+<ol start="5">
+<li>
+<p>自適應權重：運動區域降低時域權重</p>
+<p>即使有 MC，仍會有對不準的區域（遮擋、快速運動、場景切換）。所以實務上會依運動程度或匹配誤差動態調整 $\alpha$：</p>
+</li>
+</ol>
+<div class="math-formula">$$\alpha = f(\text{motion})$$</div>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>區域狀況</th>
+<th>運動檢測結果</th>
+<th>$\alpha$</th>
+<th>處理方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>靜止背景</td>
+<td>幀差極小</td>
+<td>低（如 0.1～0.2）</td>
+<td>強時域平均，大幅降噪</td>
+</tr>
+<tr>
+<td>緩慢運動</td>
+<td>幀差中等</td>
+<td>中</td>
+<td>搭配 MC，適度平均</td>
+</tr>
+<tr>
+<td>快速運動／遮擋</td>
+<td>幀差很大</td>
+<td>高（接近 1）</td>
+<td>幾乎不做時域平均，避免拖影</td>
+</tr>
+<tr>
+<td>場景切換</td>
+<td>全畫面差異極大</td>
+<td>1</td>
+<td>重置，不使用前一幀</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>如何分辨「噪聲造成的差異」與「真實運動」？
+- 噪聲造成的幀差，幅度小、符合噪聲統計分佈（約 ±2～3σ）
+- 真實運動造成的幀差，幅度大、且空間上連續成片
+- 以噪聲標準差 σ 為尺度設定閾值：差異小於約 $2\sigma$ 視為噪聲，大於 $3\sigma$ 視為運動
+6. 3D NR 的完整流程</p>
+<pre><code>輸入幀 It ──► 運動估計 (ME) ──► 運動補償 (MC) ───────┐
+                │                                  │
+        前一幀輸出 Ot-1 ◄───────────────────────────┤
+                │                                  ▼
+                └──► 運動檢測 / 匹配誤差 ──► 計算權重 α(x,y)
+                                                   │
+                                                   ▼
+                          Ot = α·It + (1-α)·MC(Ot-1)
+                                                   │
+                                                   ▼
+                                              輸出降噪幀</code></pre>
+<h3>五、2D NR 與 3D NR 比較</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>2D NR（空間）</th>
+<th>3D NR（時域）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>使用資訊</td>
+<td>單幀內相鄰像素</td>
+<td>多幀同位置（含運動補償）</td>
+</tr>
+<tr>
+<td>所需記憶體</td>
+<td>少（只需行緩存）</td>
+<td>多（需存前一幀或多幀）</td>
+</tr>
+<tr>
+<td>運算量</td>
+<td>低～中</td>
+<td>中～高（含 ME/MC）</td>
+</tr>
+<tr>
+<td>延遲</td>
+<td>極低</td>
+<td>增加 1 幀以上</td>
+</tr>
+<tr>
+<td>靜止區降噪效果</td>
+<td>中</td>
+<td>極佳</td>
+</tr>
+<tr>
+<td>細節保留</td>
+<td>容易損失細節、變模糊</td>
+<td>較佳（時間上不傷空間解析度）</td>
+</tr>
+<tr>
+<td>主要副作用</td>
+<td>模糊、塑膠感、油畫感</td>
+<td>拖影、鬼影、動態模糊</td>
+</tr>
+<tr>
+<td>適用內容</td>
+<td>靜態照片、單張、運動場景</td>
+<td>影片、預覽、監控、低光錄影</td>
+</tr>
+<tr>
+<td>對運動敏感度</td>
+<td>無關</td>
+<td>高度相關</td>
+</tr>
+<tr>
+<td>典型應用</td>
+<td>手機拍照、影像後製</td>
+<td>監控攝影機、車載、手機錄影</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>重要觀念：</h3>
+<ul>
+<li>2D NR 是以犧牲空間解析度換取降噪</li>
+<li>3D NR 是以承擔運動風險換取降噪，空間細節保留較好</li>
+</ul>
+<h3>六、2D + 3D 的組合應用（2D + 3D 混合降噪）</h3>
+<p>實務上，兩者通常搭配使用：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>區域類型</th>
+<th>主要策略</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>靜止區域</td>
+<td>以 3D 為主，2D 為輔</td>
+<td>時域平均可保留細節，效果最好</td>
+</tr>
+<tr>
+<td>運動區域</td>
+<td>以 2D 為主，降低 3D 權重</td>
+<td>避免拖影</td>
+</tr>
+<tr>
+<td>邊緣／紋理</td>
+<td>2D 使用邊緣保留濾波、降低強度</td>
+<td>保護細節</td>
+</tr>
+<tr>
+<td>平坦暗部</td>
+<td>2D、3D 都可加強</td>
+<td>噪點最明顯、細節最少</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>常見流程： 先做 3D NR（利用時域降低噪聲，保留細節）→ 再做 2D NR（清除殘餘噪點，特別是運動區域）。</p>
+<h3>七、影像上的調整（參數與效果）</h3>
+<ol>
+<li>典型可調參數</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數</th>
+<th>對應項目</th>
+<th>調大效果</th>
+<th>調小效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2D NR 強度</td>
+<td>空間濾波權重／視窗大小</td>
+<td>更平滑、更乾淨，但更糊</td>
+<td>保留細節，但噪點殘留</td>
+</tr>
+<tr>
+<td>3D NR 強度</td>
+<td>時域權重 $(1-\alpha)$</td>
+<td>靜止區超乾淨，但拖影風險高</td>
+<td>較無拖影，但噪點殘留</td>
+</tr>
+<tr>
+<td>運動檢測閾值</td>
+<td>判斷「靜止／運動」</td>
+<td>容易判為靜止，降噪強、易拖影</td>
+<td>容易判為運動，降噪弱、較安全</td>
+</tr>
+<tr>
+<td>亮度降噪（Luma NR）</td>
+<td>灰階顆粒</td>
+<td>抹掉顆粒，也抹掉紋理</td>
+<td>保留顆粒感</td>
+</tr>
+<tr>
+<td>色彩降噪（Chroma NR）</td>
+<td>彩色斑點</td>
+<td>色斑消失，但可能色彩暈染</td>
+<td>色斑殘留</td>
+</tr>
+<tr>
+<td>邊緣保護</td>
+<td>邊緣保留閾值</td>
+<td>保留更多邊緣，降噪稍弱</td>
+<td>降噪強，但邊緣較糊</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="2">
+<li>依場景調整舉例</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>場景</th>
+<th>問題</th>
+<th>建議設定</th>
+<th>效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>夜間監控（靜止場景）</td>
+<td>暗部噪點多、雪花感</td>
+<td>3D NR 強、2D NR 中</td>
+<td>背景極乾淨、車輛仍清楚</td>
+</tr>
+<tr>
+<td>夜間行車記錄器</td>
+<td>背景快速移動、噪點多</td>
+<td>3D NR 中低（搭配 MC）、2D NR 中強</td>
+<td>避免路面與路牌拖影</td>
+</tr>
+<tr>
+<td>手機夜景錄影</td>
+<td>人物移動 + 暗光</td>
+<td>3D（ME/MC）+ 2D 混合，人臉區域降低時域權重</td>
+<td>人物清楚、背景乾淨</td>
+</tr>
+<tr>
+<td>單張夜景照片</td>
+<td>高 ISO 噪點</td>
+<td>2D NR 為主（或多張堆疊）</td>
+<td>去除噪點，保留邊緣</td>
+</tr>
+<tr>
+<td>人像</td>
+<td>膚色顆粒、色斑</td>
+<td>Chroma NR 強、Luma NR 弱</td>
+<td>膚色平滑、仍有質感</td>
+</tr>
+<tr>
+<td>星空攝影</td>
+<td>噪點多、星點細節重要</td>
+<td>多張堆疊（等同 3D）、避免強 2D</td>
+<td>星點保留、背景乾淨</td>
+</tr>
+<tr>
+<td>高解析度文字／車牌</td>
+<td>需要保留細節</td>
+<td>2D 弱、3D 靠運動補償</td>
+<td>保留邊緣銳利度</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="3">
+<li>數值舉例：ISO 與降噪強度</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>ISO</th>
+<th>噪點程度</th>
+<th>建議 2D NR</th>
+<th>建議 3D NR</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>100～400</td>
+<td>極少</td>
+<td>關閉或極弱</td>
+<td>關閉或極弱</td>
+</tr>
+<tr>
+<td>800～1600</td>
+<td>輕微</td>
+<td>弱</td>
+<td>弱～中</td>
+</tr>
+<tr>
+<td>3200～6400</td>
+<td>明顯</td>
+<td>中</td>
+<td>中～強</td>
+</tr>
+<tr>
+<td>12800 以上</td>
+<td>嚴重</td>
+<td>中強</td>
+<td>強（但注意拖影）</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>（實際依感光元件大小與相機而異，僅為參考。）</p>
+<h3>八、常見副作用與風險</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>副作用</th>
+<th>成因</th>
+<th>外觀</th>
+<th>對策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>細節抹除</td>
+<td>2D 強度過高</td>
+<td>紋理消失、皮膚像蠟像、毛髮糊成一團</td>
+<td>降低 2D 強度、加邊緣保護</td>
+</tr>
+<tr>
+<td>塑膠感／油畫感</td>
+<td>雙邊或 NLM 過度</td>
+<td>平坦區像塗了一層漆</td>
+<td>降低強度，保留少量顆粒</td>
+</tr>
+<tr>
+<td>拖影（Ghosting）</td>
+<td>3D 對運動物體誤平均</td>
+<td>移動物體後方留下殘影尾巴</td>
+<td>提高運動檢測靈敏度、增強 MC</td>
+</tr>
+<tr>
+<td>鬼影／重影</td>
+<td>MC 失敗、對不準</td>
+<td>邊緣出現半透明複製影像</td>
+<td>降低 3D 強度、改善運動估計</td>
+</tr>
+<tr>
+<td>運動物體閃爍／噪點起伏</td>
+<td>靜止與運動區域切換</td>
+<td>邊界處噪點忽強忽弱（「呼吸效應」）</td>
+<td>平滑權重過渡</td>
+</tr>
+<tr>
+<td>色彩暈染</td>
+<td>Chroma NR 過強</td>
+<td>紅色衣服的顏色滲到鄰近區域</td>
+<td>降低 Chroma NR、加邊緣引導</td>
+</tr>
+<tr>
+<td>場景切換殘影</td>
+<td>3D 把前一場景混入</td>
+<td>切換後幾幀仍有前景輪廓</td>
+<td>偵測場景切換並重置</td>
+</tr>
+<tr>
+<td>低對比細節消失</td>
+<td>噪點與細節難分辨</td>
+<td>霧、紋理、頭髮細絲消失</td>
+<td>保留部分噪點、搭配銳化</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>九、降噪與銳化、解析度的關係</h3>
+<p>降噪與銳化是相反的操作，需要取得平衡：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>對噪點</th>
+<th>對細節</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>降噪</td>
+<td>減少</td>
+<td>可能一併減少</td>
+</tr>
+<tr>
+<td>銳化</td>
+<td>放大</td>
+<td>強化</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>實務順序</strong>： 先降噪、後銳化。若先銳化，噪點會被放大，之後更難去除。
+<strong>與 MTF 的關係</strong>： 空間降噪本質上是低通濾波，會降低高頻的 MTF（細節對比度）。
+- 2D NR 強度越高 → 高頻 MTF 越低 → 解析度與銳利度越差
+- 3D NR 在靜止區不犧牲空間頻率，因此 MTF 保留較好</p>
+<h3>這也是為什麼評估影像品質時，要同時看 SNR（噪聲） 與 MTF / SFR（解析度），兩者往往需要折衷。</h3>
+<h3>十、與色相／飽和度／明度／對比度四個基本調整的關係</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>與降噪的關係</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>亮度</td>
+<td>暗部提亮會放大噪點，提亮前後都應考慮降噪</td>
+</tr>
+<tr>
+<td>對比度</td>
+<td>提高對比會放大暗部噪點，使噪點更明顯</td>
+</tr>
+<tr>
+<td>飽和度</td>
+<td>提高飽和度會放大色彩噪點</td>
+</tr>
+<tr>
+<td>色相</td>
+<td>對噪點影響較小，但色偏區域的 Chroma NR 需注意</td>
+</tr>
+</tbody>
+</table>
+</div>
+<pre><code>重點： 暗部提亮、拉對比、加飽和度，都會讓噪點更醒目。所以在高 ISO 影像上，通常要先降噪、再做這些調整，或同步提高降噪強度。</code></pre>
+<h3>十一、重點整理</h3>
+<ul>
+<li><strong>噪點</strong>源自光子隨機性與電路噪聲，<strong>高 ISO 放大訊號也放大噪點</strong></li>
+<li>降噪原理：<strong>平均相似樣本</strong>，$N$ 個獨立樣本平均可使噪聲降為 $1/\sqrt{N}$</li>
+<li><strong>2D NR（空間降噪）</strong>：利用單幀鄰近像素，如均值、高斯、中值、雙邊、NLM；缺點是<strong>容易糊掉細節</strong></li>
+<li><strong>3D NR（時域降噪）</strong>：利用多幀資訊，靜止區平均效果極佳，細節保留較好；缺點是<strong>運動區域易拖影</strong></li>
+<li>3D NR 靠 <strong>ME/MC</strong> 對齊運動，並依運動程度<strong>自適應調整時域權重</strong>（靜止強、運動弱）</li>
+<li>實務採用 <strong>2D + 3D</strong> 混合：靜止區以 3D 為主，運動區以 2D 為主</li>
+<li>降噪與銳化、<strong>MTF</strong> 需<strong>折衷</strong>：降噪越強，細節與解析度越容易損失</li>
+<li>高 ISO 影像建議<strong>先降噪，再調亮度、對比、飽和度、銳化</strong></li>
+</ul>
+<h2>6. HDR / WDR (High Dynamic Range / Wide Dynamic Range，高動態範圍)</h2>
+<h3>一、什麼是動態範圍？</h3>
+<p>動態範圍（Dynamic Range, DR）描述的是影像系統能同時記錄的最亮與最暗之間的比值。</p>
+<figure>
+    <img src="../image/Study_note_image/CPROC/高動態_1.webp" alt="高動態">
+    <figcaption>高動態</figcaption>
+</figure>
+<div class="math-formula">$$DR(\text{dB}) = 20\log_{10}\left(\frac{L_{max}}{L_{min}}\right) \qquad DR(\text{stops}) = \log_2\left(\frac{L_{max}}{L_{min}}\right)$$</div>
+<p>1 stop（1 EV）代表亮度差 2 倍，6.02 dB ≈ 1 stop。</p>
+<ul>
+<li>調整目的：在高反差場景（如強烈逆光、明暗落差極大）下，平衡畫面明暗，使亮部不死白、暗部不失真，完整保留豐富的層次細節。</li>
+<li>項目說明：<ul>
+<li>多重曝光擷取：透過捕捉不同曝光時間的畫面（如長曝光獲取暗部、短曝光獲取亮部），或藉由特殊 Sensor 架構輸出多重曝光數據。</li>
+<li>色調映射 (Tone Mapping)：將高動態範圍的數據壓縮並對應到一般顯示器可呈現的動態範圍內。</li>
+</ul>
+</li>
+</ul>
+<ol>
+<li>各種系統的動態範圍</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>對象</th>
+<th>動態範圍</th>
+<th>約略值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>人眼（單一瞬間）</td>
+<td>約 10～14 stops</td>
+<td>約 60～85 dB</td>
+</tr>
+<tr>
+<td>人眼（含瞳孔調節、適應）</td>
+<td>約 20+ stops</td>
+<td>超過 120 dB</td>
+</tr>
+<tr>
+<td>一般 CMOS Sensor（單次曝光）</td>
+<td>約 10～12 stops</td>
+<td>約 60～72 dB</td>
+</tr>
+<tr>
+<td>WDR 監控 Sensor</td>
+<td>約 14～16 stops</td>
+<td>約 100～120 dB</td>
+</tr>
+<tr>
+<td>車載 HDR Sensor</td>
+<td>約 20+ stops</td>
+<td>約 120～140 dB</td>
+</tr>
+<tr>
+<td>8-bit JPEG／一般顯示器</td>
+<td>約 8 stops（含 Gamma 後感知更高）</td>
+<td>約 48 dB（線性），實際對比比約 1000:1</td>
+</tr>
+<tr>
+<td>HDR10 顯示器</td>
+<td>約 13+ stops</td>
+<td>對比比可達 10000:1 以上</td>
+</tr>
+</tbody>
+</table>
+</div>
+<figure>
+    <img src="../image/Study_note_image/CPROC/高動態_2.webp" alt="動態範圍">
+    <figcaption>動態範圍</figcaption>
+</figure>
+<ol start="2">
+<li>現實場景的動態範圍</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>場景</th>
+<th>明暗比</th>
+<th>約略 stops</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>室內一般照明</td>
+<td>約 100:1</td>
+<td>約 7</td>
+</tr>
+<tr>
+<td>陰天戶外</td>
+<td>約 1000:1</td>
+<td>約 10</td>
+</tr>
+<tr>
+<td>晴天含陰影</td>
+<td>約 10,000:1</td>
+<td>約 13</td>
+</tr>
+<tr>
+<td>逆光（室內看窗外）</td>
+<td>約 100,000:1</td>
+<td>約 17</td>
+</tr>
+<tr>
+<td>夜間車燈直射＋暗路面</td>
+<td>超過 1,000,000:1</td>
+<td>20+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<figure>
+    <img src="../image/Study_note_image/CPROC/高動態_3.webp" alt="現實場景的動態範圍">
+    <figcaption>現實場景的動態範圍</figcaption>
+</figure>
+<pre><code>**問題核心**： 場景動態範圍（17 stops）遠大於 Sensor 能記錄的範圍（12 stops），更遠大於顯示器能呈現的範圍（8～10 stops）。</code></pre>
+<h3>二、為什麼需要 HDR / WDR？</h3>
+<ol>
+<li>一般相機在高反差場景的問題
+單次曝光只能選擇一個曝光點：</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>曝光選擇</th>
+<th>亮部</th>
+<th>暗部</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>以暗部為準（曝光長／增益高）</td>
+<td>爆白，窗外一片純白</td>
+<td>正常</td>
+<td>失去亮部細節</td>
+</tr>
+<tr>
+<td>以亮部為準（曝光短）</td>
+<td>正常</td>
+<td>死黑，雜訊多</td>
+<td>失去暗部細節</td>
+</tr>
+<tr>
+<td>折衷</td>
+<td>略爆</td>
+<td>略黑</td>
+<td>兩邊都不好</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3><strong>舉例（逆光人像）</strong>： 人站在窗前，窗外亮度 10,000 nits、臉部亮度 100 nits，比值 100:1（約 6.6 stops），加上窗外天空到室內深處，總差距可達 17 stops。要拍清楚窗外，臉變剪影；要拍清楚臉，窗外白成一片。</h3>
+<ol start="2">
+<li>HDR 與 WDR 名詞差異</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>名詞</th>
+<th>常見領域</th>
+<th>意義</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WDR（Wide Dynamic Range）</td>
+<td>監控攝影機、車載</td>
+<td>傳統稱呼，強調 Sensor／ISP 擴展動態範圍的能力</td>
+</tr>
+<tr>
+<td>HDR（High Dynamic Range）</td>
+<td>手機、相機、電視</td>
+<td>較廣義，可指擷取、處理或顯示三個環節</td>
+</tr>
+<tr>
+<td>DOL / DCG / Staggered HDR</td>
+<td>Sensor 技術名詞</td>
+<td>各種 Sensor 端多重曝光架構</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>兩者原理相同，只是領域習慣不同。</h3>
+<ol start="3">
+<li>HDR 的三個環節</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>環節</th>
+<th>內容</th>
+<th>本題對應</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>擷取（Capture）</td>
+<td>如何記錄大於單次曝光的動態範圍</td>
+<td>多重曝光擷取</td>
+</tr>
+<tr>
+<td>合成（Merge）</td>
+<td>把多張曝光資料合併成一張高位元影像</td>
+<td>多重曝光融合</td>
+</tr>
+<tr>
+<td>映射／顯示（Tone Mapping / Display）</td>
+<td>壓縮或對應到顯示器可呈現的範圍</td>
+<td>色調映射</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>三、多重曝光擷取</h3>
+<ol>
+<li>基本概念
+同一場景用不同曝光量拍攝，各取所長：</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>曝光</th>
+<th>用途</th>
+<th>特性</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>長曝光（LE, Long Exposure）</td>
+<td>取得暗部</td>
+<td>暗部信噪比好，但亮部飽和</td>
+</tr>
+<tr>
+<td>短曝光（SE, Short Exposure）</td>
+<td>取得亮部</td>
+<td>亮部細節完整，但暗部太暗、雜訊多</td>
+</tr>
+<tr>
+<td>中曝光（ME）（三重曝光時）</td>
+<td>取得中間調</td>
+<td>銜接兩者</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>曝光比（Exposure Ratio）：</p>
+<div class="math-formula">$$R = \frac{T_{long}}{T_{short}}$$</div>
+<h3>數值舉例： 長曝光 1/30 秒、短曝光 1/960 秒，$R = 32$（5 stops）。若 Sensor 單次曝光有 12 stops，雙曝光合併後可達約 $12 + 5 = 17$ stops。</h3>
+<div class="math-formula">$$DR_{HDR} \approx DR_{sensor} + \log_2(R)$$</div>
+<ol start="2">
+<li>多重曝光的架構（Sensor 端）</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>架構</th>
+<th>原理</th>
+<th>優點</th>
+<th>缺點</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>逐幀括號曝光（Frame-based Bracketing）</strong></td>
+<td>連續拍多幀，每幀不同曝光時間</td>
+<td>實作簡單，手機拍照常用</td>
+<td>幀間有時間差，運動物體產生鬼影；影片降幀率</td>
+</tr>
+<tr>
+<td><strong>行交錯曝光（Staggered / DOL-HDR）</strong></td>
+<td>同一幀內，不同行交錯使用長短曝光，依序讀出</td>
+<td>時間差小，不降幀率</td>
+<td>仍有輕微運動偽影、需大頻寬</td>
+</tr>
+<tr>
+<td><strong>空間交錯（Spatial Multiplexing / Zig-zag）</strong></td>
+<td>同一幀內，像素陣列部分用長曝光、部分用短曝光</td>
+<td><strong>幾乎無時間差</strong>，運動偽影最小</td>
+<td>損失空間解析度，需插值還原</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>雙轉換增益（DCG, Dual Conversion Gain）</strong>    | 同一次曝光，同一像素用高低兩種增益讀出   | <strong>完全無運動偽影</strong> | 擴展範圍有限（約 +3～4 stops），主要改善暗部讀出噪聲 |</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th><strong>橫向溢出積分電容（LOFIC）</strong></th>
+<th>像素內加大儲存電容，吸收飽和電荷</th>
+<th>單次曝光、單像素大範圍，無運動偽影</th>
+<th>像素設計複雜、成本高</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>對數／雙斜率響應 Sensor</strong></td>
+<td>像素響應曲線為對數或分段</td>
+<td>單次曝光涵蓋極大範圍</td>
+<td>暗部細節與色彩精度較差</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li>逐幀括號曝光（Frame-based Bracketing）:</li>
+</ul>
+<figure>
+    <img src="../image/Study_note_image/CPROC/多重曝光架構_1.webp" alt="逐幀括號曝光">
+    <figcaption>逐幀括號曝光</figcaption>
+</figure>
+<ul>
+<li>行交錯曝光（Staggered / DOL-HDR）:</li>
+</ul>
+<figure>
+    <img src="../image/Study_note_image/CPROC/多重曝光架構_2.webp" alt="行交錯曝光">
+    <figcaption>行交錯曝光</figcaption>
+</figure>
+<ul>
+<li>空間交錯（Spatial Multiplexing / Zig-zag）:</li>
+</ul>
+<figure>
+    <img src="../image/Study_note_image/CPROC/多重曝光架構_3.webp" alt="空間交錯">
+    <figcaption>空間交錯</figcaption>
+</figure>
+<ul>
+<li>雙轉換增益（DCG, Dual Conversion Gain）:</li>
+</ul>
+<figure>
+    <img src="../image/Study_note_image/CPROC/多重曝光架構_4.webp" alt="雙轉換增益">
+    <figcaption>雙轉換增益</figcaption>
+</figure>
+<ul>
+<li>橫向溢出積分電容（LOFIC）:</li>
+</ul>
+<figure>
+    <img src="../image/Study_note_image/CPROC/多重曝光架構_5.webp" alt="橫向溢出積分電容">
+    <figcaption>橫向溢出積分電容</figcaption>
+</figure>
+<ul>
+<li>對數／雙斜率響應 Sensor   :</li>
+</ul>
+<figure>
+    <img src="../image/Study_note_image/CPROC/多重曝光架構_6.webp" alt="對數／雙斜率響應 Sensor">
+    <figcaption>對數／雙斜率響應 Sensor</figcaption>
+</figure>
+<pre><code>車載領域的 HDR Sensor（超過 120 dB）常結合多重曝光＋LOFIC／DCG，才能兼顧大範圍與無運動偽影。</code></pre>
+<ol start="3">
+<li>空間交錯曝光的像素排列舉例</li>
+</ol>
+<pre><code>L S L S L S      L = 長曝光像素
+S L S L S L      S = 短曝光像素
+L S L S L S
+S L S L S L</code></pre>
+<p>每個像素位置都需要用鄰近的長、短像素<strong>插值</strong>出兩種曝光的完整影像，因此空間解析度略受影響。</p>
+<h3>四、多重曝光的合成（Merge）</h3>
+<ol>
+<li>還原到線性輻照度
+每個曝光的像素值需先除以曝光時間，換算成統一的場景亮度尺度：</li>
+</ol>
+<div class="math-formula">$$E(x,y) \approx \frac{P(x,y)}{T}$$</div>
+<p>數值舉例（RGB 同一位置的某通道）：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>曝光</th>
+<th>曝光時間</th>
+<th>像素值（12-bit，滿值 4095）</th>
+<th>狀態</th>
+<th>換算輻照度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>長曝光</td>
+<td>32 單位</td>
+<td>4095</td>
+<td>飽和（不可信）</td>
+<td>—</td>
+</tr>
+<tr>
+<td>短曝光</td>
+<td>1 單位</td>
+<td>2000</td>
+<td>正常</td>
+<td>2000</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>長曝光已飽和，此像素採用<strong>短曝光</strong>，換算輻照度 = 2000。</p>
+<p>另一位置（暗部）：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>曝光</th>
+<th>曝光時間</th>
+<th>像素值</th>
+<th>狀態</th>
+<th>換算輻照度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>長曝光</td>
+<td>32</td>
+<td>640</td>
+<td>正常</td>
+<td>$640/32 = 20$</td>
+</tr>
+<tr>
+<td>短曝光</td>
+<td>1</td>
+<td>18</td>
+<td>太接近噪聲底</td>
+<td>不可信</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>此處採用<strong>長曝光</strong>，輻照度 = 20。</p>
+<ol start="2">
+<li>加權融合</li>
+</ol>
+<p>多數演算法用<strong>權重函數</strong>，依像素值所在區間決定信任哪一幀：</p>
+<div class="math-formula">$$E_{merged} = \frac{\sum_i w_i \cdot (P_i / T_i)}{\sum_i w_i}$$</div>
+<ul>
+<li>接近飽和（過亮）→ 權重趨近 0</li>
+<li>接近噪聲底（過暗）→ 權重趨近 0</li>
+<li>中間值 → 權重最高</li>
+</ul>
+<p><strong>平滑過渡</strong>：避免在長短曝光切換處出現明顯的亮度或色彩斷層。</p>
+<ol start="3">
+<li>合併後的資料</li>
+</ol>
+<p>合成後的 HDR 資料位元數需大幅增加：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>原始</th>
+<th>合併後</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>單次 10～12-bit</td>
+<td>16～24-bit（線性）</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>舉例</strong>： 12-bit 長曝光與短曝光 $R=32$，合併後線性範圍為 $4095 \times 32 \approx 131{,}000$，約需 17-bit。</p>
+<ol start="4">
+<li>合成的難題</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>問題</th>
+<th>成因</th>
+<th>對策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>運動偽影／鬼影</td>
+<td>長短曝光在不同時刻，物體移動</td>
+<td>運動檢測：運動區域只採用單一曝光</td>
+</tr>
+<tr>
+<td>運動模糊不一致</td>
+<td>長曝光時運動物體糊、短曝光清楚</td>
+<td>偵測後用短曝光填補</td>
+</tr>
+<tr>
+<td>曝光切換處的色偏</td>
+<td>長短曝光 AWB／噪聲不同</td>
+<td>融合前先對齊色彩、平滑權重</td>
+</tr>
+<tr>
+<td>LED 閃爍</td>
+<td>短曝光可能剛好落在 LED 熄滅期</td>
+<td>LED 閃爍抑制（LFM）、延長短曝光</td>
+</tr>
+<tr>
+<td>噪聲不連續</td>
+<td>長曝光噪聲低、短曝光噪聲高，交界處可見</td>
+<td>融合後加自適應降噪（連結前面的 2D/3D NR）</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>五、色調映射（Tone Mapping）</h3>
+<ol>
+<li>為什麼需要色調映射？
+合併後的 HDR 資料有 16～24-bit、17+ stops，但一般顯示器只有 8～10-bit、約 8～10 stops。直接輸出會：</li>
+</ol>
+<ul>
+<li>若線性截斷：亮部爆白、暗部全黑，等於 HDR 白做</li>
+<li>若整體縮小：畫面灰暗、對比極低</li>
+</ul>
+<p><strong>色調映射</strong>的任務：<strong>把大範圍亮度，壓縮到顯示器範圍內，同時保留視覺上的層次與對比感</strong>。</p>
+<pre><code>比喻：把一張很大的地圖縮印到 A4 紙上，要設法讓重要的細節仍然看得清楚。</code></pre>
+<ol start="2">
+<li>全域色調映射（Global Tone Mapping）
+整張圖使用<strong>同一條曲線</strong>，每個像素只依自己的亮度決定輸出。
+    (1) 簡單 Reinhard</li>
+</ol>
+<div class="math-formula">$$L_{out} = \frac{L_{in}}{1 + L_{in}}$$</div>
+<ul>
+<li>數值舉例：</li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>輸入 $L_{in}$</th>
+<th>輸出</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>0.091</td>
+<td>暗部幾乎不變</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0.5</td>
+<td>中間調被壓縮</td>
+</tr>
+<tr>
+<td>10</td>
+<td>0.909</td>
+<td>亮部大幅壓縮</td>
+</tr>
+<tr>
+<td>100</td>
+<td>0.990</td>
+<td>極亮值被壓進 1 以內</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li>無論輸入多大，輸出永遠 &lt; 1，<strong>不會削頂</strong>。
+    (2) Gamma／對數曲線</li>
+</ul>
+<div class="math-formula">$$L_{out} = L_{in}^{\gamma}\ (\gamma&lt;1) \quad \text{或} \quad L_{out} = \frac{\log(1 + k L_{in})}{\log(1 + k L_{max})}$$</div>
+<ul>
+<li>對數曲線提高暗部、壓縮亮部，<strong>貼近人眼對亮度的感知</strong>。
+    (3) 全域方法特性</li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>優點</th>
+<th>缺點</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>運算量小、硬體易實作</td>
+<td>無法同時兼顧所有區域的局部對比</td>
+</tr>
+<tr>
+<td>不會產生光暈（Halo）</td>
+<td>壓縮強時，整體畫面變灰、變平</td>
+</tr>
+<tr>
+<td>結果穩定、不閃爍</td>
+<td>暗部與亮部的細節對比被一併壓縮</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="3">
+<li>局部色調映射（Local Tone Mapping）</li>
+</ol>
+<p>每個像素的映射依周圍區域亮度而不同，模仿人眼的局部適應：</p>
+<div class="math-formula">$$L_{out}(x,y) = f\big(L_{in}(x,y),\ L_{local}(x,y)\big)$$</div>
+<ul>
+<li>
+<p>常見做法：基底層／細節層分離</p>
+<ol>
+<li>用邊緣保留濾波（雙邊濾波、導向濾波，與前面 2D NR 類似）取得基底層（低頻、大範圍亮度）：$B = \text{Filter}(L)$</li>
+<li>細節層 = $D = L / B$（或對數域相減）</li>
+<li>只壓縮基底層，細節層保留甚至增強</li>
+<li>重組：$L_{out} = \text{Compress}(B) \times D$</li>
+</ol>
+</li>
+<li>
+<p>數值舉例：</p>
+</li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>像素</th>
+<th>輸入亮度</th>
+<th>局部基底</th>
+<th>細節比 $D=L/B$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>窗外樹葉（亮區）</td>
+<td>8000</td>
+<td>8000</td>
+<td>1.0</td>
+</tr>
+<tr>
+<td>窗外樹葉紋理</td>
+<td>7200</td>
+<td>8000</td>
+<td>0.9</td>
+</tr>
+<tr>
+<td>室內牆面（暗區）</td>
+<td>80</td>
+<td>80</td>
+<td>1.0</td>
+</tr>
+<tr>
+<td>室內牆面紋理</td>
+<td>72</td>
+<td>80</td>
+<td>0.9</td>
+</tr>
+</tbody>
+</table>
+</div>
+<pre><code>雖然亮暗區相差 100 倍，細節層（紋理）的對比（0.9）是相同的。壓縮基底層（8000 與 80 拉近），細節層保留，兩區的紋理都清楚可見。
+</code></pre>
+<ul>
+<li>局部方法特性</li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>優點</th>
+<th>缺點</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同時保留暗部與亮部細節</td>
+<td>運算量大，需較多行緩存</td>
+</tr>
+<tr>
+<td>視覺上更接近人眼看到的場景</td>
+<td>邊緣處可能產生光暈（Halo）</td>
+</tr>
+<tr>
+<td>能顯著提升暗部可見度</td>
+<td>過度使用呈現「HDR 感」，不自然</td>
+</tr>
+<tr>
+<td></td>
+<td>噪聲被放大（暗部被提亮）</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="4">
+<li>全域與局部比較</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>全域 TM</th>
+<th>局部 TM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>映射依據</td>
+<td>像素自身亮度</td>
+<td>像素亮度＋周圍亮度</td>
+</tr>
+<tr>
+<td>局部對比</td>
+<td>被壓縮</td>
+<td>保留／增強</td>
+</tr>
+<tr>
+<td>運算量</td>
+<td>低</td>
+<td>中～高</td>
+</tr>
+<tr>
+<td>光暈風險</td>
+<td>無</td>
+<td>有</td>
+</tr>
+<tr>
+<td>畫面自然度</td>
+<td>穩定、偏平</td>
+<td>細節豐富，易過度</td>
+</tr>
+<tr>
+<td>實務</td>
+<td>常作為基礎</td>
+<td>搭配全域使用</td>
+</tr>
+</tbody>
+</table>
+</div>
+<pre><code>實務上常是全域＋局部混合：先全域壓縮大範圍，再局部增強細節。</code></pre>
+<ol start="5">
+<li>色調映射中的色彩處理
+只壓縮亮度、不處理色彩，會造成<strong>飽和度下降或偏色</strong>。常見做法：
+- 在亮度通道（Y 或 L）做映射
+- 再依亮度縮放比例回推 RGB：$C_{out} = C_{in}\times \dfrac{L_{out}}{L_{in}}$，維持色相與 RGB 比例
+- 壓縮後可適度補回飽和度（與前面飽和度單元連結）</li>
+</ol>
+<h3>六、完整 HDR / WDR 影像管線</h3>
+<pre><code>Sensor 多重曝光輸出 (LE / ME / SE)
+        │
+        ▼
+ 黑電平校正、鏡頭陰影校正（各曝光分別處理）
+        │
+        ▼
+  曝光對齊 &amp; 運動檢測
+        │
+        ▼
+  HDR 融合（Merge）──► 線性高位元資料 (16～24 bit)
+        │
+        ▼
+  降噪（2D / 3D NR，自適應）
+        │
+        ▼
+  去馬賽克、白平衡、色彩校正 (CCM)
+        │
+        ▼
+  色調映射（Global + Local Tone Mapping）
+        │
+        ▼
+  Gamma、對比、飽和度調整
+        │
+        ▼
+  輸出 8-bit／10-bit 影像（SDR 顯示）或 HDR10／HLG（HDR 顯示）</code></pre>
+<h3>七、影像上的調整與舉例</h3>
+<ol>
+<li>典型可調參數</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數</th>
+<th>調大</th>
+<th>調小</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HDR／WDR 強度（Merge Weight）</td>
+<td>更積極使用短曝光救亮部</td>
+<td>偏向長曝光，亮部易爆</td>
+</tr>
+<tr>
+<td>曝光比 $R$</td>
+<td>動態範圍變大，但暗部／亮部銜接處較易出現過渡痕跡</td>
+<td>動態範圍較小，過渡平順</td>
+</tr>
+<tr>
+<td>運動檢測閾值</td>
+<td>容易判為運動，鬼影少，但 HDR 效果減弱</td>
+<td>容易判為靜止，效果好，但易鬼影</td>
+</tr>
+<tr>
+<td>色調映射強度（Local TM）</td>
+<td>暗部提亮明顯、細節多，但易光暈與「HDR 感」</td>
+<td>自然，但暗部仍偏暗</td>
+</tr>
+<tr>
+<td>TM 曲線（暗部增益）</td>
+<td>暗部更亮，雜訊也被放大</td>
+<td>暗部保持原亮度</td>
+</tr>
+<tr>
+<td>局部對比／細節增強</td>
+<td>紋理更立體，易過度銳利</td>
+<td>柔和平滑</td>
+</tr>
+<tr>
+<td>降噪強度（暗部）</td>
+<td>暗部乾淨，細節損失</td>
+<td>保留細節，噪點明顯</td>
+</tr>
+<tr>
+<td>飽和度補償</td>
+<td>色彩更鮮豔</td>
+<td>壓縮後可能偏灰</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="2">
+<li>依場景調整舉例</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>場景</th>
+<th>問題</th>
+<th>建議設定</th>
+<th>效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>逆光人像</td>
+<td>臉部太暗或背景爆白</td>
+<td>HDR 強度中高、局部 TM 提亮臉部</td>
+<td>臉清楚、天空保留雲層</td>
+</tr>
+<tr>
+<td>室內看窗外</td>
+<td>窗外白成一片</td>
+<td>曝光比大、TM 壓縮亮部</td>
+<td>窗外景物可見</td>
+</tr>
+<tr>
+<td>隧道出入口（車載）</td>
+<td>進出瞬間亮暗急變</td>
+<td>三重曝光＋快速自適應曝光</td>
+<td>隧道內外都清楚</td>
+</tr>
+<tr>
+<td>夜間街道（車燈直射）</td>
+<td>車燈爆白、周邊全黑</td>
+<td>HDR 強、局部 TM、LED 閃爍抑制</td>
+<td>車燈周圍可見行人</td>
+</tr>
+<tr>
+<td>監控大門口（逆光）</td>
+<td>人臉剪影，無法辨識</td>
+<td>WDR 強、局部 TM、暗部降噪加強</td>
+<td>人臉可辨識，利於人臉識別</td>
+</tr>
+<tr>
+<td>日落風景</td>
+<td>天空豐富、前景暗</td>
+<td>中度 HDR、局部 TM 適度</td>
+<td>天空層次＋前景細節</td>
+</tr>
+<tr>
+<td>快速移動物體</td>
+<td>多重曝光導致鬼影</td>
+<td>降低 HDR 強度或啟用運動補償</td>
+<td>避免移動物體重影</td>
+</tr>
+<tr>
+<td>一般均勻光線</td>
+<td>沒有高反差</td>
+<td>自動降低 HDR 強度</td>
+<td>避免不必要的處理與噪聲</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="3">
+<li>數值舉例：同一場景三種處理</li>
+</ol>
+<p>假設逆光場景，臉部線性亮度 100，窗外 20,000（Sensor 滿載值為 4095）。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>處理方式</th>
+<th>臉部輸出（8-bit）</th>
+<th>窗外輸出（8-bit）</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>單次曝光，對準臉部</td>
+<td>約 128</td>
+<td>255（飽和）</td>
+<td>臉正常，窗外爆白</td>
+</tr>
+<tr>
+<td>單次曝光，對準窗外</td>
+<td>約 6</td>
+<td>約 200</td>
+<td>窗外正常，臉死黑</td>
+</tr>
+<tr>
+<td>HDR 合併＋Tone Mapping</td>
+<td>約 110</td>
+<td>約 220</td>
+<td>臉與窗外都有細節</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>八、常見副作用與風險</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>副作用</th>
+<th>成因</th>
+<th>外觀</th>
+<th>對策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>運動鬼影</td>
+<td>多重曝光有時間差</td>
+<td>移動物體出現半透明重影</td>
+<td>運動檢測、單幀回退</td>
+</tr>
+<tr>
+<td>光暈（Halo）</td>
+<td>局部色調映射的邊緣處理不佳</td>
+<td>明暗交界出現亮邊或暗邊</td>
+<td>使用邊緣保留濾波、降低局部強度</td>
+</tr>
+<tr>
+<td>暗部噪點放大</td>
+<td>TM 提亮暗部</td>
+<td>暗部顆粒明顯</td>
+<td>搭配 2D/3D NR</td>
+</tr>
+<tr>
+<td>HDR 感過重</td>
+<td>局部對比與飽和度過度增強</td>
+<td>畫面不真實、像插畫</td>
+<td>降低 TM 強度</td>
+</tr>
+<tr>
+<td>對比不足、畫面偏灰</td>
+<td>壓縮過度</td>
+<td>整體平淡</td>
+<td>補 S 曲線、局部對比</td>
+</tr>
+<tr>
+<td>色偏／色彩不連續</td>
+<td>長短曝光色彩不一致</td>
+<td>交界處色塊</td>
+<td>融合前色彩對齊</td>
+</tr>
+<tr>
+<td>LED 閃爍</td>
+<td>短曝光落在 LED 熄滅期</td>
+<td>交通號誌、車燈忽亮忽滅</td>
+<td>閃爍抑制（LFM）</td>
+</tr>
+<tr>
+<td>融合接縫（Seam）</td>
+<td>長短曝光切換點可見</td>
+<td>亮度或噪點斷層</td>
+<td>平滑權重、自適應降噪</td>
+</tr>
+<tr>
+<td>曝光比過大</td>
+<td>兩曝光重疊區太小</td>
+<td>中間亮度缺乏資訊</td>
+<td>增加中曝光，改用三重曝光</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>九、HDR 與前面各單元的關係</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>單元</th>
+<th>與 HDR／WDR 的關係</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>亮度／明度</td>
+<td>TM 本質是非線性的明度調整（Gamma／對數曲線的進階版）</td>
+</tr>
+<tr>
+<td>對比度</td>
+<td>全域壓縮降低整體對比，局部 TM 以局部對比補回層次</td>
+</tr>
+<tr>
+<td>飽和度</td>
+<td>亮度壓縮後色彩易變淡，需補飽和度</td>
+</tr>
+<tr>
+<td>色相</td>
+<td>融合時若通道比例不一致，易產生色偏</td>
+</tr>
+<tr>
+<td>2D / 3D NR</td>
+<td>暗部被提亮後噪點放大，HDR 管線中必須搭配自適應降噪；短曝光噪聲高，融合後噪聲不連續也需修正</td>
+</tr>
+<tr>
+<td>MTF／SFR</td>
+<td>長短曝光不對齊、運動補償插值都可能降低 MTF</td>
+</tr>
+</tbody>
+</table>
+</div>
+<pre><code>整合觀念： HDR 是擷取（多重曝光）→ 融合 → 降噪 → 色調映射 → 對比／飽和度修飾的完整系統，前面所有單元幾乎都會被用到。</code></pre>
+<h3>十、重點整理</h3>
+<ul>
+<li><strong>動態範圍</strong> = 最亮與最暗之比，以 stops 或 dB 表示；現實場景（約 17+ stops）遠超過 Sensor 與顯示器的能力</li>
+<li><strong>HDR／WDR</strong> 的目的：在高反差場景中，同時保留亮部與暗部細節</li>
+<li><strong>多重曝光擷取</strong>：長曝光抓暗部、短曝光抓亮部；$DR_{HDR}\approx DR_{sensor}+\log_2 R$</li>
+<li>Sensor 架構：<strong>逐幀括號、行交錯（DOL）、空間交錯、DCG、LOFIC</strong>，越接近單次曝光，運動偽影越少</li>
+<li><strong>融合</strong>：換算到同一輻照度尺度，以權重選擇可信的曝光；需處理鬼影、接縫、LED 閃爍</li>
+<li><strong>色調映射</strong>：把高位元大範圍壓縮到顯示範圍。全域穩定但偏平，局部保留細節但易有光暈與 HDR 感</li>
+<li>局部 <strong>TM</strong> 常用<strong>基底層／細節層分離</strong>：壓縮基底、保留細節</li>
+<li>暗部提亮會<strong>放大噪點</strong>，必須搭配 2D／3D 降噪</li>
+<li>調整時需在<strong>動態範圍、細節、自然感、噪點、鬼影</strong>之間折衷</li>
+</ul>
+<h2>7. Crosstalk / Green Equal (通道串擾與綠色平衡)</h2>
+<h3>一、先理解 Bayer 陣列與 Gr / Gb</h3>
+<ol>
+<li>Bayer 排列（以 RGGB 為例）</li>
+</ol>
+<pre><code>列0:  R   Gr  R   Gr  R   Gr
+列1:  Gb  B   Gb  B   Gb  B
+列2:  R   Gr  R   Gr  R   Gr
+列3:  Gb  B   Gb  B   Gb  B</code></pre>
+<ul>
+<li>Gr：位於紅色（R）那一列的綠色像素</li>
+<li>Gb：位於藍色（B）那一列的綠色像素</li>
+</ul>
+<p>兩者的濾光片<strong>材料與規格相同</strong>，理論上同一光照下輸出應一致。</p>
+<ol start="2">
+<li>關鍵觀察：Gr 與 Gb 的鄰居不同</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>像素</th>
+<th>水平鄰居（左右）</th>
+<th>垂直鄰居（上下）</th>
+<th>斜對角鄰居</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gr</td>
+<td>R</td>
+<td>B</td>
+<td>Gb</td>
+</tr>
+<tr>
+<td>Gb</td>
+<td>B</td>
+<td>R</td>
+<td>Gr</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>所以只要串擾在水平、垂直方向不對稱，Gr 與 Gb 收到的洩漏光就不同，兩者輸出出現差異。這是 Crosstalk 與 Green Equal 兩個模組會放在一起討論的原因。</p>
+<figure>
+    <img src="../image/Study_note_image/CPROC/Crosstalk_1.webp" alt="通道串擾與綠色平衡">
+    <figcaption>通道串擾與綠色平衡</figcaption>
+</figure>
+<ul>
+<li>調整目的：修正感光元件上相鄰像素或濾光片之間的光學/電學干擾，並消除 Bayer 陣列中兩個綠色通道（Gr 與 Gb）不一致所產生的棋盤格紋理。</li>
+<li>項目說明：<ul>
+<li>Crosstalk 補償：利用串擾矩陣扣除色彩溢出，防止色彩失真。</li>
+<li>Green Equal (綠色平衡)：統計並匹配 Gr 與 Gb 通道的響應差異，消除高頻紋理下的網格狀偽影。</li>
+</ul>
+</li>
+</ul>
+<h3>二、Crosstalk（通道串擾）原理</h3>
+<ol>
+<li>什麼是串擾？</li>
+</ol>
+<p>一個像素本應只記錄自己濾光片下的光，但實際上會混入鄰近像素的訊號。</p>
+<pre><code>比喻：像隔壁房間的聲音從牆縫傳進來。你只想聽自己房間的聲音，卻混進了鄰居的。</code></pre>
+<ol start="2">
+<li>串擾的三種來源</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>類型</th>
+<th>成因</th>
+<th>特性</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>光學串擾（Optical）</strong></td>
+<td>光以大角度入射，穿過 A 像素的濾光片卻落在 B 像素的感光區；也包含微透鏡與金屬層的繞射、散射、反射</td>
+<td>隨 <strong>主光線角(CRA)</strong> 變化，影像邊角比中心嚴重</td>
+</tr>
+<tr>
+<td>電學串擾（Electrical）</td>
+<td>光電子在矽基板中擴散，跑到相鄰像素的電位井</td>
+<td>長波長（紅光、近紅外）穿透深，擴散更遠，串擾更大</td>
+</tr>
+<tr>
+<td>光譜串擾（Spectral）</td>
+<td>濾光片的光譜響應曲線互相重疊（如 G 濾光片也透過部分 R 光）</td>
+<td>與波長有關，無法完全由像素結構解決</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li>光學串擾（Optical）:</li>
+</ul>
+<figure>
+    <img src="../image/Study_note_image/CPROC/Crosstalk_3.webp" alt="光學串擾">
+    <figcaption>光學串擾</figcaption>
+</figure>
+<ul>
+<li>電學串擾（Electrical）:</li>
+</ul>
+<figure>
+    <img src="../image/Study_note_image/CPROC/Crosstalk_4.webp" alt="電學串擾">
+    <figcaption>電學串擾</figcaption>
+</figure>
+<ul>
+<li>光譜串擾（Spectral）:</li>
+</ul>
+<figure>
+    <img src="../image/Study_note_image/CPROC/Crosstalk_5.webp" alt="光譜串擾">
+    <figcaption>光譜串擾</figcaption>
+</figure>
+<p>影響串擾大小的因素：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>因素</th>
+<th>影響</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>像素尺寸</td>
+<td>越小越嚴重（0.6 µm 比 1.4 µm 差）</td>
+</tr>
+<tr>
+<td>波長</td>
+<td>紅光與近紅外較嚴重</td>
+</tr>
+<tr>
+<td>影像位置（CRA）</td>
+<td>離中心越遠越嚴重</td>
+</tr>
+<tr>
+<td>鏡頭 F 值</td>
+<td>光圈越大，入射角越大</td>
+</tr>
+<tr>
+<td>隔離結構</td>
+<td>DTI（深溝渠隔離）可明顯改善</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="3">
+<li>串擾的數學模型</li>
+</ol>
+<p>以單一像素為例，設四個鄰居各洩漏係數 $\alpha$ 進來：</p>
+<div class="math-formula">$$P&#x27;_p = (1-4\alpha)\,P_p + \alpha\sum_{k=1}^{4}P_k$$</div>
+<p>自己損失 $4\alpha$ 的訊號
+從四個鄰居各得到 $\alpha$ 倍的訊號</p>
+<p>Bayer 四通道矩陣形式：</p>
+<div class="math-formula">$$\begin{bmatrix}R&#x27;\\Gr&#x27;\\Gb&#x27;\\B&#x27;\end{bmatrix}=\mathbf{M}\begin{bmatrix}R\\Gr\\Gb\\B\end{bmatrix},\qquad \mathbf{M}=\begin{bmatrix}m_{RR}&amp;m_{R,Gr}&amp;m_{R,Gb}&amp;m_{RB}\\ \vdots&amp;&amp;&amp;\vdots\end{bmatrix}$$</div>
+<ul>
+<li>對角線元素：保留自己訊號的比例（約 0.85～0.97）</li>
+<li>非對角元素：從其他通道洩漏的比例（各約 0.5%～5%）</li>
+<li>每一列總和約為 1（能量守恆）
+4. 數值舉例：串擾如何造成色彩失真與 Gr ≠ Gb</li>
+</ul>
+<p><strong>設定</strong>： 場景真實值 R=200、G=100、B=50。
+水平洩漏係數 $\alpha_h=0.04$，垂直洩漏係數 $\alpha_v=0.02$（水平較嚴重，這在 Sensor 中很常見，因為讀出電路與像素佈局方向性不同）。</p>
+<p>各像素的計算（自己保留比例 $1-2\alpha_h-2\alpha_v=0.88$）：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>通道</th>
+<th>計算</th>
+<th>結果</th>
+<th>與真值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R</td>
+<td>$0.88×200+0.04×(2×100)+0.02×(2×100)$</td>
+<td>188</td>
+<td>−12</td>
+</tr>
+<tr>
+<td>Gr（水平 R、垂直 B）</td>
+<td>$0.88×100+0.04×(2×200)+0.02×(2×50)$</td>
+<td>106</td>
+<td>+6</td>
+</tr>
+<tr>
+<td>Gb（水平 B、垂直 R）</td>
+<td>$0.88×100+0.04×(2×50)+0.02×(2×200)$</td>
+<td>100</td>
+<td>0</td>
+</tr>
+<tr>
+<td>B</td>
+<td>$0.88×50+0.04×(2×100)+0.02×(2×100)$</td>
+<td>56</td>
+<td>+6</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li>可以看到三件事：<ol>
+<li>Gr（106）≠ Gb（100），差約 6%，即使真實綠色相同</li>
+<li>色彩變淡： HSV 飽和度 $S=(\max-\min)/\max$，由原本 $(200-50)/200=75\%$ 降到約 $(188-56)/188\approx70\%$</li>
+<li>R/G 比與 B/G 比被改變：色相出現偏移</li>
+</ol>
+</li>
+</ul>
+<pre><code>這呼應前面的單元：串擾 = 降低飽和度，並造成色相偏移。</code></pre>
+<ol start="5">
+<li>串擾也會降低 MTF</li>
+</ol>
+<p>串擾等同於一個小型<strong>空間低通濾波</strong>。以水平方向的簡化模型：</p>
+<div class="math-formula">$$H(f)=1-2\alpha\,(1-\cos 2\pi f)$$</div>
+<p>在 Nyquist 頻率（$f=0.5$ cycles/pixel）：</p>
+<div class="math-formula">$$H(0.5)=1-4\alpha$$</div>
+<p>$\alpha=4\%$ 時，Nyquist 處的對比度只剩 <strong>0.84</strong>。所以串擾補償除了還原色彩，也<strong>回補高頻 MTF</strong>（代價是同時放大噪聲，見後文）。</p>
+<h3>三、Crosstalk 補償</h3>
+<ol>
+<li>基本思路：反矩陣</li>
+</ol>
+<p>既然 $\mathbf{P}'=\mathbf{M}\mathbf{P}$，只要事先標定出 $\mathbf{M}$，就能還原：</p>
+<div class="math-formula">$$\mathbf{P}=\mathbf{M}^{-1}\mathbf{P}&#x27;$$</div>
+<p>一階近似（硬體常用）： 扣除鄰居洩漏量，再除以自身保留比例：</p>
+<div class="math-formula">$$P_p \approx \frac{P&#x27;_p-\sum_k \alpha_k P&#x27;_k}{1-\sum_k\alpha_k}$$</div>
+<ol start="2">
+<li>接續上面的數值，驗證校正</li>
+</ol>
+<p>使用量測值 R'=188、Gr'=106、Gb'=100、B'=56，與 $\alpha_h=0.04,\ \alpha_v=0.02$：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>通道</th>
+<th>計算</th>
+<th>校正後</th>
+<th>真值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gr</td>
+<td>$(106-0.04×376-0.02×112)/0.88$</td>
+<td>100.8</td>
+<td>100</td>
+</tr>
+<tr>
+<td>Gb</td>
+<td>$(100-0.04×112-0.02×376)/0.88$</td>
+<td>100.0</td>
+<td>100</td>
+</tr>
+<tr>
+<td>R</td>
+<td>$(188-0.04×212-0.02×200)/0.88$</td>
+<td>199.5</td>
+<td>200</td>
+</tr>
+<tr>
+<td>B</td>
+<td>$(56-0.04×200-0.02×212)/0.88$</td>
+<td>49.7</td>
+<td>50</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>校正後 <strong>Gr 與 Gb 的差由 6 縮小到 0.8</strong>，R、B 也回到接近真值。剩餘誤差來自一階近似，完整矩陣反運算可進一步縮小。</p>
+<ol start="3">
+<li>串擾矩陣怎麼標定？</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>做法</th>
+<th>取得的資訊</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>單色光照射</td>
+<td>用單色儀或窄頻 LED，分別以 R、G、B 光照射均勻面</td>
+<td>每個像素在「非自己顏色光」下的響應比例</td>
+</tr>
+<tr>
+<td>均勻光多色溫</td>
+<td>光箱在不同色溫下拍平場</td>
+<td>驗證 Gr/Gb 與通道比例</td>
+</tr>
+<tr>
+<td>分區標定</td>
+<td>影像分成網格（如 17×13），各區獨立計算</td>
+<td>處理 CRA 造成的位置差異</td>
+</tr>
+<tr>
+<td>不同增益／ISO</td>
+<td>在不同模擬增益下標定</td>
+<td>串擾係數與噪聲底的關係</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>數值舉例</strong>： 單色紅光下，R 像素 = 1000，Gr = 40，Gb = 30，B = 12。歸一化後洩漏比例為 $[1,\ 4\%,\ 3\%,\ 1.2\%]$，即矩陣中「紅光」這一欄的元素。</p>
+<ol start="4">
+<li>串擾補償與 CCM 的差異</li>
+</ol>
+<p>兩者都是矩陣運算，但目的與位置不同：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>Crosstalk 補償</th>
+<th>CCM（色彩校正矩陣）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>處理域</td>
+<td>RAW（Bayer）域，去馬賽克前</td>
+<td>RGB 域，去馬賽克後</td>
+</tr>
+<tr>
+<td>矩陣大小</td>
+<td>4×4（R、Gr、Gb、B）或依鄰域</td>
+<td>3×3</td>
+</tr>
+<tr>
+<td>依據</td>
+<td>像素物理結構、空間位置</td>
+<td>濾光片光譜 → 標準色彩空間</td>
+</tr>
+<tr>
+<td>是否隨位置變化</td>
+<td>可以（分區係數）</td>
+<td>通常全域固定</td>
+</tr>
+<tr>
+<td>目的</td>
+<td>消除像素間的洩漏</td>
+<td>把感光元件色彩轉成 sRGB 等標準色</td>
+</tr>
+<tr>
+<td>能否互相取代</td>
+<td>否</td>
+<td>否</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>兩者的關係： 串擾越嚴重，CCM 需要越大的負係數去拉開色彩，<strong>噪聲放大越多</strong>：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>CCM 一列</th>
+<th>噪聲增益 $\sqrt{\sum c^2}$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>串擾嚴重：$[1.8,\ -0.6,\ -0.2]$</td>
+<td>$\sqrt{3.24+0.36+0.04}\approx 1.91$</td>
+</tr>
+<tr>
+<td>串擾輕微：$[1.4,\ -0.3,\ -0.1]$</td>
+<td>$\sqrt{1.96+0.09+0.01}\approx 1.44$</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>所以先在 RAW 端把串擾壓低，後面 CCM 就能溫和一些，影像更乾淨。</p>
+<h3>四、Green Equal（綠色平衡）原理</h3>
+<ol>
+<li>Gr 與 Gb 為什麼會不一致？</li>
+</ol>
+<p>除了前面說的串擾不對稱，還有其他來源：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>成因</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>水平／垂直串擾不對稱</td>
+<td>Gr 與 Gb 鄰居不同（見第一節）</td>
+</tr>
+<tr>
+<td>微透鏡偏移與 CRA</td>
+<td>邊角入射角不同，Gr、Gb 方向性吸光不同</td>
+</tr>
+<tr>
+<td>讀出電路差異</td>
+<td>Gr 與 Gb 走不同的列／行放大器、共享像素結構的位置不同，轉換增益略有差異</td>
+</tr>
+<tr>
+<td>製程不對稱</td>
+<td>濾光片、金屬層對位的微小偏差</td>
+</tr>
+<tr>
+<td>紅外洩漏差異</td>
+<td>近紅外在 Gr、Gb 的洩漏量不同</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>重要特性： 差異通常隨<strong>位置變化</strong>（邊角比中心大），也可能隨<strong>亮度、色溫、增益變化</strong>。</p>
+<ol start="2">
+<li>症狀：為什麼會出現棋盤格／迷宮紋理？</li>
+</ol>
+<p>Gr 與 Gb 在畫面上交錯成棋盤格狀。若兩者有固定偏差，原本均勻的平坦區就帶著<strong>高頻的棋盤格調變</strong>。</p>
+<p><strong>去馬賽克時問題會被放大</strong>： 邊緣導向（edge-directed）的演算法會比較水平與垂直方向的梯度來決定插值方向。Gr 與 Gb 的差會被<strong>誤判為斜向、水平或垂直的細微邊緣</strong>，插值方向忽左忽右，結果在平坦區形成<strong>迷宮狀（Maze）或拉鍊狀（Zipper）偽影</strong>。</p>
+<figure>
+    <img src="../image/Study_note_image/CPROC/Crosstalk_2.webp" alt="棋盤格／迷宮紋理">
+    <figcaption>棋盤格／迷宮紋理</figcaption>
+</figure>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>場景</th>
+<th>外觀</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>平坦牆面、天空、膚色</td>
+<td>肉眼可見細微的網格、迷宮紋理</td>
+</tr>
+<tr>
+<td>高頻紋理（布料、網格）</td>
+<td>規則圖案上出現棋盤格偽影</td>
+</tr>
+<tr>
+<td>低光高 ISO</td>
+<td>噪聲疊加，看起來像不規則噪點，更難辨認</td>
+</tr>
+<tr>
+<td>色偏區域</td>
+<td>局部帶<strong>綠色</strong>或<strong>洋紅色</strong>的細小網格</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="3">
+<li>量化指標</li>
+</ol>
+<div class="math-formula">$$\Delta G=\frac{\overline{Gr}-\overline{Gb}}{\left(\overline{Gr}+\overline{Gb}\right)/2}\times100\%$$</div>
+<p>-</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>差異 $\Delta G$</th>
+<th>一般觀感（參考）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>&lt; 0.5%</td>
+<td>幾乎不可見</td>
+</tr>
+<tr>
+<td>0.5%～1%</td>
+<td>平坦區放大後可見</td>
+</tr>
+<tr>
+<td>1%～2%</td>
+<td>去馬賽克後可能出現迷宮紋理</td>
+</tr>
+<tr>
+<td>&gt; 2%</td>
+<td>明顯偽影</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>（實際依去馬賽克演算法、降噪與場景而異，僅供參考。）</p>
+<p>舉例： 前面計算中 Gr'=106、Gb'=100，$\Delta G=6/103\approx5.8\%$，屬於<strong>明顯偽影</strong>等級。</p>
+<h3>五、Green Equal 演算法</h3>
+<ol>
+<li>全域增益匹配（最簡單）
+統計整張圖（或 ROI）的平均值，求比例：</li>
+</ol>
+<div class="math-formula">$$k=\frac{\overline{Gb}}{\overline{Gr}},\qquad Gr_{new}=k\cdot Gr$$</div>
+<p>舉例： $\overline{Gr}=106$、$\overline{Gb}=100$，$k=0.943$，Gr 全部乘 0.943，差異消除。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>優點</th>
+<th>缺點</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>運算極簡單</td>
+<td>無法處理隨位置變化的差異</td>
+</tr>
+<tr>
+<td>不損失細節</td>
+<td>無法處理隨亮度變化的差異</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="2">
+<li>位置相關增益表（Gain Map）
+像 LSC 一樣，將影像分區，每區有獨立的 Gr/Gb 比例，並做雙線性插值。</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>區域</th>
+<th>Gr/Gb 比例（舉例）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>中心</td>
+<td>1.003</td>
+</tr>
+<tr>
+<td>中間</td>
+<td>1.015</td>
+</tr>
+<tr>
+<td>邊角</td>
+<td>1.040</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>適用於</strong>： 差異主要來自 CRA 與微透鏡偏移的 Sensor。</p>
+<ol start="3">
+<li>
+<p>局部自適應綠色平衡（硬體最常用）
+- 原理： 對每個綠色像素，與它四個斜對角的異類綠色像素（Gr 的斜對角是 Gb，反之亦然）比較。
+- 步驟：</p>
+<ol>
+<li>取斜對角四個綠色像素平均 $\bar G_{diag}$</li>
+<li>差值 $d=\bar G_{diag}-G_{center}$</li>
+<li>若 $|d|&lt;T$（視為 Gr/Gb 失衡或噪聲）→ $G_{new}=G_{center}+s\cdot d$</li>
+<li>若 $|d|\ge T$（視為真實邊緣）→ 不修改</li>
+</ol>
+<p>其中 $T$ 為閾值，通常隨訊號強度與噪聲水準調整；$s$ 為強度（0～0.5）。</p>
+</li>
+</ol>
+<p><strong>數值舉例 A</strong>：平坦區（需要平衡）</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Gr 像素</th>
+<th>Gb 像素</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>中心值</td>
+<td>106</td>
+<td>100</td>
+</tr>
+<tr>
+<td>斜對角四鄰平均</td>
+<td>100</td>
+<td>106</td>
+</tr>
+<tr>
+<td>$d$</td>
+<td>−6</td>
+<td>+6</td>
+</tr>
+<tr>
+<td>$T=12$</td>
+<td>d&lt;T <code>✓</code></td>
+<td>　d&lt;T <code>✓</code></td>
+</tr>
+<tr>
+<td>$s=0.5$ 修正後</td>
+<td>$106-3=\mathbf{103}$</td>
+<td>$100+3=\mathbf{103}$</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Gr 與 Gb 收斂到相同值，<strong>棋盤格消失</strong>。</p>
+<p><strong>數值舉例 B：真實邊緣（需要保護）</strong></p>
+<p>Gr 中心值 = 200，其斜對角 Gb 為 100、100、200、200（邊緣穿過）：</p>
+<ul>
+<li>$\bar G_{diag}=150$，$d=-50$</li>
+<li>
+<p>$|d|=50&gt;T=12$ → 判定為真實邊緣，不修改</p>
+</li>
+<li>
+<p>$s$ 超過 0.5 會「越過」對方造成反向偏差，所以通常限制在 0～0.5，0.5 剛好讓兩者收斂到平均值。</p>
+</li>
+</ul>
+<ol start="4">
+<li>三種方式比較</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>方式</th>
+<th>處理位置相關</th>
+<th>處理亮度相關</th>
+<th>保護邊緣</th>
+<th>運算量</th>
+<th>適用情境</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全域增益</td>
+<td>✗</td>
+<td>✗</td>
+<td>高（不影響細節）</td>
+<td>極低</td>
+<td>差異小且均勻</td>
+</tr>
+<tr>
+<td>位置增益表</td>
+<td>✓</td>
+<td>部分</td>
+<td>高</td>
+<td>低</td>
+<td>邊角差異明顯</td>
+</tr>
+<tr>
+<td>局部自適應</td>
+<td>✓</td>
+<td>✓</td>
+<td>中（依閾值）</td>
+<td>中</td>
+<td>最常用，可抑制迷宮紋理</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>實務上常為：位置增益表（粗修）＋局部自適應（細修）</strong>。</p>
+<ol start="5">
+<li>Green Equal 的代價：Nyquist 處的真實細節</li>
+</ol>
+<p>Bayer 中，Gr 與 Gb 組成的「綠色棋盤格」在最高頻（Nyquist）處，<strong>真實的斜向細紋與 Gr/Gb 失衡看起來完全一樣</strong>，演算法無法百分之百區分。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>現象</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>強度過大</td>
+<td>把真實的細紋（如高頻織紋、解析度測試圖）也抹掉</td>
+</tr>
+<tr>
+<td>對 MTF／SFR 的影響</td>
+<td>等同於在綠色通道最高頻做低通，<strong>Nyquist 附近 MTF 下降</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>這是與你正在學習的 <strong>MTF／SFR</strong> 直接相關的取捨。</p>
+<h3>六、在 ISP 管線中的位置</h3>
+<pre><code>Sensor RAW
+    │
+    ▼
+黑電平校正 (BLC)  ───► 壞點校正 (DPC)
+    │
+    ▼
+Crosstalk 補償（4×4 矩陣，可分區）
+    │
+    ▼
+Green Equal（Gr/Gb 平衡）
+    │
+    ▼
+RAW 域降噪（Bayer NR）／鏡頭陰影校正 (LSC)  ← 順序依平台而定
+    │
+    ▼
+去馬賽克 (Demosaic)
+    │
+    ▼
+白平衡 → CCM → 色調映射 → Gamma → 對比／飽和度 → 銳化</code></pre>
+<p><strong>為什麼一定要在去馬賽克前？</strong> 去馬賽克會把 Gr/Gb 差異「烙印」進插值結果與色彩，之後無法分離。
+<strong>與 LSC 的順序</strong>： 因為串擾與 Gr/Gb 差異都<strong>隨位置變化</strong>，不同廠商有不同順序，但原則是各模組的標定條件要與管線順序一致。</p>
+<h3>七、影像上的調整（參數與舉例）</h3>
+<ol>
+<li>典型可調參數</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數</th>
+<th>調大</th>
+<th>調小</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>串擾補償強度（矩陣係數）</strong></td>
+<td>色彩更純、MTF 回升，<strong>噪聲放大</strong></td>
+<td>保留噪聲低，但色彩偏淡</td>
+</tr>
+<tr>
+<td>分區係數（中心 vs 邊角）</td>
+<td>邊角色偏與偏淡改善</td>
+<td>中心與邊角一致性差</td>
+</tr>
+<tr>
+<td>隨增益／ISO 的衰減</td>
+<td>高 ISO 降低補償，避免放大噪聲</td>
+<td>高 ISO 色彩更純但雜訊多</td>
+</tr>
+<tr>
+<td>Green Equal 強度 $s$</td>
+<td>迷宮紋理消除更徹底，細節損失</td>
+<td>保留細節，網格殘留</td>
+</tr>
+<tr>
+<td>Green Equal 閾值 $T$</td>
+<td>容許更大的差異被平衡，易傷到真實邊緣</td>
+<td>只平衡微小差異，保護邊緣</td>
+</tr>
+<tr>
+<td>邊緣保護</td>
+<td>保護更多邊緣，平衡範圍較小</td>
+<td>平坦區處理更積極</td>
+</tr>
+<tr>
+<td>噪聲自適應</td>
+<td>閾值隨 ISO 提高</td>
+<td>固定閾值</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="2">
+<li>依場景調整舉例</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>場景</th>
+<th>問題</th>
+<th>建議設定</th>
+<th>效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>白牆、藍天（平坦區）</td>
+<td>出現淡淡的迷宮紋理</td>
+<td>Green Equal 強度提高、閾值適中</td>
+<td>平坦區乾淨</td>
+</tr>
+<tr>
+<td>解析度測試圖（SFR／MTF 量測）</td>
+<td>Nyquist 附近對比下降</td>
+<td>Green Equal 強度降低，或測試時關閉</td>
+<td>MTF 真實反映鏡頭與 Sensor</td>
+</tr>
+<tr>
+<td>布料、網格、鐵網</td>
+<td>規則紋理出現棋盤格偽影</td>
+<td>閾值降低、邊緣保護提高</td>
+<td>紋理保留，偽影減少</td>
+</tr>
+<tr>
+<td>邊角出現綠色或洋紅色網格</td>
+<td>Gr/Gb 差異隨位置增大</td>
+<td>位置增益表加大邊角修正</td>
+<td>邊角與中心一致</td>
+</tr>
+<tr>
+<td>高 ISO 夜景</td>
+<td>噪聲使閾值判斷困難，且串擾補償放大噪聲</td>
+<td>閾值隨 ISO 提高、串擾補償強度隨增益降低</td>
+<td>迷宮減少，噪聲不被過度放大</td>
+</tr>
+<tr>
+<td>紅色物體邊緣色滲</td>
+<td>紅光洩漏到鄰近綠、藍像素</td>
+<td>提高紅光欄位的串擾補償</td>
+<td>邊緣色彩更純</td>
+</tr>
+<tr>
+<td>近紅外夜視（IR 補光）</td>
+<td>紅外洩漏嚴重，色彩失真</td>
+<td>專用 IR 模式的矩陣，或切換黑白</td>
+<td>避免偏紅、偏灰</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="3">
+<li>新式 Sensor 的延伸</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>架構</th>
+<th>補充</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Quad Bayer／4-cell</td>
+<td>同色 4 像素相鄰，同色子像素間也有串擾與增益差異，需要額外校正；合併（binning）後才回到標準 Bayer</td>
+</tr>
+<tr>
+<td>HDR 多重曝光 Sensor</td>
+<td>長、短曝光（或 DCG 的高、低增益）各自有不同的串擾與 Gr/Gb 差異，需分別標定，否則融合處可見接縫</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>八、常見副作用與風險</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>副作用</th>
+<th>成因</th>
+<th>外觀</th>
+<th>對策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>噪聲放大</td>
+<td>矩陣反運算（含負係數）放大各通道噪聲，且使噪聲帶有彩色</td>
+<td>彩色噪點增多</td>
+<td>隨 ISO 降低補償強度，搭配 Chroma NR</td>
+</tr>
+<tr>
+<td>色彩不足（補償不足）</td>
+<td>串擾未被完全扣除</td>
+<td>飽和度偏低、局部偏色</td>
+<td>重新標定、增加分區</td>
+</tr>
+<tr>
+<td>過度補償</td>
+<td>係數過大</td>
+<td>色彩過飽和、暗部出現色塊或負值截斷</td>
+<td>限制係數、處理負值截斷</td>
+</tr>
+<tr>
+<td>細節損失</td>
+<td>Green Equal 強度過大</td>
+<td>紋理、細紋消失</td>
+<td>降低強度、降低閾值</td>
+</tr>
+<tr>
+<td>殘留迷宮紋理</td>
+<td>閾值太小，不足以涵蓋差異</td>
+<td>平坦區仍有網格</td>
+<td>提高閾值，或先用位置增益表粗修</td>
+</tr>
+<tr>
+<td>邊緣鋸齒、階梯感</td>
+<td>閾值過大誤傷邊緣</td>
+<td>邊緣出現局部亮度不連續</td>
+<td>提高邊緣保護</td>
+</tr>
+<tr>
+<td>標定條件不符</td>
+<td>標定用 D65，實際使用 A 光源或 LED</td>
+<td>殘留色偏、Gr/Gb 差異</td>
+<td>多色溫標定，依色溫插值係數</td>
+</tr>
+<tr>
+<td>順序錯誤</td>
+<td>在去馬賽克後才做 Green Equal</td>
+<td>迷宮紋理已被烙印，無效</td>
+<td>必須在 RAW 域處理</td>
+</tr>
+<tr>
+<td>與 LSC 不匹配</td>
+<td>兩者順序與標定順序不一致</td>
+<td>邊角殘留色偏</td>
+<td>依管線順序重新標定</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>九、與前面各單元的關係</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>單元</th>
+<th>與 Crosstalk / Green Equal 的關係</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>飽和度</td>
+<td>串擾使色彩變淡；補償後飽和度回升，但噪聲也隨之放大</td>
+</tr>
+<tr>
+<td>色相</td>
+<td>串擾不對稱使 R/G/B 比例改變，造成位置相關的色相偏移（邊角偏色）</td>
+</tr>
+<tr>
+<td>亮度／對比度</td>
+<td>Gr/Gb 失衡產生微小的高頻亮度調變，被提高對比度時會更明顯</td>
+</tr>
+<tr>
+<td>2D／3D NR</td>
+<td>Gr/Gb 差異看起來像噪聲，但它是固定圖樣，3D NR 的時域平均無法消除，必須用 Green Equal；而 Green Equal 的閾值要依噪聲水準調整</td>
+</tr>
+<tr>
+<td>HDR／WDR</td>
+<td>長短曝光各有串擾與 Gr/Gb 差異，需分別校正，否則融合接縫處會出現色偏或紋理</td>
+</tr>
+<tr>
+<td>MTF／SFR</td>
+<td>串擾使 Nyquist 處 MTF 下降（$1-4\alpha$）；補償可回升，Green Equal 過強則使其下降。量測 MTF 前要確認這兩個模組的狀態</td>
+</tr>
+<tr>
+<td>CCM／白平衡</td>
+<td>先把串擾壓低，CCM 的負係數較小，噪聲增益較低</td>
+</tr>
+</tbody>
+</table>
+</div>
+<pre><code>整合觀念： Crosstalk 與 Green Equal 是 RAW 域的「基礎體質校正」。它們處理的是 Sensor 物理結構造成的偏差，若在這一層沒做好，後面所有色彩與降噪調整都是在有偏差的資料上做事。</code></pre>
+<h3>十、重點整理</h3>
+<ul>
+<li>Crosstalk：相鄰像素間的光學、電學、光譜洩漏，會造成色彩變淡、色相偏移、MTF 下降，且隨<strong>像素尺寸、波長、影像位置（CRA）</strong>變化</li>
+<li>數學上是 $\mathbf{P}'=\mathbf{M}\mathbf{P}$，補償就是乘上 $\mathbf{M}^{-1}$（或一階近似：扣除鄰居洩漏再除以自身保留比例）</li>
+<li>串擾補償在 RAW 域、可分區；CCM 在 RGB 域、全域固定，兩者不能互相取代</li>
+<li><strong>Gr ≠ Gb</strong> 的主因：Gr 與 Gb 的水平／垂直鄰居不同，遇到不對稱串擾（或讀出電路、CRA 差異）就產生差距</li>
+<li><strong>Gr/Gb</strong> 差異會被去馬賽克放大成<strong>棋盤格、迷宮紋理（Maze）</strong>，尤其在平坦區</li>
+<li><strong>Green Equal</strong> 方法：全域增益匹配 → 位置增益表 → 局部自適應（與斜對角異類綠色比較，小差異平衡、大差異保護邊緣）</li>
+<li>代價：Nyquist 處真實細節與失衡難以區分，<strong>過度平衡會降低 MTF／SFR</strong></li>
+<li>兩者都必須在<strong>去馬賽克之前</strong>完成</li>
+<li>調整需在<strong>色彩純度、噪聲放大、細節保留、迷宮紋理</strong>之間折衷，並隨 <strong>ISO、色溫、位置</strong>調整</li>
+</ul>
+<h2>8. PFC (Purple Fringing Compensation，紫邊補償)</h2>
+<h3>一、什麼是紫邊？</h3>
+<p>紫邊（Purple Fringing） 是在高對比邊緣（如樹枝與亮天空、窗框與窗外、金屬反光）旁，出現的一圈紫色、洋紅或藍紫色的色邊。</p>
+<figure>
+    <img src="../image/Study_note_image/CPROC/紫邊補償_1.webp" alt="什麼是紫邊">
+    <figcaption>什麼是紫邊</figcaption>
+</figure>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>特徵</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>出現位置</td>
+<td>暗物體與強亮部交界，通常在亮部那一側或邊緣上</td>
+</tr>
+<tr>
+<td>顏色</td>
+<td>紫、洋紅、藍紫（色相約 260°～330°）</td>
+</tr>
+<tr>
+<td>寬度</td>
+<td>通常只有 1～數個像素，高解析度 Sensor 上更明顯</td>
+</tr>
+<tr>
+<td>常見條件</td>
+<td>大光圈、逆光、高亮度差、焦外或離焦邊緣</td>
+</tr>
+<tr>
+<td>與位置的關係</td>
+<td>邊角可能更嚴重，但中心也會出現</td>
+</tr>
+</tbody>
+</table>
+</div>
+<pre><code>比喻：像一幅畫在亮部外圈沾上了一圈紫色顏料。這圈顏料原本不屬於場景，是系統在邊緣製造出來的。</code></pre>
+<figure>
+    <img src="../image/Study_note_image/CPROC/紫邊補償_2.webp" alt="紫邊比喻">
+    <figcaption>紫邊比喻</figcaption>
+</figure>
+<ul>
+<li>調整目的：消除高對比邊緣（如樹枝與亮天空交界處）因光學鏡頭色差所產生的紫紅色色邊。</li>
+<li>項目說明：檢測畫面中明暗交界劇烈且異常出現洋紅/紫色調的邊緣區域，並透過局部的色彩抑制或取代，將色邊融於背景中。</li>
+</ul>
+<h3>二、紫邊為什麼會出現？</h3>
+<p>紫邊不是單一原因，而是幾種機制疊加。
+1. 光學成因：色差（Chromatic Aberration）
+玻璃對不同波長的折射率不同（色散），所以不同顏色的光焦點位置不同。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>類型</th>
+<th>英文</th>
+<th>成因</th>
+<th>外觀</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>縱向色差（軸向）</td>
+<td>Longitudinal / Axial CA</td>
+<td>不同波長的焦平面位置不同</td>
+<td>藍紫光在 Sensor 上離焦，形成紫色光暈，與影像位置無關，大光圈更嚴重</td>
+</tr>
+<tr>
+<td>橫向色差（倍率）</td>
+<td>Lateral / Transverse CA</td>
+<td>不同波長的放大倍率不同</td>
+<td>各色通道橫向錯位，邊角較嚴重，兩側色邊顏色相反（如一側紅、另一側青）</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>縱向色差是紫邊的主因</strong>。 以藍紫光為例：</p>
+<ul>
+<li>影像對綠光對焦清楚時，藍紫光焦點落在 Sensor 前方，到 Sensor 上已經散開成模糊光圈</li>
+<li>模糊後的藍光圍繞著亮部邊緣，形成紫色光暈</li>
+</ul>
+<p>模糊圈大小估算：</p>
+<div class="math-formula">$$b \approx \frac{\Delta z}{N}$$</div>
+<ul>
+<li>$\Delta z$：藍光與綠光焦點的軸向差距</li>
+<li>$N$：鏡頭 F 值</li>
+</ul>
+<p>數值舉例： $\Delta z = 6\ \mu m$：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>光圈</th>
+<th>模糊圈 $b$</th>
+<th>像素 1.0 µm 時</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>f/2</td>
+<td>3 µm</td>
+<td>約 3 像素寬的紫邊</td>
+</tr>
+<tr>
+<td>f/4</td>
+<td>1.5 µm</td>
+<td>約 1.5 像素</td>
+</tr>
+<tr>
+<td>f/8</td>
+<td>0.75 µm</td>
+<td>不到 1 像素，幾乎不可見</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>這解釋了為什麼<strong>縮小光圈能明顯改善紫邊</strong>。
+<strong>橫向色差的位移量</strong>與影像高度成正比：</p>
+<div class="math-formula">$$\Delta = k \cdot r$$</div>
+<p>舉例： $k = 0.05\%$，邊角距中心 $r = 3000$ 像素，則 $\Delta = 1.5$ 像素。紅藍通道互相錯開 1.5 像素，就是邊角的彩色邊。</p>
+<ol start="2">
+<li>Sensor 與像素端成因</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>成因</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Blooming（溢出）</td>
+<td>亮部電荷飽和後溢出到相鄰像素，造成亮部外擴的光暈</td>
+</tr>
+<tr>
+<td>串擾（Crosstalk）</td>
+<td>強光區的光洩漏到鄰近像素，改變邊緣色彩比例</td>
+</tr>
+<tr>
+<td>微透鏡／濾光片的光譜特性</td>
+<td>藍、紅濾光片對近紫外與近紅外的響應，可能讓極亮處偏紫</td>
+</tr>
+<tr>
+<td>飽和削頂</td>
+<td>強光下某通道先飽和，通道比例改變，色彩偏移</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="3">
+<li>影像處理端成因</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>成因</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>去馬賽克的假色</td>
+<td>邊緣處 R、B 的插值錯誤，產生彩色偽影（與紫邊外觀相似，但成因不同）</td>
+</tr>
+<tr>
+<td>過度銳化、色彩增強</td>
+<td>把原本輕微的色邊放大</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="4">
+<li>紫邊、橫向色差、去馬賽克假色的區別</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>紫邊</th>
+<th>橫向色差（LCA）</th>
+<th>去馬賽克假色</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主因</td>
+<td>縱向色差、Blooming</td>
+<td>倍率色差</td>
+<td>插值錯誤</td>
+</tr>
+<tr>
+<td>顏色</td>
+<td>固定偏紫、洋紅</td>
+<td>隨方向變化（紅／青、藍／黃）</td>
+<td>多變，常見於高頻紋理</td>
+</tr>
+<tr>
+<td>與影像位置</td>
+<td>中心與邊角皆有</td>
+<td>邊角嚴重，中心近乎無</td>
+<td>與位置無關，與紋理頻率有關</td>
+</tr>
+<tr>
+<td>與亮度</td>
+<td>強烈依賴高亮度差</td>
+<td>與亮度差有關</td>
+<td>與紋理有關</td>
+</tr>
+<tr>
+<td>主要修正</td>
+<td>PFC（色彩抑制）</td>
+<td>幾何校正（對齊通道）</td>
+<td>改良去馬賽克、抗假色</td>
+</tr>
+</tbody>
+</table>
+</div>
+<pre><code>重點： PFC 屬於「色彩層面的補救」，並不能還原光學上損失的細節。LCA 則可用幾何方式（重新縮放、位移 R/B 通道）校正，兩者常搭配使用。</code></pre>
+<h3>三、PFC 的核心思路</h3>
+<p>偵測「高對比邊緣＋異常紫色」的區域，再用局部色彩抑制或取代，讓色邊融入周圍。</p>
+<p>流程分三步：</p>
+<pre><code>輸入影像 ──► ① 偵測紫邊區域（產生權重圖 w）
+              │
+              ▼
+         ② 估計該位置「應有的顏色」
+              │
+              ▼
+         ③ 依權重 w 做抑制／取代，保持亮度不變 ──► 輸出</code></pre>
+<h3>四、第一步：偵測紫邊</h3>
+<ol>
+<li>偵測條件（需同時滿足才判定）</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>條件</th>
+<th>判斷方式</th>
+<th>目的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>色相落在紫／洋紅範圍</td>
+<td>色相約 260°～330°，或 $R-G&gt;0$ 且 $B-G&gt;0$</td>
+<td>找出紫色像素</td>
+</tr>
+<tr>
+<td>有足夠飽和度</td>
+<td>$S &gt; T_s$</td>
+<td>排除接近灰色的像素</td>
+</tr>
+<tr>
+<td>靠近高對比邊緣</td>
+<td>亮度梯度 $\lvert\nabla Y\rvert &gt; T_e$</td>
+<td>紫邊只出現在邊緣</td>
+</tr>
+<tr>
+<td>鄰近有強亮部</td>
+<td>一定半徑 $r$ 內存在 $Y&gt;T_h$（接近飽和）的像素</td>
+<td>紫邊來自亮部光暈</td>
+</tr>
+<tr>
+<td>區域很窄</td>
+<td>連通區域寬度小於數像素</td>
+<td>排除真實的紫色物體</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="2">
+<li>紫色分數與權重</li>
+</ol>
+<p>紫色程度可用兩個色差的較小值表示：</p>
+<div class="math-formula">$$P = \min(R-G,\ B-G)$$</div>
+<p>兩者都為正，才代表偏向洋紅／紫。權重：</p>
+<div class="math-formula">$$w = \text{clip}\!\left(\frac{P-P_{t}}{P_{max}-P_{t}},\ 0,\ 1\right)\times w_{edge}\times w_{highlight}$$</div>
+<ul>
+<li>$P_t$：開始處理的閾值</li>
+<li>$P_{max}$：完全處理的上限</li>
+<li>$w_{edge}$：邊緣權重（離邊緣越遠越小）</li>
+<li>$w_{highlight}$：與強亮部的距離權重
+3. 數值舉例
+場景： 暗樹枝（約 30,30,30）與亮天空（約 240,240,240）的交界，過渡像素為 (R=140, G=90, B=160)。</li>
+</ul>
+<p>計算色相： 最大值為 B，最小值為 G，$\Delta = 160 - 90 = 70$：</p>
+<div class="math-formula">$$H = 60°\times\left(\frac{R-G}{\Delta}+4\right)=60°\times\left(\frac{50}{70}+4\right)\approx 283°$$</div>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>結果</th>
+<th>判斷</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>色相</td>
+<td>約 283°</td>
+<td>在紫色範圍 ✓</td>
+</tr>
+<tr>
+<td>飽和度</td>
+<td>$70/160 = 43.8\%$</td>
+<td>高於閾值 ✓</td>
+</tr>
+<tr>
+<td>紫色分數</td>
+<td>$P=\min(50,70)=50$</td>
+<td>高 ✓</td>
+</tr>
+<tr>
+<td>鄰近高亮部</td>
+<td>天空約 240，距離 1～2 像素</td>
+<td>✓</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>取 $P_t=20,\ P_{max}=60$，則 $w=\dfrac{50-20}{60-20}=0.75$。</p>
+<h3>五、第二步與第三步：補償方式</h3>
+<p>方法 A：局部去飽和（Desaturation）</p>
+<p>保持亮度，將色彩往灰階拉：</p>
+<div class="math-formula">$$C&#x27; = Y + (1-w)\,(C - Y)$$</div>
+<p>接續上例： $Y = 0.299×140+0.587×90+0.114×160 \approx 112.9$，$w=0.75$：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>通道</th>
+<th>計算</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R'</td>
+<td>$112.9+0.25×(140-112.9)$</td>
+<td>119.7</td>
+</tr>
+<tr>
+<td>G'</td>
+<td>$112.9+0.25×(90-112.9)$</td>
+<td>107.2</td>
+</tr>
+<tr>
+<td>B'</td>
+<td>$112.9+0.25×(160-112.9)$</td>
+<td>124.7</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>結果 (120, 107, 125)，紫色分數由 50 降到約 13，色邊大幅減弱。重新計算亮度仍約 112.9，亮度不變，所以不會影響邊緣的明暗與銳利度。</p>
+<p>特性：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>優點</th>
+<th>缺點</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>運算簡單</td>
+<td>邊緣變成灰邊，與周圍色彩不一致</td>
+</tr>
+<tr>
+<td>亮度不變，保留細節</td>
+<td>若周圍是彩色物體，灰邊反而顯眼</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>方法 B：色度取代（Chroma Replacement）
+把紫邊像素的色差，換成附近非色邊區域的色差，同時保持亮度，讓邊緣「融於背景」。</p>
+<p>接續上例： 邊緣暗側鄰近像素約 (45, 48, 44)，色差 $R-G=-3,\ B-G=-4$。要保持 $Y=112.9$：</p>
+<div class="math-formula">$$Y = G + 0.299(R-G)+0.114(B-G)\ \Rightarrow\ G = 112.9+0.897+0.456\approx 114.3$$</div>
+<p>得到 (111, 114, 110)，接近中性、微帶綠，與鄰近區域的色彩傾向一致。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>優點</th>
+<th>缺點</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>色邊融入背景、不產生灰邊</td>
+<td>需要搜尋可靠的參考色，運算量較大</td>
+</tr>
+<tr>
+<td>在彩色背景（如綠葉）上效果自然</td>
+<td>參考區選錯，會把錯誤的顏色擴散</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>方法 C：通道限制（Channel Clamping）
+直接限制 R、B 不得超過 G 太多：</p>
+<div class="math-formula">$$R&#x27; = \min(R,\ G + \delta),\quad B&#x27; = \min(B,\ G + \delta)$$</div>
+<ul>
+<li>紫邊的特徵正是 R、B 同時高於 G</li>
+<li>$\delta$ 控制允許保留的色偏量</li>
+</ul>
+<p>接續上例： $\delta = 10$ → R' = 100、B' = 100、G = 90，得 (100, 90, 100)，亮度會下降（$Y\approx 96$），需另做亮度補償。</p>
+<p>方法 D：色相導向取代（Hue Shift）</p>
+<p>將紫色色相範圍往鄰近色相推（例如往藍或往中性），常用於 <strong>HSL</strong> 面板式的調整，適合顏色偏移有規律的情況。</p>
+<p>四種方法比較</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>代號</th>
+<th>方法</th>
+<th>亮度保持</th>
+<th>色邊融入程度</th>
+<th>灰邊風險</th>
+<th>運算量</th>
+<th>適用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>去飽和</td>
+<td>✓</td>
+<td>中</td>
+<td>高</td>
+<td>低</td>
+<td>一般場景、硬體實作</td>
+</tr>
+<tr>
+<td>B</td>
+<td>色度取代</td>
+<td>✓</td>
+<td>佳</td>
+<td>低</td>
+<td>中高</td>
+<td>彩色背景、高畫質需求</td>
+</tr>
+<tr>
+<td>C</td>
+<td>通道限制</td>
+<td>✗（需補償）</td>
+<td>中</td>
+<td>中</td>
+<td>極低</td>
+<td>簡單快速</td>
+</tr>
+<tr>
+<td>D</td>
+<td>色相偏移</td>
+<td>✓</td>
+<td>中</td>
+<td>低</td>
+<td>低</td>
+<td>紫邊色相集中時</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>實務上常見組合</strong>： 以方法 A 或 B 為主，用權重圖 $w$ 控制處理範圍，避免全畫面套用。</p>
+<h3>六、在 ISP 管線中的位置</h3>
+<pre><code>Sensor RAW
+   │
+   ▼
+BLC → DPC → Crosstalk → Green Equal → LSC
+   │
+   ▼
+去馬賽克（Demosaic）
+   │
+   ▼
+橫向色差校正（LCA，幾何對齊）
+   │
+   ▼
+白平衡 → CCM
+   │
+   ▼
+PFC（紫邊補償）   ← RGB 或 YUV 域
+   │
+   ▼
+色調映射 → Gamma → 對比／飽和度 → Chroma NR → 銳化</code></pre>
+<p>順序理由：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>原則</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>在去馬賽克之後</td>
+<td>PFC 需要完整的 RGB 色彩資訊判斷色相</td>
+</tr>
+<tr>
+<td>在 LCA 校正之後</td>
+<td>先用幾何方式處理能對齊的色差，PFC 只處理殘留部分</td>
+</tr>
+<tr>
+<td>在飽和度、色彩增強之前</td>
+<td>否則紫邊會被放大，更難處理</td>
+</tr>
+<tr>
+<td>在銳化之前</td>
+<td>銳化會放大色邊對比</td>
+</tr>
+<tr>
+<td>與 Chroma NR 配合</td>
+<td>色度降噪也會減輕色邊，但無法針對紫邊判斷</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>七、影像上的調整參數與舉例</h3>
+<ol>
+<li>典型可調參數</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數</th>
+<th>調大</th>
+<th>調小</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>色相範圍（寬度）</td>
+<td>能涵蓋更多紫邊色調，但更易誤傷真實紫色</td>
+<td>只處理典型紫色，漏網機率高</td>
+</tr>
+<tr>
+<td>飽和度閾值 $T_s$</td>
+<td>只處理明顯的紫邊</td>
+<td>連淡紫邊也處理，易誤判</td>
+</tr>
+<tr>
+<td>邊緣閾值 $T_e$</td>
+<td>只處理強對比邊緣，保護低對比紫色物體</td>
+<td>處理範圍變大</td>
+</tr>
+<tr>
+<td>亮部閾值 $T_h$</td>
+<td>只處理近飽和亮部旁的紫邊</td>
+<td>容許較暗的亮部也觸發</td>
+</tr>
+<tr>
+<td>偵測半徑 $r$</td>
+<td>能涵蓋更寬的紫邊</td>
+<td>只處理邊緣緊鄰區域</td>
+</tr>
+<tr>
+<td>補償強度（$w$ 上限）</td>
+<td>紫邊消除徹底，但邊緣變灰</td>
+<td>紫邊殘留，但色彩自然</td>
+</tr>
+<tr>
+<td>取代範圍</td>
+<td>覆蓋更寬的色邊</td>
+<td>只處理最窄部分</td>
+</tr>
+<tr>
+<td>真實紫色保護</td>
+<td>保護紫色物體（花、衣物），部分紫邊留存</td>
+<td>紫邊去除更乾淨，易傷真實色彩</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="2">
+<li>依場景調整舉例</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>場景</th>
+<th>問題</th>
+<th>建議設定</th>
+<th>效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>樹枝與亮天空</td>
+<td>枝條邊緣有紫邊</td>
+<td>強度中高、半徑 2～3 像素、取代方式</td>
+<td>枝條乾淨，無明顯灰邊</td>
+</tr>
+<tr>
+<td>逆光窗框／電線</td>
+<td>細線兩側紫邊</td>
+<td>強度高、邊緣閾值低</td>
+<td>細線色邊消失</td>
+</tr>
+<tr>
+<td>大光圈人像（頭髮逆光）</td>
+<td>髮絲邊緣紫邊</td>
+<td>中度強度，注意膚色與髮色保護</td>
+<td>髮絲邊緣乾淨，髮色不灰</td>
+</tr>
+<tr>
+<td>夜景燈光（路燈、招牌）</td>
+<td>燈周圍紫色光暈</td>
+<td>強度中、搭配 HDR 與去光暈</td>
+<td>燈光邊緣乾淨，色彩不失真</td>
+</tr>
+<tr>
+<td>紫色花朵、紫色衣物</td>
+<td>真實紫色被誤判</td>
+<td>提高邊緣閾值、啟用真實紫色保護、縮小色相範圍</td>
+<td>花朵保持鮮豔</td>
+</tr>
+<tr>
+<td>黑白細節（文字、車牌）</td>
+<td>邊緣微弱彩邊</td>
+<td>強度高、去飽和為主</td>
+<td>色邊消失，文字清晰</td>
+</tr>
+<tr>
+<td>解析度測試圖（SFR 量測）</td>
+<td>色邊影響量測</td>
+<td>量測時關閉 PFC，另外記錄 LCA</td>
+<td>看到真實光學表現</td>
+</tr>
+<tr>
+<td>影片（動態場景）</td>
+<td>紫邊逐幀忽有忽無</td>
+<td>啟用時域平滑權重</td>
+<td>避免閃爍</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>八、常見副作用與風險</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>副作用</th>
+<th>成因</th>
+<th>外觀</th>
+<th>對策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>誤傷真實紫色</td>
+<td>色相範圍過寬、無邊緣條件</td>
+<td>紫花、紫衣、紫色招牌變灰</td>
+<td>縮小色相、加窄區域條件、提高邊緣閾值</td>
+</tr>
+<tr>
+<td>灰邊／脫色邊</td>
+<td>去飽和過強</td>
+<td>邊緣一圈偏灰，與彩色背景不協調</td>
+<td>改用色度取代，或降低強度</td>
+</tr>
+<tr>
+<td>邊緣另一側出現綠邊</td>
+<td>過度補償或色度取代錯誤</td>
+<td>紫邊消失後，出現綠色細邊</td>
+<td>限制補償方向、檢查參考色</td>
+</tr>
+<tr>
+<td>漏網殘留</td>
+<td>閾值偏高、色相不吻合（藍紫、偏藍）</td>
+<td>局部仍可見紫邊</td>
+<td>降低閾值、擴大半徑</td>
+</tr>
+<tr>
+<td>細小彩色細節被抹除</td>
+<td>細小紫色線條被判為紫邊</td>
+<td>紫色細線、小圖案失去顏色</td>
+<td>搭配寬度判斷與保護機制</td>
+</tr>
+<tr>
+<td>影片閃爍</td>
+<td>偵測結果逐幀變動</td>
+<td>紫邊忽強忽弱</td>
+<td>時域平滑、狀態穩定化</td>
+</tr>
+<tr>
+<td>與其他模組衝突</td>
+<td>後級色彩增強放大殘留</td>
+<td>處理後仍出現色邊</td>
+<td>調整 PFC 在管線中的位置</td>
+</tr>
+<tr>
+<td>補償不了的模糊</td>
+<td>PFC 只改顏色，不改藍光離焦造成的模糊</td>
+<td>紫邊消失後，邊緣仍略軟</td>
+<td>搭配銳化、色彩通道對焦補償</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>九、與 MTF／SFR 的關係</h3>
+<p>這與你正在學習的主題直接相關：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>色差的量測</td>
+<td>用傾斜邊緣（Slanted Edge）分別對 R、G、B 通道計算 SFR 與邊緣位置，通道間邊緣位置的差距就是橫向色差（LCA）</td>
+</tr>
+<tr>
+<td>各通道 MTF 不同</td>
+<td>縱向色差導致藍光離焦，藍通道 MTF 較低，這也是紫邊（藍紫光暈）的來源</td>
+</tr>
+<tr>
+<td>PFC 不改變亮度 MTF</td>
+<td>做色度取代或去飽和時保持亮度不變，亮度通道的 MTF 理論上不變，但邊緣彩色邊消失後主觀銳利度提升</td>
+</tr>
+<tr>
+<td>量測前的注意事項</td>
+<td>若量測的是光學系統本身，應關閉 PFC，否則色度處理會影響各通道的邊緣響應，造成誤判</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>LCA 量測的簡化概念：</p>
+<div class="math-formula">$$\text{LCA} = x_{edge,R} - x_{edge,G}\quad(\text{像素})$$</div>
+<p>以 SFR 邊緣擴散函數（ESF）在各通道的半高位置求得，單位通常是像素或 µm，可用來評估是否需要幾何校正。</p>
+<h3>十、與前面各單元的關係</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>單元</th>
+<th>與 PFC 的關係</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>色相</td>
+<td>偵測依靠色相判斷（紫、洋紅範圍）；補償時也可用色相偏移方法</td>
+</tr>
+<tr>
+<td>飽和度</td>
+<td>去飽和是最基本的補償手段；若後級提高飽和度，紫邊會更明顯</td>
+</tr>
+<tr>
+<td>亮度／對比度</td>
+<td>高對比邊緣是紫邊的必要條件；補償需保持亮度不變</td>
+</tr>
+<tr>
+<td>2D／3D NR</td>
+<td>Chroma NR 可減輕色邊，但無針對性；影片可借用 3D NR 的時域資訊穩定偵測結果</td>
+</tr>
+<tr>
+<td>HDR／WDR</td>
+<td>高反差場景本就容易出現紫邊；融合與色調映射提亮暗部時，紫邊也被放大</td>
+</tr>
+<tr>
+<td>Crosstalk／Green Equal</td>
+<td>串擾在強光區會改變通道比例，間接影響邊緣色彩；兩者都屬於 Sensor 層面的偏差來源</td>
+</tr>
+<tr>
+<td>MTF／SFR</td>
+<td>各通道的邊緣響應差異即色差的量測依據</td>
+</tr>
+</tbody>
+</table>
+</div>
+<pre><code>整合觀念： 紫邊補償是**「事後補救」。真正的根本解法在光學設計（低色散玻璃、apochromatic 設計）、縮小光圈與 Sensor 抗溢出設計；ISP 的 PFC 是以色彩層面的處理**降低視覺上的不適，不能還原遺失的細節。</code></pre>
+<h3>十一、重點整理</h3>
+<ul>
+<li>紫邊：高對比邊緣旁的紫、洋紅色邊，主因是縱向色差（藍紫光離焦形成光暈），另有 Blooming、串擾、去馬賽克假色等因素</li>
+<li>模糊圈約 $b\approx\Delta z/N$，縮小光圈可明顯改善</li>
+<li>紫邊與橫向色差不同：後者隨影像位置增加，以幾何校正處理；前者以PFC 色彩處理</li>
+<li>偵測條件：紫／洋紅色相、足夠飽和度、位於高對比邊緣、鄰近強亮部、區域狹窄；常用 $P=\min(R-G,\ B-G)$ 計算權重 $w$</li>
+<li>補償方法：局部去飽和、色度取代（效果最自然）、通道限制、色相偏移；皆應保持亮度</li>
+<li>管線位置：去馬賽克與 LCA 校正之後、色彩增強與銳化之前</li>
+<li>主要風險：誤傷真實紫色、灰邊、影片閃爍、補償方向過頭形成綠邊</li>
+<li>調整需在紫邊去除、真實色彩保留、邊緣自然度之間取得平衡</li>
+<li>量測光學表現（MTF／SFR、LCA）時，應關閉 PFC</li>
+</ul>
+<h2>9. False Color (假色抑制)</h2>
+<h3>一、什麼是假色？</h3>
+<p>假色（False Color） 是影像中場景本來沒有、卻憑空出現的彩色斑塊或條紋。它多半出現在高頻細節區（細格紋、百葉窗、鐵網、羽毛、解析度測試圖），在這些地方，真實顏色應該是中性的黑白灰。</p>
+<figure>
+    <img src="../image/Study_note_image/CPROC/False_Color_1.webp" alt="什麼是假色？">
+    <figcaption>什麼是假色？</figcaption>
+</figure>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>特徵</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>出現位置</td>
+<td>高頻紋理區，頻率接近或超過 Sensor 的取樣極限</td>
+</tr>
+<tr>
+<td>顏色</td>
+<td>不固定，可能是橙、藍、綠、洋紅，且常隨紋理相位變化</td>
+</tr>
+<tr>
+<td>外觀</td>
+<td>彩色條紋、彩虹狀色帶、細小彩色斑點</td>
+</tr>
+<tr>
+<td>與亮度的關係</td>
+<td>亮度細節大致正確，錯的是色度</td>
+</tr>
+<tr>
+<td>本質</td>
+<td>頻率混疊（Aliasing），不是色差，也不是噪聲</td>
+</tr>
+</tbody>
+</table>
+</div>
+<pre><code>比喻：像用慢速攝影機拍旋轉的車輪，輪子看起來倒轉。取樣速度跟不上，高頻訊號就被偽裝成低頻。假色是這種偽裝出現在色彩通道上。</code></pre>
+<figure>
+    <img src="../image/Study_note_image/CPROC/False_Color_2.webp" alt="假色比喻？">
+    <figcaption>假色比喻？</figcaption>
+</figure>
+<ul>
+<li>調整目的：消除在去馬賽克（Demosaic）插值過程或高頻細節區域中，因頻率混疊產生的錯誤彩色斑塊與條紋。</li>
+<li>項目說明：透過高頻紋理識別，在容易產生混疊的區域適度降低色度解析度或進行平滑濾波，確保細節呈現正確的中性色彩或灰階。</li>
+</ul>
+<h3>二、假色為什麼會出現？</h3>
+<ol>
+<li>Bayer 陣列的取樣密度不足</li>
+</ol>
+<p>Bayer 陣列中，每個像素只記錄一種顏色，各顏色的取樣密度不同：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>通道</th>
+<th>佔像素比例</th>
+<th>水平／垂直取樣間距</th>
+<th>水平／垂直 Nyquist</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G</td>
+<td>50%</td>
+<td>棋盤格排列</td>
+<td>約 0.25 cycles/pixel（對角方向較高）</td>
+</tr>
+<tr>
+<td>R</td>
+<td>25%</td>
+<td>2 像素</td>
+<td>0.25 cycles/pixel</td>
+</tr>
+<tr>
+<td>B</td>
+<td>25%</td>
+<td>2 像素</td>
+<td>0.25 cycles/pixel</td>
+</tr>
+<tr>
+<td>全像素亮度</td>
+<td>100%</td>
+<td>1 像素</td>
+<td>0.5 cycles/pixel</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>重點是：<strong>亮度可以解析到 0.5 cycles/pixel</strong>，<strong>但 R、B 色彩資訊只能可靠記錄到約 0.25 cycles/pixel</strong>。介於 0.25 與 0.5 之間的細節，亮度還能看到，但色彩已經混疊。</h3>
+<ol start="2">
+<li>混疊頻率公式</li>
+</ol>
+<p>取樣頻率為 $f_s$ 時，頻率 $f$ 的訊號會混疊成：</p>
+<div class="math-formula">$$f_{alias}=\lvert f - n\,f_s\rvert,\quad n \text{ 為使結果最小的整數}$$</div>
+<p>對 R、B 通道，$f_s = 0.5$ cycles/pixel（每 2 像素取樣一次）：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>真實頻率 $f$</th>
+<th>混疊後頻率</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.2</td>
+<td>0.2</td>
+<td>正常，無混疊</td>
+</tr>
+<tr>
+<td>0.4</td>
+<td>$\lvert0.4-0.5\rvert=0.1$</td>
+<td>變成寬色帶（假色條紋）</td>
+</tr>
+<tr>
+<td>0.5</td>
+<td>$\lvert0.5-0.5\rvert=0$</td>
+<td>變成整片單一顏色</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="3">
+<li>數值舉例：黑白細條紋變成橙色</li>
+</ol>
+<p><strong>場景</strong>： 垂直黑白細條紋，週期 2 像素（偶數欄白 = 255，奇數欄黑 = 0），Bayer 為 RGGB。</p>
+<pre><code>        欄0   欄1   欄2   欄3
+列0:     R     Gr    R     Gr
+列1:     Gb    B     Gb    B
+真值:   255    0    255    0    ← 白黑相間</code></pre>
+<p>各通道實際取到的樣本：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>通道</th>
+<th>位置</th>
+<th>取到的值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R</td>
+<td>欄0、欄2…（白）</td>
+<td>全部 255</td>
+</tr>
+<tr>
+<td>B</td>
+<td>欄1、欄3…（黑）</td>
+<td>全部 0</td>
+</tr>
+<tr>
+<td>Gb</td>
+<td>白欄</td>
+<td>255</td>
+</tr>
+<tr>
+<td>Gr</td>
+<td>黑欄</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>去馬賽克後：
+- R 平面：全部是 255（連黑欄位置也插成 255）
+- B 平面：全部是 0
+- G 平面：Gr、Gb 平均，約 127</p>
+<p>結果整片變成 <strong>(255, 127, 0)，是橙色</strong>，但真實場景只有黑白。如果條紋相位平移一個像素，R、B 對調，就變成 (0, 127, 255) 的<strong>藍色</strong>。這就是假色<strong>顏色隨相位變化</strong>的原因。</p>
+<h3>三、假色、摩爾紋、紫邊、色差的區別</h3>
+<figure>
+    <img src="../image/Study_note_image/CPROC/False_Color_3.webp" alt="區別">
+    <figcaption>區別</figcaption>
+</figure>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>假色</th>
+<th>摩爾紋（Moiré）</th>
+<th>紫邊</th>
+<th>橫向色差</th>
+<th>Gr/Gb 迷宮紋</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>本質</td>
+<td>色度混疊</td>
+<td>亮度混疊</td>
+<td>縱向色差、Blooming</td>
+<td>倍率色差</td>
+<td>通道增益不一致</td>
+</tr>
+<tr>
+<td>顏色</td>
+<td>多變，隨相位</td>
+<td>通常無色（或帶假色）</td>
+<td>固定紫／洋紅</td>
+<td>邊角紅／青、藍／黃</td>
+<td>綠／洋紅細網格</td>
+</tr>
+<tr>
+<td>位置</td>
+<td>高頻紋理區</td>
+<td>高頻紋理與取樣格子交互處</td>
+<td>高對比邊緣</td>
+<td>邊角</td>
+<td>平坦區</td>
+</tr>
+<tr>
+<td>根源</td>
+<td>取樣與去馬賽克</td>
+<td>取樣</td>
+<td>光學與 Sensor</td>
+<td>光學</td>
+<td>Sensor 製程與串擾</td>
+</tr>
+<tr>
+<td>對策</td>
+<td>假色抑制</td>
+<td>光學低通、降頻</td>
+<td>PFC</td>
+<td>幾何校正</td>
+<td>Green Equal</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li>假色</li>
+</ul>
+<figure>
+    <img src="../image/Study_note_image/CPROC/False_Color_4.webp" alt="假色">
+    <figcaption>假色</figcaption>
+</figure>
+<ul>
+<li>摩爾紋（Moiré）</li>
+</ul>
+<figure>
+    <img src="../image/Study_note_image/CPROC/False_Color_5.webp" alt="摩爾紋（Moiré）">
+    <figcaption>摩爾紋（Moiré）</figcaption>
+</figure>
+<ul>
+<li>紫邊</li>
+</ul>
+<figure>
+    <img src="../image/Study_note_image/CPROC/False_Color_6.webp" alt="紫邊">
+    <figcaption>紫邊</figcaption>
+</figure>
+<ul>
+<li>橫向色差</li>
+</ul>
+<figure>
+    <img src="../image/Study_note_image/CPROC/False_Color_7.webp" alt="橫向色差">
+    <figcaption>橫向色差</figcaption>
+</figure>
+<ul>
+<li>Gr/Gb 迷宮紋</li>
+</ul>
+<figure>
+    <img src="../image/Study_note_image/CPROC/False_Color_8.webp" alt="Gr/Gb 迷宮紋">
+    <figcaption>Gr/Gb 迷宮紋</figcaption>
+</figure>
+<p><strong>關係</strong>： 摩爾紋是亮度的混疊；摩爾紋出現在 Bayer Sensor 上時，因 R、G、B 混疊結果不同，通常會帶著假色。</p>
+<h3>四、去馬賽克如何放大假色？</h3>
+<p><strong>簡單雙線性插值</strong>對每個通道獨立插值，不管通道之間的關係，所以上面的橙色例子會原封不動出現。</p>
+<p><strong>邊緣導向演算法</strong>（如 VNG、AHD、DLMMSE）利用 G 通道的高密度資訊引導 R、B，假色已減輕很多，但仍有極限：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>演算法</th>
+<th>假色情形</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>雙線性</td>
+<td>嚴重</td>
+</tr>
+<tr>
+<td>邊緣導向／梯度式</td>
+<td>中等，邊緣方向判斷錯誤時出現<strong>拉鍊（Zipper）</strong>假色</td>
+</tr>
+<tr>
+<td>色差域插值（插值 $R-G$、$B-G$）</td>
+<td>較佳，假設色差在局部平滑</td>
+</tr>
+<tr>
+<td>AHD／DLMMSE／深度學習</td>
+<td>最佳，但在超過 Nyquist 的頻率仍無法還原真實資訊</td>
+</tr>
+</tbody>
+</table>
+</div>
+<pre><code>關鍵： 去馬賽克演算法只能推測，不能還原被混疊掉的資訊。超過取樣極限的細節，Sensor 當初就沒有記錄下來。所以才需要「假色抑制」這個事後補救。</code></pre>
+<h3>五、假色抑制的核心思路</h3>
+<pre><code>偵測高頻、容易混疊的區域，在該處降低色度解析度（把色度拉向中性或做平滑），保留亮度，讓細節呈現正確的灰階。</code></pre>
+<p>這個做法的依據是人眼特性：<strong>人眼對亮度的空間解析度高</strong>，<strong>對色度的空間解析度低</strong>。降低色度解析度，視覺上幾乎察覺不到，但假色會明顯減輕。</p>
+<pre><code>去馬賽克後 RGB
+   │
+   ▼
+轉換成 YCbCr（或 Y 與色差 R-G、B-G）
+   │
+   ▼
+① 偵測高頻／易混疊區域 → 權重圖 w(x,y)
+   │
+   ▼
+② 對色度（Cb、Cr）做平滑／去飽和（依 w 決定強度）
+   │
+   ▼
+亮度 Y 保持不變 → 轉回 RGB 輸出</code></pre>
+<h3>六、第一步：偵測易產生假色的區域</h3>
+<ol>
+<li>偵測依據</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>依據</th>
+<th>判斷方式</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>亮度高頻能量</td>
+<td>區域內 $\lvert\nabla Y\rvert$ 或 Laplacian 能量高</td>
+<td>有細密紋理才可能混疊</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>色度高頻能量  區域內 Cb、Cr 的局部變異數高   色度劇烈起伏
+色度與亮度不匹配    色度的高頻出現在亮度幾乎無色彩邊緣之處 真實彩色物體，色度與亮度邊緣通常對應
+色差符號翻轉  $R-G$ 與 $B-G$ 在相鄰像素間快速正負交替  典型的混疊特徵
+紋理週期性   方向性、重複的圖案   規則紋理最容易混疊
+2. 色度能量與權重</p>
+<div class="math-formula">$$E_c = \sigma^2(Cb)+\sigma^2(Cr)\quad(\text{局部視窗})$$</div>
+<div class="math-formula">$$w=\text{clip}\!\left(\frac{E_c-E_t}{E_{max}-E_t},\,0,\,1\right)\times w_{texture}$$</div>
+<ul>
+<li>$E_t$：開始處理的閾值</li>
+<li>$E_{max}$：完全處理的上限</li>
+<li>$w_{texture}$：高頻紋理的權重（紋理越強，混疊風險越高）
+3. 如何分辨「假色」與「真實彩色細節」？</li>
+</ul>
+<p>這是假色抑制最難的部分：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>情況</th>
+<th>色度特徵</th>
+<th>判斷</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>假色</td>
+<td>色度劇烈、方向亂、與亮度邊緣不對應、顏色隨位置翻轉</td>
+<td>抑制</td>
+</tr>
+<tr>
+<td>真實彩色細節（紅色文字、彩色條紋）</td>
+<td>色度與亮度邊緣同步、顏色穩定一致</td>
+<td>保留</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>簡單判斷方式</strong>： 在高頻紋理區，若局部色度的<strong>平均色度（低通後）接近中性</strong>，但<strong>瞬時色度很大</strong>，那些色度多半是混疊造成，應壓抑。若低通後仍有穩定色度，表示真實色彩存在，應保留。</p>
+<h3>七、第二步：抑制方法</h3>
+<p>方法 A：色度低通濾波（降低色度解析度）</p>
+<p>對 Cb、Cr 做高斯或均值低通：</p>
+<div class="math-formula">$$Cb&#x27; = Cb + w\,\bigl(\text{Blur}(Cb)-Cb\bigr),\qquad Cr&#x27;=Cr+w\,\bigl(\text{Blur}(Cr)-Cr\bigr)$$</div>
+<p>頻率響應（高斯，$\sigma=1.5$ 像素）：</p>
+<div class="math-formula">$$H(f)=e^{-2\pi^2\sigma^2 f^2}$$</div>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>頻率 $f$（cycles/pixel）</th>
+<th>衰減後的保留比例</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>約 0.64</td>
+<td>低頻色彩大致保留</td>
+</tr>
+<tr>
+<td>0.25</td>
+<td>約 0.06</td>
+<td>混疊風險區，色度被大幅抑制</td>
+</tr>
+<tr>
+<td>0.5</td>
+<td>約 $10^{-5}$</td>
+<td>幾乎完全消除</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>前面 <strong>2 像素週期的條紋</strong>，混疊後的色度成分幾乎被完全濾掉。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>優點</th>
+<th>缺點</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>簡單、硬體易實作</td>
+<td>真實彩色邊緣被暈染（Color Bleeding）</td>
+</tr>
+<tr>
+<td>假色與色度噪聲同時降低</td>
+<td>小面積彩色細節（紅字、彩色細線）變淡</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>方法 B：去飽和（拉向中性）</p>
+<p>保持亮度，把色彩拉向灰階：</p>
+<div class="math-formula">$$C&#x27;=Y+(1-w)\,(C-Y)$$</div>
+<p><strong>接續前面的橙色假色 (255, 127, 0)</strong>：</p>
+<div class="math-formula">$$Y = 0.299×255+0.587×127+0.114×0\approx 150.8$$</div>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>$w$</th>
+<th>R'</th>
+<th>G'</th>
+<th>B'</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0（不處理）</td>
+<td>255</td>
+<td>127</td>
+<td>0</td>
+<td>明顯橙色</td>
+</tr>
+<tr>
+<td>0.8</td>
+<td>171.6</td>
+<td>146.0</td>
+<td>120.6</td>
+<td>淡淡的暖灰</td>
+</tr>
+<tr>
+<td>1.0</td>
+<td>150.8</td>
+<td>150.8</td>
+<td>150.8</td>
+<td>中性灰</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>亮度都保持約 <strong>150.8</strong>，亮度細節不受影響，只有色彩被拿掉。這正是項目說明中「確保細節呈現中性色彩或灰階」的做法。</p>
+<p>方法 C：色差中值濾波</p>
+<p>對色差 $R-G$、$B-G$ 做中值濾波，適合孤立的錯誤色點（如拉鍊假色）。</p>
+<p><strong>數值舉例（一條線上 5 個相鄰像素的 $R-G$）</strong>：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>位置</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>$R-G$</td>
+<td>2</td>
+<td>3</td>
+<td>128</td>
+<td>1</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>排序：1, 2, 2, 3, 128 → 中位數 = 2，第 3 點的 128 被拉回 2，錯誤色點消失。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>優點</th>
+<th>缺點</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>去除孤立彩色斑點、保留色彩邊緣</td>
+<td>整片連續的假色（寬色帶）無效，因為整區都是錯的，中位數也是錯的</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>方法 D：以亮度（G）為引導的色度修正</p>
+<p>假設在局部範圍內，色度與亮度<strong>成比例</strong>（色差平滑）。在高頻區，用亮度通道 Y 的結構去<strong>限制</strong>色度的變化量，使 Cb、Cr 不能出現亮度中沒有的細節。</p>
+<p>類似導向濾波（Guided Filter）：以 Y 為導向，對 Cb、Cr 做濾波。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>優點</th>
+<th>缺點</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>保留真實彩色邊緣（因為與亮度邊緣對應）</td>
+<td>運算量較大</td>
+</tr>
+<tr>
+<td>假色（與亮度不對應）被有效抑制</td>
+<td>對亮度本身也有混疊的區域較弱</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>方法 E：光學低通濾波（OLPF）——硬體根源解法</p>
+<p>在 Sensor 前加一片光學低通濾波器（利用雙折射將光點微微分成多個點），在光學上先把超過 Nyquist 的頻率衰減，避免混疊發生。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>有 OLPF</th>
+<th>無 OLPF</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>假色／摩爾紋</td>
+<td>少</td>
+<td>較多</td>
+</tr>
+<tr>
+<td>解析度（MTF）</td>
+<td>略低（高頻被削）</td>
+<td>較高</td>
+</tr>
+<tr>
+<td>趨勢</td>
+<td>傳統相機、低解析度 Sensor 常用</td>
+<td>高畫素相機、手機常省略，改由 ISP 處理</td>
+</tr>
+</tbody>
+</table>
+</div>
+<pre><code>這是解析度與混疊之間的典型折衷，與你正在學習的 MTF 直接相關。</code></pre>
+<p>各方法比較</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>代號</th>
+<th>方法</th>
+<th>假色抑制</th>
+<th>保留真實彩色</th>
+<th>亮度保持</th>
+<th>運算量</th>
+<th>適用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>色度低通</td>
+<td>佳</td>
+<td>中 易暈染）</td>
+<td>✓</td>
+<td>低</td>
+<td>一般、硬體常用</td>
+</tr>
+<tr>
+<td>B</td>
+<td>去飽和</td>
+<td>佳</td>
+<td>差</td>
+<td>✓</td>
+<td>極低</td>
+<td>確定是灰階細節時</td>
+</tr>
+<tr>
+<td>C</td>
+<td>色差中值</td>
+<td>中（僅孤立點）</td>
+<td>佳</td>
+<td>✓</td>
+<td>低</td>
+<td>拉鍊、斑點假色</td>
+</tr>
+<tr>
+<td>D</td>
+<td>亮度導向</td>
+<td>佳</td>
+<td>佳</td>
+<td>✓</td>
+<td>中高</td>
+<td>高畫質需求</td>
+</tr>
+<tr>
+<td>E</td>
+<td>OLPF</td>
+<td>從源頭降低</td>
+<td>佳</td>
+<td>損失部分高頻</td>
+<td>無（硬體）</td>
+<td>需設計時決定</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>實務上常為</strong>： 去馬賽克演算法本身已抗假色（色差域、邊緣導向），再加上<strong>以權重 $w$ 控制的方法 A + B</strong>，最後用方法 D 保護真實彩色。</p>
+<h3>八、在 ISP 管線中的位置</h3>
+<pre><code>Sensor RAW
+   │
+   ▼
+BLC → DPC → Crosstalk → Green Equal → LSC
+   │
+   ▼
+去馬賽克（Demosaic，內建抗假色）
+   │
+   ▼
+LCA 校正 → 白平衡 → CCM → PFC
+   │
+   ▼
+False Color 抑制（YUV 域，色度處理）
+   │
+   ▼
+色調映射 → Gamma → 對比／飽和度 → Chroma NR → 銳化</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>原則</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>在去馬賽克之後</td>
+<td>假色是插值後的結果，需完整色彩才能處理</td>
+</tr>
+<tr>
+<td>在 Green Equal 之後</td>
+<td>否則 Gr/Gb 的網格會被誤判為高頻紋理</td>
+</tr>
+<tr>
+<td>在飽和度提高之前</td>
+<td>否則假色被放大，難以處理</td>
+</tr>
+<tr>
+<td>在銳化之前</td>
+<td>銳化會放大色度對比</td>
+</tr>
+<tr>
+<td>與 Chroma NR 配合</td>
+<td>兩者都做色度平滑，需避免重複過度平滑使色彩暈染</td>
+</tr>
+<tr>
+<td>與 PFC 的差異</td>
+<td>PFC 針對「紫色＋高亮邊緣」，假色抑制針對「任意色相＋高頻紋理」</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>九、影像上的調整參數與舉例</h3>
+<ol>
+<li>典型可調參數</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數</th>
+<th>調大</th>
+<th>調小</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>抑制強度（$w$ 上限）</td>
+<td>假色去除徹底，但色彩變淡、暈染</td>
+<td>假色殘留，色彩自然</td>
+</tr>
+<tr>
+<td>高頻偵測閾值</td>
+<td>只處理強紋理區，易漏網</td>
+<td>更多區域被處理，易傷真實色彩</td>
+</tr>
+<tr>
+<td>色度低通半徑 $\sigma$</td>
+<td>平滑範圍大，假色消除更徹底，色彩暈染增加</td>
+<td>保留色彩邊緣，假色殘留</td>
+</tr>
+<tr>
+<td>色度能量閾值 $E_t$</td>
+<td>只處理色度極端的區域</td>
+<td>連輕微色度起伏也處理</td>
+</tr>
+<tr>
+<td>亮度對應保護</td>
+<td>保留與亮度邊緣對應的真實色彩</td>
+<td>較激進地抑制色度</td>
+</tr>
+<tr>
+<td>去飽和比例</td>
+<td>更中性，易變灰</td>
+<td>保留色彩</td>
+</tr>
+<tr>
+<td>時域穩定（影片）</td>
+<td>假色逐幀更穩定，但運動時有拖尾</td>
+<td>假色可能閃爍</td>
+</tr>
+<tr>
+<td>隨 ISO 調整</td>
+<td>高 ISO 提高色度噪聲抑制，與假色處理合併</td>
+<td>低 ISO 保留色彩細節</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="2">
+<li>依場景調整舉例</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>場景</th>
+<th>問題</th>
+<th>建議設定</th>
+<th>效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>細格紋襯衫、布料</td>
+<td>彩色摩爾紋與假色條紋</td>
+<td>強度中高、色度低通 + 去飽和</td>
+<td>紋理呈現中性，條紋消失</td>
+</tr>
+<tr>
+<td>鐵網、百葉窗、柵欄</td>
+<td>規則高頻產生彩色條紋</td>
+<td>強度高、偵測閾值低</td>
+<td>條紋變回灰階</td>
+</tr>
+<tr>
+<td>建築外牆（磚牆、玻璃帷幕）</td>
+<td>重複紋理的彩色斑塊</td>
+<td>強度中、亮度導向保護</td>
+<td>建築線條乾淨</td>
+</tr>
+<tr>
+<td>鳥羽、毛髮、細草</td>
+<td>細密紋理出現假色</td>
+<td>強度中、保護真實色彩</td>
+<td>細節保留，假色減少</td>
+</tr>
+<tr>
+<td>拍攝電腦／電視螢幕</td>
+<td>像素排列與 Sensor 干涉，彩色摩爾紋</td>
+<td>強度高，或改變拍攝距離／角度</td>
+<td>摩爾紋色彩減輕</td>
+</tr>
+<tr>
+<td>解析度測試圖（SFR／MTF）</td>
+<td>高頻處出現彩色，影響量測</td>
+<td>量測時關閉假色抑制，記錄原始表現</td>
+<td>反映真實解析度與混疊</td>
+</tr>
+<tr>
+<td>紅字、彩色細線、小圖案</td>
+<td>抑制過強導致色彩消失</td>
+<td>強度降低、亮度導向保護、提高閾值</td>
+<td>紅字顏色保留</td>
+</tr>
+<tr>
+<td>影片中的移動紋理</td>
+<td>假色逐幀閃爍</td>
+<td>啟用時域平滑、固定權重</td>
+<td>色彩穩定，不閃爍</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>十、常見副作用與風險</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>副作用</th>
+<th>成因</th>
+<th>外觀</th>
+<th>對策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>色彩暈染（Color Bleeding）</td>
+<td>色度低通半徑過大</td>
+<td>紅色衣服的顏色滲進鄰近區域</td>
+<td>縮小半徑、加亮度導向保護</td>
+</tr>
+<tr>
+<td>真實彩色細節消失</td>
+<td>小面積彩色被誤判為假色</td>
+<td>紅色文字、彩色細線變灰</td>
+<td>提高閾值、保護穩定的色度</td>
+</tr>
+<tr>
+<td>整體色彩變淡</td>
+<td>抑制強度過高、範圍過大</td>
+<td>紋理區飽和度偏低</td>
+<td>降低強度、限縮偵測範圍</td>
+</tr>
+<tr>
+<td>灰色斑塊</td>
+<td>抑制區域與未抑制區域交界</td>
+<td>區域邊界出現色彩突變</td>
+<td>權重圖平滑過渡</td>
+</tr>
+<tr>
+<td>假色殘留</td>
+<td>閾值太高、混疊頻率超出偵測範圍</td>
+<td>局部仍有彩色條紋</td>
+<td>降低閾值，或加強去馬賽克抗混疊</td>
+</tr>
+<tr>
+<td>影片閃爍</td>
+<td>偵測結果逐幀變動</td>
+<td>假色忽有忽無</td>
+<td>時域濾波、遲滯閾值</td>
+</tr>
+<tr>
+<td>與 Chroma NR 重複處理</td>
+<td>色度被過度平滑</td>
+<td>色彩呆板、缺少層次</td>
+<td>協調兩者強度</td>
+</tr>
+<tr>
+<td>無法還原真實紋理顏色</td>
+<td>資訊本來就沒被記錄</td>
+<td>紋理只能呈灰階</td>
+<td>認知這是取捨，不是 bug</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>十一、與 MTF／SFR 的關係</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>混疊的來源</td>
+<td>MTF 在 Nyquist 頻率以上若仍有能量，就會混疊。MTF 越高、無 OLPF，混疊風險越高</td>
+</tr>
+<tr>
+<td>Nyquist 處的 MTF</td>
+<td>一般用 SFR 看 Nyquist 處 MTF 是否過高（例如 &gt; 0.3～0.4），以評估混疊風險</td>
+</tr>
+<tr>
+<td>解析度與混疊的折衷</td>
+<td>提高 MTF（更銳利）同時增加混疊；OLPF 降低混疊但犧牲 MTF</td>
+</tr>
+<tr>
+<td>假色不影響亮度 MTF</td>
+<td>假色抑制作用在色度，亮度通道的 MTF 理論上不變</td>
+</tr>
+<tr>
+<td>色度解析度降低</td>
+<td>抑制後，色度 MTF（色彩細節的解析度）下降，亮度 MTF 不變</td>
+</tr>
+<tr>
+<td>量測注意事項</td>
+<td>傾斜邊緣（Slanted Edge）量測在邊緣處，若有假色，各通道 SFR 會不一致；量測光學／Sensor 本身表現時應關閉假色抑制</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>與 Green Equal 的關聯   兩者都影響 Nyquist 附近的結果，要區分到底是「真實混疊」還是「Gr/Gb 失衡」</p>
+<pre><code>舉例： 若鏡頭＋Sensor 在 0.5 cycles/pixel 的 SFR 為 0.35，表示此頻率仍有明顯對比度，會被取樣並混疊成低頻，容易出現假色與摩爾紋。這時需靠 ISP 抑制，或在光學上降低 MTF。</code></pre>
+<h3>十二、與前面各單元的關係</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>單元</th>
+<th>與假色抑制的關係</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>色相</td>
+<td>假色色相隨位置、相位變動，不像紫邊固定在紫色範圍，所以不能用單一色相範圍偵測</td>
+</tr>
+<tr>
+<td>飽和度</td>
+<td>假色是異常的高飽和度出現在應為中性的區域；去飽和是最直接的抑制手段，提高飽和度會放大假色</td>
+</tr>
+<tr>
+<td>亮度／對比度</td>
+<td>高頻亮度細節是假色出現的條件；抑制時要保持亮度不變</td>
+</tr>
+<tr>
+<td>2D／3D NR</td>
+<td>色度降噪與假色抑制都在平滑色度，要協調強度；影片中 3D NR 的時域資訊可讓假色偵測更穩定</td>
+</tr>
+<tr>
+<td>HDR／WDR</td>
+<td>長短曝光融合若錯位，也可能在高頻處產生彩色偽影，需與假色區分</td>
+</tr>
+<tr>
+<td>Crosstalk／Green Equal</td>
+<td>Gr/Gb 失衡產生的迷宮紋會被去馬賽克放大成類似假色的網格，需先校正</td>
+</tr>
+<tr>
+<td>PFC</td>
+<td>PFC 針對紫色高亮邊緣，假色抑制針對任意色相的高頻混疊，兩者處理對象不同，但都使用色度抑制</td>
+</tr>
+<tr>
+<td>MTF／SFR</td>
+<td>混疊與 Nyquist 處 MTF 直接相關；OLPF 是解析度與混疊的典型折衷</td>
+</tr>
+</tbody>
+</table>
+</div>
+<pre><code>整合觀念： 假色是取樣問題，不是光學缺陷。去馬賽克演算法可以降低它，但無法完全消除，因為超過 Nyquist 的資訊已經在取樣時損失。ISP 的假色抑制是利用「人眼對色度解析度不敏感」的特性，用犧牲色度細節換取畫面乾淨。</code></pre>
+<h3>十三、重點整理</h3>
+<ul>
+<li><strong>假色</strong>：高頻細節區出現的錯誤彩色斑塊與條紋，本質是色度的頻率混疊</li>
+<li><strong>成因</strong>：Bayer 陣列中 R、B 的取樣間距為 2 像素，Nyquist 只有約 0.25 cycles/pixel，亮度則可到 0.5</li>
+<li><strong>混疊公式</strong>：$f_{alias}=\lvert f-n f_s\rvert$；例如 2 像素週期的黑白條紋，會變成整片 (255, 127, 0) 的橙色</li>
+<li>與<strong>摩爾紋</strong>（亮度混疊）、<strong>紫邊</strong>（光學）、<strong>橫向色差</strong>（倍率）、<strong>Gr/Gb 迷宮紋</strong>（增益不一致）成因不同</li>
+<li><strong>去馬賽克</strong>（色差域、邊緣導向、AHD 等）可降低假色，但無法還原被混疊的資訊</li>
+<li><strong>抑制思路</strong>：偵測高頻易混疊區域 → 降低色度解析度 → 保持亮度</li>
+<li>常見方法：<strong>色度低通</strong>、<strong>去飽和</strong>、<strong>色差中值</strong>、<strong>亮度導向修正</strong>；根本解法是 OLPF（光學低通）</li>
+<li>難點：分辨<strong>假色</strong>與<strong>真實彩色細節</strong>；真實色彩的色度與亮度邊緣對應且穩定</li>
+<li>主要風險：<strong>色彩暈染</strong>、<strong>真實彩色細節消失</strong>、<strong>影片閃爍</strong></li>
+<li>管線位置：<strong>去馬賽克之後</strong>、Green Equal 之後、飽和度與銳化之前</li>
+<li>量測 <strong>MTF／SFR</strong> 時應<strong>關閉</strong>，否則會掩蓋真實的混疊表現</li>
+</ul>
+<h2>10. Sharpness (銳利度調整)</h2>
+<h3>一、什麼是銳利度？</h3>
+<p>銳利度（Sharpness） 是人眼對邊緣清晰、過渡迅速的主觀感受。邊緣由暗變亮的過渡越短、越陡，畫面就越銳利。</p>
+<figure>
+    <img src="../image/Study_note_image/CPROC/sharpness_1.webp" alt="什麼是銳利度？">
+    <figcaption>什麼是銳利度？</figcaption>
+</figure>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>概念</th>
+<th>意義</th>
+<th>能否靠銳化提升</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>解析度（Resolution）</td>
+<td>系統能分辨的最細細節（極限）</td>
+<td>不能，銳化不會憑空產生資訊</td>
+</tr>
+<tr>
+<td>銳利度／銳度（Acutance）</td>
+<td>邊緣過渡的陡峭程度（感受）</td>
+<td>可以</td>
+</tr>
+<tr>
+<td>MTF</td>
+<td>各空間頻率的對比保留率</td>
+<td>可在中高頻補回，但有上限</td>
+</tr>
+</tbody>
+</table>
+</div>
+<pre><code>比喻：像把一張稍微失焦的照片「描邊」。不會多出新的細節，只是讓既有的邊緣看起來更分明。</code></pre>
+<figure>
+    <img src="../image/Study_note_image/CPROC/sharpness_2.webp" alt="銳利度比喻">
+    <figcaption>銳利度比喻</figcaption>
+</figure>
+<p><strong>人眼為什麼對邊緣增強有反應</strong>？ 視網膜的側抑制機制會在明暗交界處產生馬赫帶（Mach Band）：亮側看起來更亮、暗側看起來更暗。銳化在影像上做的，就是主動製造這種效果。</p>
+<pre><code>馬赫帶（Mach Band）是一種由奧地利物理學家恩斯特·馬赫於 1868 年發現的視錯覺，會在明暗交界處讓人感覺亮側更亮、暗側更暗，彷彿出現實際不存在的亮帶或暗帶。</code></pre>
+<ul>
+<li>調整目的：增強影像中物體的邊緣輪廓與紋理對比，讓畫面看起來更清晰、立體，避免影像顯得模糊。</li>
+<li>項目說明：<ul>
+<li>高通濾波 / 邊緣提取：利用算子（如 Sobel、Laplacian）檢測影像的高頻邊緣訊號。</li>
+<li>邊緣加強 (Edge Enhancement)：在邊緣處增加微對比（使亮側更亮、暗側更暗），但需控制增益以避免產生過衝（Overshoot）或明顯的白邊雜訊。</li>
+</ul>
+</li>
+</ul>
+<h3>二、影像為什麼會變模糊？</h3>
+<p>影像可以模型化為真實場景經過一個模糊核（PSF）再加噪聲：</p>
+<div class="math-formula">$$I = S * h + n$$</div>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>來源</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>鏡頭像差與繞射</td>
+<td>點光源變成一個光斑，高頻對比下降</td>
+</tr>
+<tr>
+<td>OLPF／像素孔徑</td>
+<td>光學低通與像素面積造成取樣前的平均</td>
+</tr>
+<tr>
+<td>去馬賽克插值</td>
+<td>本質是低通，邊緣被輕微抹平</td>
+</tr>
+<tr>
+<td>降噪（2D／3D NR）</td>
+<td>空間降噪是低通，細節一起被削弱</td>
+</tr>
+<tr>
+<td>串擾、Green Equal</td>
+<td>在 Nyquist 附近降低 MTF</td>
+</tr>
+<tr>
+<td>縮放</td>
+<td>放大或縮小的插值都會降低高頻</td>
+</tr>
+<tr>
+<td>失焦、手震、運動</td>
+<td>額外的模糊</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>以上每一個環節都在降低 <strong>MTF</strong>，銳化就是在 ISP 末段把<strong>高頻對比補回來</strong>。</p>
+<h3>三、銳化的核心原理</h3>
+<p>高頻 = 原圖 − 低頻（模糊版）。把高頻乘上一個增益，再加回原圖。</p>
+<div class="math-formula">$$O = I + k\,\bigl(I - \text{Blur}(I)\bigr)$$</div>
+<p>這就是 <strong>USM（Unsharp Mask，非銳化遮罩）</strong>。</p>
+<ul>
+<li>$k$：增益（Amount），$k=0$ 不處理，越大越銳利</li>
+<li>Blur 的半徑決定處理哪一個尺度的細節</li>
+</ul>
+<p><strong>數值舉例：一維邊緣</strong></p>
+<p>一條模糊過的暗到亮邊緣（50 → 150），像素值：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>位置</th>
+<th>0</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>原圖 $I$</td>
+<td>50</td>
+<td>50</td>
+<td>60</td>
+<td>100</td>
+<td>140</td>
+<td>150</td>
+<td>150</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>用 $[1,2,1]/4$ 模糊，得到低頻：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>位置</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>模糊</td>
+<td>52.5</td>
+<td>67.5</td>
+<td>100</td>
+<td>132.5</td>
+<td>147.5</td>
+</tr>
+<tr>
+<td>高頻 $d=I-\text{Blur}$</td>
+<td>−2.5</td>
+<td>−7.5</td>
+<td>0</td>
+<td>+7.5</td>
+<td>+2.5</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>取 $k=2$，$O=I+2d$：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>位置</th>
+<th>0</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>銳化後　</td>
+<td>50</td>
+<td>45</td>
+<td>45</td>
+<td>100</td>
+<td>155</td>
+<td>155</td>
+<td>150</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>觀察</strong>：
+- 暗側被壓到 45（低於原本的 50），亮側被推到 155（高於原本的 150），這就是<strong>過衝（Overshoot／Undershoot）</strong>，也是側抑制效果的來源
+- 過渡區的最大斜率從每像素 40 提高到 55，<strong>邊緣變陡</strong>
+- 過衝量約為邊緣高度（100）的 5%，<strong>適度時人眼覺得清晰，過大時就變成白邊（Halo）</strong></p>
+<h3>四、高通濾波與邊緣提取</h3>
+<p>項目說明提到 Sobel 與 Laplacian，兩者是偵測邊緣在哪裡、有多強的工具。</p>
+<ol>
+<li>Sobel（一階微分，求梯度）</li>
+</ol>
+<div class="math-formula">$$G_x=\begin{bmatrix}-1&amp;0&amp;1\\-2&amp;0&amp;2\\-1&amp;0&amp;1\end{bmatrix}*I,\quad G_y=\begin{bmatrix}-1&amp;-2&amp;-1\\0&amp;0&amp;0\\1&amp;2&amp;1\end{bmatrix}*I$$</div>
+<div class="math-formula">$$|G|=\sqrt{G_x^2+G_y^2},\qquad \theta=\arctan\frac{G_y}{G_x}$$</div>
+<p>數值舉例（3×3 視窗，垂直邊緣）：</p>
+<pre><code>50	100	150
+50	100	150
+50	100	150</code></pre>
+<ul>
+<li>$G_x=(150×4)-(50×4)=400$（除以 8 歸一化後，等於每像素變化 50）</li>
+<li>$G_y=0$</li>
+<li>$|G|=400$，$\theta=0°$，表示有一條強的垂直邊緣</li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>特性</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>優點</td>
+<td>同時給出<strong>強度與方向</strong>，內建平滑，較不受噪聲影響</td>
+</tr>
+<tr>
+<td>缺點</td>
+<td>邊緣較粗，只給出強度，不直接給出「該加多少」</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="2">
+<li>Laplacian（二階微分，求曲率）</li>
+</ol>
+<div class="math-formula">$$\nabla^2=\begin{bmatrix}0&amp;1&amp;0\\1&amp;-4&amp;1\\0&amp;1&amp;0\end{bmatrix}$$</div>
+<p>一維舉例（沿用前面的邊緣）：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>位置</th>
+<th>計算</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2（暗側）</td>
+<td>$50+100-2×60$</td>
+<td>+30</td>
+</tr>
+<tr>
+<td>3（中點）</td>
+<td>$60+140-2×100$</td>
+<td>0</td>
+</tr>
+<tr>
+<td>4（亮側）</td>
+<td>$100+150-2×140$</td>
+<td>−30</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Laplacian 在暗側為正、亮側為負、中點為零，正好指出<strong>該往哪個方向推</strong>。因此：</p>
+<div class="math-formula">$$O = I - c\,\nabla^2 I$$</div>
+<p>取 $c=0.5$：位置 2 得 $60-15=45$，位置 4 得 $140+15=155$，與<strong>前面 $k=2$ 的 USM 結果完全相同</strong>。</p>
+<pre><code>兩者其實等價：USM 的高頻項 $I-\text{Blur}(I)$ 約等於 $-\nabla^2 I/4$。</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>特性</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>優點</td>
+<td>各方向一致、直接給出加強量、運算簡單</td>
+</tr>
+<tr>
+<td>缺點</td>
+<td>對噪聲極敏感（二階微分會放大噪點），沒有方向資訊</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="3">
+<li>其他常見高通工具</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>工具</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LoG（高斯拉普拉斯）</td>
+<td>先高斯平滑再 Laplacian，兼顧抗噪與邊緣提取</td>
+</tr>
+<tr>
+<td>DoG（高斯差）</td>
+<td>兩個不同 $\sigma$ 的模糊相減，是 LoG 的近似，也等於 USM 的高頻項</td>
+</tr>
+<tr>
+<td>直接 FIR 高通核</td>
+<td>如 $\begin{bmatrix}-1&amp;-1&amp;-1\\-1&amp;8&amp;-1\\-1&amp;-1&amp;-1\end{bmatrix}$，硬體最常用</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="4">
+<li>比較</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>Sobel</th>
+<th>Laplacian</th>
+<th>USM／DoG</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>微分階數</td>
+<td>一階</td>
+<td>二階</td>
+<td>近似二階</td>
+</tr>
+<tr>
+<td>方向性</td>
+<td>有</td>
+<td>無</td>
+<td>無</td>
+</tr>
+<tr>
+<td>噪聲敏感度</td>
+<td>較低</td>
+<td>高</td>
+<td>取決於 $\sigma$</td>
+</tr>
+<tr>
+<td>主要用途</td>
+<td><strong>判斷邊緣強度／方向</strong>，決定增益</td>
+<td>取得高頻成分</td>
+<td>取得高頻成分</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>實務做法</strong>： 用 <strong>USM／Laplacian</strong> 取得「<strong>要加多少</strong>」，用 Sobel 的梯度強度決定「<strong>該不該加、加多少倍</strong>」。</p>
+<h3>五、頻域觀點：銳化對 MTF 的影響</h3>
+<p>USM 的頻率響應：</p>
+<div class="math-formula">$$H(f)=1+k\,\bigl(1-G(f)\bigr),\qquad G(f)=e^{-2\pi^2\sigma^2 f^2}$$</div>
+<p><strong>數值舉例（$k=1,\ \sigma=1$ 像素）</strong>：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>頻率 $f$（cycles/pixel）</th>
+<th>$G(f)$</th>
+<th>增益 $H(f)$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0（平坦區）</td>
+<td>1</td>
+<td>1.00（不變）</td>
+</tr>
+<tr>
+<td>0.05</td>
+<td>0.95</td>
+<td>1.05</td>
+</tr>
+<tr>
+<td>0.10</td>
+<td>0.82</td>
+<td>1.18</td>
+</tr>
+<tr>
+<td>0.25</td>
+<td>0.29</td>
+<td>1.71</td>
+</tr>
+<tr>
+<td>0.50（Nyquist）</td>
+<td>0.007</td>
+<td>1.99</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>結合鏡頭／系統的 MTF</strong>： 若系統在 0.25 cycles/pixel 的 MTF 為 0.40，銳化後約為 $0.40×1.71\approx0.68$，<strong>對比度回升</strong>，主觀上更清晰。</p>
+<p>但要注意三件事：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>限制</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>只放大、不創造</strong></td>
+<td>若某頻率的 MTF 已接近 0（超過光學截止頻率），乘以任何增益都還是 0</td>
+</tr>
+<tr>
+<td><strong>噪聲同步放大</strong></td>
+<td>高頻增益約 2，意味著高頻噪聲也被放大約 2 倍</td>
+</tr>
+<tr>
+<td><strong>混疊被放大</strong></td>
+<td>Nyquist 附近的混疊成分（假色、摩爾紋、鋸齒）同樣被加強</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>過度銳化的 MTF 特徵</strong>： 中高頻 <strong>MTF</strong> 曲線出現<strong>大於 1 的突起</strong>，對應邊緣擴散函數（ESF）上的<strong>過衝</strong>。這就是 SFR 量測中判斷「是否被過度銳化」的指標。</p>
+<h3>六、邊緣加強（Edge Enhancement）與增益控制</h3>
+<p>單純全域套用固定 $k$，會同時放大噪聲、在強邊緣處產生明顯白邊。實務上以多種機制控制增益。</p>
+<ol>
+<li>核化／去噪門檻（Coring）</li>
+</ol>
+<p>高頻量很小的部分，多半是噪聲而非邊緣，<strong>直接略過</strong>：</p>
+<div class="math-formula">$$d&#x27; = \begin{cases}0 &amp; |d|&lt;T\\ d &amp; |d|\ge T\end{cases}$$</div>
+<p>接續前面的數值（$T=3$、$k=2$）：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>位置</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>$d$</td>
+<td>−2.5</td>
+<td>−7.5</td>
+<td>0</td>
+<td>+7.5</td>
+<td>+2.5</td>
+</tr>
+<tr>
+<td>$d'$</td>
+<td>0</td>
+<td>−7.5</td>
+<td>0</td>
+<td>+7.5</td>
+<td>0</td>
+</tr>
+<tr>
+<td>輸出</td>
+<td>50</td>
+<td>45</td>
+<td>100</td>
+<td>155</td>
+<td>150</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>位置 1、5 的小起伏被過濾，只在真正的邊緣處加強。完整結果為 <strong>50, 50, 45, 100, 155, 150, 150</strong>，<strong>過渡區乾淨、平坦區不被擾動</strong>。</p>
+<ol start="2">
+<li>過衝限制（Overshoot Limit）</li>
+</ol>
+<p>限制增強量的上限，避免白邊：</p>
+<div class="math-formula">$$k\,d&#x27;\ \rightarrow\ \text{clip}(k\,d&#x27;,\ -M,\ +M)$$</div>
+<p>$k=2$ 時原本位置 2、4 各被改動 ∓15；取 $M=8$：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>位置</th>
+<th>原圖</th>
+<th>無限制</th>
+<th>$M=8$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td>60</td>
+<td>45</td>
+<td>52</td>
+</tr>
+<tr>
+<td>4</td>
+<td>140</td>
+<td>155</td>
+<td>148</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>邊緣仍有提升，但過衝被壓在 ±8 以內，<strong>白邊風險大幅降低</strong>。</p>
+<ol start="3">
+<li>依邊緣強度調整增益（Edge-adaptive Gain）</li>
+</ol>
+<p>用 Sobel 梯度強度決定增益，增益曲線呈<strong>鐘形</strong>：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>邊緣強度 $\lvert G\rvert$</th>
+<th>判斷</th>
+<th>增益</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>很弱</td>
+<td>噪聲、平坦區</td>
+<td>接近 0</td>
+<td>避免放大噪點</td>
+</tr>
+<tr>
+<td>中等</td>
+<td>真實紋理與邊緣</td>
+<td>最大</td>
+<td>主要要加強的細節</td>
+</tr>
+<tr>
+<td>很強</td>
+<td>已經夠銳利的強邊緣</td>
+<td>降低</td>
+<td>避免白邊、振鈴</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="4">
+<li>只處理亮度通道</li>
+</ol>
+<p>在 <strong>Y（亮度）</strong> 上銳化，不動 Cb、Cr：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>方式</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>對 R、G、B 各別銳化</td>
+<td>邊緣處三通道過衝不同，產生<strong>彩色邊（色邊）</strong>、色相偏移</td>
+</tr>
+<tr>
+<td>只對 Y 銳化</td>
+<td>色相與飽和度不受影響，<strong>無色邊</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="5">
+<li>多尺度與半徑選擇</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>半徑（$\sigma$）</th>
+<th>增強的對象</th>
+<th>視覺效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>小（0.5～1 像素）</td>
+<td>精細紋理、細節</td>
+<td>質感、「顆粒銳利」</td>
+</tr>
+<tr>
+<td>中（1～2 像素）</td>
+<td>一般邊緣</td>
+<td>輪廓分明</td>
+</tr>
+<tr>
+<td>大（5～30 像素）</td>
+<td>大範圍明暗交界</td>
+<td>屬於局部對比（清晰度 Clarity），立體通透</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>大半徑加強不等同於「真正的銳化」，是前面「對比度」單元的<strong>局部對比</strong>。</p>
+<ol start="6">
+<li>局部保護</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>保護項目</th>
+<th>做法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>平坦區／暗部</td>
+<td>以平坦度遮罩降低增益，避免噪點被放大</td>
+</tr>
+<tr>
+<td>膚色</td>
+<td>以色相偵測降低增益，避免毛孔、皺紋被強化</td>
+</tr>
+<tr>
+<td>飽和邊緣（接近 255）</td>
+<td>過衝會被截斷，直接降低增益</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>七、完整銳化流程</h3>
+<pre><code>Y（亮度通道）
+   │
+   ├──► 高通濾波 (Laplacian / DoG)  ──► 高頻 d
+   │
+   ├──► 邊緣偵測 (Sobel)            ──► 梯度強度 |G|
+   │                                      │
+   │                      ┌───────────────┘
+   │                      ▼
+   │         增益曲線 g(|G|)（弱邊緣≈0、中等最大、強邊緣降低）
+   │
+   ▼
+ d → Coring（去噪門檻）→ × k × g → Clip（過衝限制）
+   │
+   ▼
+ Y_out = Y + 處理後的高頻
+   │
+   ▼
+ 與 Cb、Cr 合併 → 輸出</code></pre>
+<h3>八、在 ISP 管線中的位置</h3>
+<pre><code>去馬賽克 → LCA → AWB → CCM → PFC → False Color
+   │
+   ▼
+ 2D / 3D NR（降噪）
+   │
+   ▼
+ 色調映射 → Gamma → 對比／飽和度
+   │
+   ▼
+ Sharpness（銳化）   ← 通常在最後，YUV 域的 Y 通道
+   │
+   ▼
+ 縮放／輸出</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>原則</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>降噪之後</td>
+<td>先銳化會把噪點放大，再降噪就難以分辨</td>
+</tr>
+<tr>
+<td>假色抑制、PFC 之後</td>
+<td>銳化會放大色度偽影，必須先清除</td>
+</tr>
+<tr>
+<td>色調映射之後</td>
+<td>局部 TM 已改變局部對比，銳化量要依最終亮度結構決定</td>
+</tr>
+<tr>
+<td>縮放前或縮放後</td>
+<td>縮小前銳化可補償縮小損失的高頻；放大後再銳化才能強化放大模糊。多數系統兩處皆有輕度銳化</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Gamma 域或線性域？</strong> 在 Gamma 編碼後的資料上銳化，暗側過衝相對不明顯、亮側較明顯；在線性域銳化，白邊更突出。實務多在 Gamma 域處理，並以過衝限制補強。</p>
+<h3>九、影像上的調整參數與舉例</h3>
+<ol>
+<li>典型可調參數</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數</th>
+<th>調大</th>
+<th>調小</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>增益（Amount／Strength）</td>
+<td>邊緣更銳利，過衝與噪聲增加</td>
+<td>較柔和，仍偏模糊</td>
+</tr>
+<tr>
+<td>半徑（Radius／$\sigma$）</td>
+<td>加強較粗的結構，易出現寬白邊</td>
+<td>只加強精細紋理</td>
+</tr>
+<tr>
+<td>去噪門檻（Coring／Threshold）</td>
+<td>平坦區與噪聲更乾淨，弱紋理被忽略</td>
+<td>弱紋理也被加強，噪點也被放大</td>
+</tr>
+<tr>
+<td>過衝限制（Overshoot Limit）</td>
+<td>邊緣更有力，白邊風險高</td>
+<td>邊緣柔和，幾乎無白邊</td>
+</tr>
+<tr>
+<td>強邊緣衰減</td>
+<td>強邊緣更自然，不易白邊</td>
+<td>強邊緣仍被大幅加強</td>
+</tr>
+<tr>
+<td>平坦區保護</td>
+<td>暗部、天空更乾淨</td>
+<td>暗部噪點顯露</td>
+</tr>
+<tr>
+<td>膚色保護</td>
+<td>人像更自然</td>
+<td>毛孔、皺紋被強化</td>
+</tr>
+<tr>
+<td>隨 ISO／增益調整</td>
+<td>高 ISO 時降低增益、提高門檻</td>
+<td>低 ISO 時可更積極</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="2">
+<li>依場景調整舉例</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>場景</th>
+<th>問題</th>
+<th>建議設定</th>
+<th>效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>風景、建築</td>
+<td>細節偏軟</td>
+<td>增益中高、小半徑、低門檻</td>
+<td>紋理與線條分明</td>
+</tr>
+<tr>
+<td>人像</td>
+<td>膚質粗糙、毛孔明顯</td>
+<td>增益低、啟用膚色保護、中大半徑</td>
+<td>眼睛、頭髮清晰，皮膚自然</td>
+</tr>
+<tr>
+<td>文字、車牌、條碼</td>
+<td>邊緣模糊，影響辨識</td>
+<td>增益高、小半徑、過衝限制適中</td>
+<td>筆畫清晰、易辨識</td>
+</tr>
+<tr>
+<td>夜景、高 ISO</td>
+<td>噪點明顯</td>
+<td>增益低、高門檻、平坦區保護</td>
+<td>不放大噪點，保留主要輪廓</td>
+</tr>
+<tr>
+<td>監控攝影機</td>
+<td>需要辨識人臉與物件</td>
+<td>中等增益、強邊緣衰減，搭配 3D NR</td>
+<td>輪廓清楚，不閃爍</td>
+</tr>
+<tr>
+<td>影片</td>
+<td>銳化逐幀變化產生閃爍</td>
+<td>增益適中，必要時加時域穩定</td>
+<td>避免邊緣爬行</td>
+</tr>
+<tr>
+<td>縮小輸出（縮圖）</td>
+<td>縮小後變軟</td>
+<td>縮小後再補輕度銳化</td>
+<td>縮圖仍清楚</td>
+</tr>
+<tr>
+<td>放大輸出</td>
+<td>放大後模糊</td>
+<td>增益提高，半徑配合放大倍率</td>
+<td>補回放大損失的邊緣</td>
+</tr>
+<tr>
+<td>拍攝螢幕、細格紋</td>
+<td>混疊被放大成摩爾紋</td>
+<td>降低增益，先靠假色抑制處理</td>
+<td>避免加重偽影</td>
+</tr>
+<tr>
+<td>解析度測試（SFR／MTF）</td>
+<td>銳化會改變量測結果</td>
+<td>量測時關閉銳化，或記錄其設定</td>
+<td>反映光學與 Sensor 真實表現</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="3">
+<li>數值舉例：增益與視覺效果</li>
+</ol>
+<p>以前面的邊緣（50 → 150）為例：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>設定</th>
+<th>暗側最小值</th>
+<th>亮側最大值</th>
+<th>過衝量</th>
+<th>觀感</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>不處理</td>
+<td>50</td>
+<td>150</td>
+<td>0</td>
+<td>偏軟</td>
+</tr>
+<tr>
+<td>$k=1$</td>
+<td>47.5</td>
+<td>152.5</td>
+<td>2.5%</td>
+<td>自然</td>
+</tr>
+<tr>
+<td>$k=2$</td>
+<td>45</td>
+<td>155</td>
+<td>5%</td>
+<td>清晰，略有銳利感</td>
+</tr>
+<tr>
+<td>$k=4$</td>
+<td>40</td>
+<td>160</td>
+<td>10%</td>
+<td>明顯白邊，偏過度</td>
+</tr>
+<tr>
+<td>$k=2$ 且 $M=8$</td>
+<td>52</td>
+<td>148</td>
+<td>邊緣緊貼</td>
+<td>清晰且無明顯過衝</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>十、常見副作用與風險</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>副作用</th>
+<th>成因</th>
+<th>外觀</th>
+<th>對策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>白邊／光暈（Halo）</td>
+<td>增益過大、半徑過大</td>
+<td>邊緣兩側出現亮邊與暗邊</td>
+<td>降低增益、縮小半徑、限制過衝</td>
+</tr>
+<tr>
+<td>振鈴（Ringing）</td>
+<td>高通核太銳利，或影像先被強烈壓縮</td>
+<td>邊緣旁出現連續的明暗波紋</td>
+<td>降低增益、使用較溫和的核</td>
+</tr>
+<tr>
+<td>噪聲放大</td>
+<td>高頻增益同時放大噪聲</td>
+<td>顆粒感、暗部雜訊增多</td>
+<td>提高門檻、平坦區保護、先降噪</td>
+</tr>
+<tr>
+<td>色邊／色相偏移</td>
+<td>對 RGB 各通道分別銳化</td>
+<td>邊緣出現紅／青色邊</td>
+<td>僅對 Y 通道處理</td>
+</tr>
+<tr>
+<td>鋸齒（Jaggies）加重</td>
+<td>斜邊的階梯被放大</td>
+<td>斜線、曲線呈現階梯</td>
+<td>降低增益、搭配抗鋸齒或邊緣平滑</td>
+</tr>
+<tr>
+<td>混疊、假色放大</td>
+<td>銳化加強 Nyquist 附近訊號</td>
+<td>摩爾紋、彩色條紋更明顯</td>
+<td>先做假色抑制，銳化增益降低</td>
+</tr>
+<tr>
+<td>皮膚質感過度</td>
+<td>毛孔、皺紋被加強</td>
+<td>皮膚粗糙、顯老</td>
+<td>膚色保護、降低增益</td>
+</tr>
+<tr>
+<td>塑膠感／過度處理感</td>
+<td>降噪過強＋銳化過強</td>
+<td>質地不自然、像「油畫」</td>
+<td>降低降噪與銳化，保留少量細節</td>
+</tr>
+<tr>
+<td>影片邊緣爬行／閃爍</td>
+<td>逐幀銳化結果不穩定</td>
+<td>邊緣忽明忽暗</td>
+<td>時域穩定、增益隨運動調整</td>
+</tr>
+<tr>
+<td>高光、暗部截斷</td>
+<td>過衝超出 0～255</td>
+<td>亮部細節消失、暗部死黑</td>
+<td>降低增益，在接近邊界處衰減</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>十一、銳化與 MTF／SFR</h3>
+<p>這與你正在學習的 MTF／SFR 直接相關：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>銳化 = 加上一個高頻增益的濾波器</td>
+<td>系統總 MTF = 鏡頭 MTF × Sensor MTF × ISP（降噪、銳化）MTF</td>
+</tr>
+<tr>
+<td>MTF50</td>
+<td>銳化可明顯提高 MTF50（對比降到 50% 時的頻率），這是畫質評比常用的指標，也是<strong>「為了跑分而過度銳化」</strong>的來源</td>
+</tr>
+<tr>
+<td>SFR 曲線出現突起（&gt;1）</td>
+<td>代表過度銳化，邊緣擴散函數（ESF）也會看到過衝</td>
+</tr>
+<tr>
+<td>MTF50 與觀感未必一致</td>
+<td>過度銳化的 MTF50 很高，但畫面可能很假，因此要同時看 ESF 過衝量、噪聲與主觀評價</td>
+</tr>
+<tr>
+<td>量測前要確認狀態</td>
+<td>要量測鏡頭與 Sensor 本身，應關閉銳化；若要評價整機，則固定並記錄銳化與降噪設定</td>
+</tr>
+<tr>
+<td>銳化與降噪互相抵銷</td>
+<td>降噪降低高頻 MTF，銳化又補回，兩者要一起評估</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Slanted Edge 的簡化判斷：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>ESF 形狀</th>
+<th>意義</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>平滑單調上升</td>
+<td>未銳化或輕度</td>
+</tr>
+<tr>
+<td>邊緣兩側出現小凸起</td>
+<td>已有過衝，可接受範圍約 5～10%</td>
+</tr>
+<tr>
+<td>凸起很大、有振盪</td>
+<td>過度銳化，有明顯白邊與振鈴</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>十二、與前面各單元的關係</h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>單元</th>
+<th>與銳化的關係</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>對比度</td>
+<td>銳化是小尺度的局部對比；大半徑銳化＝清晰度（Clarity）</td>
+</tr>
+<tr>
+<td>亮度／明度</td>
+<td>銳化的過衝可能把亮部推到飽和，需在接近邊界時衰減</td>
+</tr>
+<tr>
+<td>飽和度／色相</td>
+<td>只處理 Y 可避免色相與飽和度改變；對 RGB 分別銳化會造成色邊</td>
+</tr>
+<tr>
+<td>2D／3D NR</td>
+<td>降噪是低通、銳化是高通，先降噪、後銳化；兩者強度需整體折衷</td>
+</tr>
+<tr>
+<td>HDR／WDR</td>
+<td>局部色調映射已增強局部對比，再加銳化容易過度，產生強烈的「HDR 感」</td>
+</tr>
+<tr>
+<td>Crosstalk／Green Equal</td>
+<td>兩者降低 Nyquist 附近的 MTF，銳化可補回一部分，但無法分辨補回的是細節還是 Gr/Gb 偽影</td>
+</tr>
+<tr>
+<td>PFC／假色抑制</td>
+<td>必須先清除，否則銳化會放大色邊與假色</td>
+</tr>
+<tr>
+<td>MTF／SFR</td>
+<td>銳化直接改變 MTF 與 ESF，量測時要記錄狀態</td>
+</tr>
+</tbody>
+</table>
+</div>
+<pre><code>整合觀念： 銳化是 ISP 的最後一道「視覺補償」。前面各模組（光學、Sensor、去馬賽克、降噪）不斷損失高頻，銳化負責補回一部分。它不能創造新資訊，只能重新分配對比度，所以必須在「清晰、噪聲、偽影、自然度」之間取捨。</code></pre>
+<h3>十三、重點整理</h3>
+<ul>
+<li>銳利度是邊緣過渡陡峭程度的主觀感受；銳化<strong>不提升解析度</strong>，只增加邊緣對比</li>
+<li>核心公式：$O=I+k\,(I-\text{Blur}(I))$，即把<strong>高頻乘上增益加回原圖</strong>；與 Laplacian 銳化 $O=I-c\nabla^2I$ 等價</li>
+<li><strong>Sobel</strong>（一階）判斷邊緣<strong>強度與方向</strong>，<strong>Laplacian／DoG</strong>（二階）取得高頻量</li>
+<li>效果來自<strong>過衝</strong>：暗側更暗、亮側更亮（馬赫帶）；適度（約 5%）清晰，過大就成白邊與振鈴</li>
+<li>頻域觀點：USM 增益 $H(f)=1+k(1-G(f))$，高頻增益最大（$k=1$ 時 Nyquist 約 2 倍），<strong>噪聲與混疊也同步放大</strong></li>
+<li><strong>增益控制</strong>：核化（Coring）去噪、過衝限制、依邊緣強度調整增益（鐘形曲線）、<strong>只處理 Y 通道</strong>、膚色與平坦區保護</li>
+<li>管線位置：<strong>降噪、假色抑制、PFC、色調映射之後</strong>，通常是輸出前最後一步</li>
+<li>主要風險：<strong>白邊、振鈴、噪聲放大、色邊、鋸齒與假色加重、影片閃爍</strong></li>
+<li>與 <strong>MTF／SFR</strong>：銳化可提高 MTF50，但過度會使 MTF 曲線 &gt;1 並出現 ESF 過衝；量測光學與 Sensor 本身時應<strong>關閉銳化</strong>或明確記錄</li>
+</ul>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <p>&copy; 2026 Sam's Study Notes. All Rights Reserved.</p>
+    </footer>
+
+    <a href="#" id="back-to-top-btn" title="回到頂部">↑</a>
+
+    <script>
+        const backToTopButton = document.getElementById("back-to-top-btn");
+        window.onscroll = function() {
+            scrollFunction();
+        };
+
+        function scrollFunction() {
+            if (document.body.scrollTop > 200 || document.documentElement.scrollTop > 200) {
+                backToTopButton.style.display = "block";
+            } else {
+                backToTopButton.style.display = "none";
+            }
+        }
+
+        backToTopButton.addEventListener('click', function(e) {
+            e.preventDefault();
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        });
+    </script>
+</body>
+</html>

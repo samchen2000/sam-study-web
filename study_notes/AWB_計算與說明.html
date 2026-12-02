@@ -279,8 +279,11 @@
                         <li>高色溫：D65（6500K，標準日光）</li>
                         <li>超高色溫：D75 / Shade（7500K-9000K，陰影下或晴空藍天）</li>
                     </ul>
+                    <img src="../image/Study_note_image/AWB/awb_light.webp" alt="色溫">
                 </li>
-                <li><strong>技術輸出</strong>：工程師會得到一組由低色溫排列到高色溫的坐標點，這群點連接起來就是該硬體的<strong>普朗克軌跡基準線</strong>。</li>
+                <li><strong>技術輸出</strong>：工程師會得到一組由低色溫排列到高色溫的坐標點，這群點連接起來就是該硬體的<strong>普朗克軌跡基準線</strong>。
+                    <img src="../image/Study_note_image/AWB/planckian_locus.jpg" alt="普朗克軌跡基準線">
+                </li>
             </ul>
 
             <h4>2. 白區邊界與限制範圍設計（White Zone Definition）</h4>
@@ -358,7 +361,9 @@
             <h3>二、 核心增益係數計算方法（三大經典演算法）</h3>
             <h4>1. 灰度世界演算法（Gray World Algorithm）</h4>
             <ul>
-                <li><strong>原理假設</strong>：在一幅色彩豐富的影像中，所有像素的 R、G、B 三通道的平均值應該趨近於同一個中性灰色值（常數 K）。</li>
+                <li><strong>原理假設</strong>：在一幅色彩豐富的影像中，所有像素的 R、G、B 三通道的平均值應該趨近於同一個中性灰色值（常數 K）。
+                    <img src="../image/Study_note_image/AWB/gray_world_algorithm.jpg" alt="灰度世界演算法">
+                </li>
                 <li><strong>計算公式</strong>：
                     <ol>
                         <li>計算全圖各通道的平均值 R_mean、G_mean、B_mean：</li>
@@ -373,7 +378,9 @@
 
             <h4>2. 完美反射演算法（Perfect Reflection / White Patch Algorithm）</h4>
             <ul>
-                <li><strong>原理假設</strong>：影像中最亮（反射率最高）的點是由高光或白色物體反射出來的，它完美反映了環境光源的顏色。</li>
+                <li><strong>原理假設</strong>：影像中最亮（反射率最高）的點是由高光或白色物體反射出來的，它完美反映了環境光源的顏色。
+                    <img src="../image/Study_note_image/AWB/perfect_reflection_algorithm.jpg" alt="完美反射演算法">
+                </li>
                 <li><strong>計算公式</strong>：
                     <ol>
                         <li>找出影像中亮度最大（或 R+G+B 總和最大）的前 M 個像素點（白色參考點）。</li>
@@ -387,7 +394,9 @@
 
             <h4>3. 色溫曲線與白點檢測法（現代商用 ISP 主流）</h4>
             <ul>
-                <li><strong>原理假設</strong>：真實世界的光源（如蠟燭、日光、LED）都符合普朗克黑體輻射軌跡。在不同的色溫下，白點在色彩空間（如 R/G 與 B/G 坐標系）中會落在一條特定的「色溫曲線」上。</li>
+                <li><strong>原理假設</strong>：真實世界的光源（如蠟燭、日光、LED）都符合普朗克黑體輻射軌跡。在不同的色溫下，白點在色彩空間（如 R/G 與 B/G 坐標系）中會落在一條特定的「色溫曲線」上。
+                    <img src="../image/Study_note_image/AWB/color_temp_white_point_detection.jpg" alt="色溫曲線與白點檢測法">
+                </li>
                 <li><strong>運作流程</strong>：
                     <ol>
                         <li>統計影像中落於色溫曲線附近（白區/候選白點）的像素點。</li>
@@ -459,6 +468,94 @@
 
             <p><strong>量測色溫曲線</strong>：是用實驗室的標準燈，幫相機建立一條「什麼才是正常光」的標準地圖。</p>
             <p><strong>設計權重機制</strong>：是讓相機在拍照時，自動過濾雜訊（大面積彩色物體），只看地圖範圍內的有效白點。</p>
+
+            <h2>普朗克色溫曲線轉換白平衡數據</h2>
+            <p>當硬體專屬的<strong>普朗克色溫曲線（Planckian Locus）</strong>與<strong>白區（White Zone）</strong>建立完成後，實際拍照時將已知的 (R/G, B/G) 轉換成白平衡校正數據的核心原理非常直覺：</p>
+            <blockquote>
+                <strong>💡 白點比值的「倒數」，就是白平衡增益（Gain）。</strong><br>
+                因為白點在目前光源下呈現 (R<sub>w</sub>/G<sub>w</sub>, B<sub>w</sub>/G<sub>w</sub>)，只要把整張圖的紅、藍通道分別乘上它的倒數，原本偏色的白色就會還原成 R = G = B。
+            </blockquote>
+
+            <h3>一、 ISP 實際執行的 5 個運算步驟</h3>
+
+            <h4>1. 畫面分塊統計（Grid Statistics）</h4>
+            <p>將經過 <strong>BLC（黑電平校正）</strong> 的線性 RAW 圖切成網格（例如 32 × 32 或 64 × 48 個區塊），計算每個區塊 i 的平均 (R<sub>i</sub>, G<sub>i</sub>, B<sub>i</sub>) 與比值：</p>
+            <div class="formula">rg<sub>i</sub> = R<sub>i</sub> / G<sub>i</sub>，bg<sub>i</sub> = B<sub>i</sub> / G<sub>i</sub></div>
+            <p>同時濾除<strong>過亮飽和（削頂）</strong>與<strong>過暗雜訊</strong>的區塊。</p>
+
+            <h4>2. 比對普朗克曲線，計算每個區塊的權重 W<sub>i</sub></h4>
+            <p>將每個有效區塊的 (rg<sub>i</sub>, bg<sub>i</sub>) 投射到普朗克曲線坐標系中：</p>
+            <ul>
+                <li>落在<strong>白區外</strong>（例如大面積綠草、紅衣）：權重 W<sub>i</sub> = 0（剔除）。</li>
+                <li>落在<strong>白區內</strong>：依該點到普朗克曲線的距離 d<sub>i</sub> 給定權重（越靠近曲線權重越接近 1）：
+                    <div class="formula">W<sub>i</sub> = max(0, 1 - d<sub>i</sub> / D<sub>max</sub>)</div>
+                </li>
+            </ul>
+
+            <h4>3. 加權平均得出當前光源的白點坐標 (rg<sub>est</sub>, bg<sub>est</sub>)</h4>
+            <p>把所有候選白點區塊依權重加權平均，得到這張畫面最終估測出的環境光源白點：</p>
+            <div class="formula">rg<sub>est</sub> = (Σ W<sub>i</sub> · rg<sub>i</sub>) / (Σ W<sub>i</sub>)，bg<sub>est</sub> = (Σ W<sub>i</sub> · bg<sub>i</sub>) / (Σ W<sub>i</sub>)</div>
+            <p><em>（若估測點超出高低色溫端點，會先進行截斷 Clamping，或投影回最近的普朗克曲線點。）</em></p>
+
+            <h4>4. 將 (rg<sub>est</sub>, bg<sub>est</sub>) 取倒數，求得白平衡增益 (K<sub>r</sub>, K<sub>g</sub>, K<sub>b</sub>)</h4>
+            <p>若以 G 通道為基準（K<sub>g</sub> = 1）：</p>
+            <div class="formula">K<sub>r</sub> = 1 / rg<sub>est</sub> = G<sub>w</sub> / R<sub>w</sub>，K<sub>g</sub> = 1，K<sub>b</sub> = 1 / bg<sub>est</sub> = G<sub>w</sub> / B<sub>w</sub></div>
+            <ul>
+                <li><strong>可選微調（主觀風格／動態穩定性）</strong>：
+                    <ul>
+                        <li><strong>溫暖保留（Warmth Keeping）</strong>：在低色溫下可適度微調 K<sub>r</sub> 或目標偏移量，保留約 10%～20% 暖色氛圍。</li>
+                        <li><strong>時域平滑（IIR 濾波）</strong>：錄影／預覽時與上一幀增益做平滑過渡，避免畫面閃爍。</li>
+                    </ul>
+                </li>
+            </ul>
+
+            <h4>5. 套用至全圖像素（並聯動 CCM / LSC）</h4>
+            <p>將 (K<sub>r</sub>, K<sub>g</sub>, K<sub>b</sub>) 寫入 ISP 的 WB Gain 暫存器，對全圖每個像素執行線性縮放：</p>
+            <div class="formula">R<sub>new</sub> = K<sub>r</sub> × R，G<sub>new</sub> = K<sub>g</sub> × G，B<sub>new</sub> = K<sub>b</sub> × B</div>
+
+            <h3>二、 實際數值計算範例（以暖黃 A 光源 2856K 為例）</h3>
+            <p>假設在室內鎢絲燈下，經過白區篩選與加權平均後，測得當前光源的白點坐標落在普朗克曲線的 A 光源附近：</p>
+            <ul>
+                <li><strong>已知白點比值</strong>：rg<sub>est</sub> = R/G = 1.60、bg<sub>est</sub> = B/G = 0.50</li>
+                <li><strong>畫面中的一張白紙</strong>：原始 RAW 像素值為 (R, G, B) = (160, 100, 50)（明顯偏紅偏黃）</li>
+            </ul>
+            <ol>
+                <li><strong>計算增益（取倒數）</strong>：
+                    <ul>
+                        <li>K<sub>r</sub> = 1 / 1.60 = 0.625</li>
+                        <li>K<sub>g</sub> = 1.000</li>
+                        <li>K<sub>b</sub> = 1 / 0.50 = 2.000</li>
+                    </ul>
+                </li>
+                <li><strong>套用至白紙像素</strong>：
+                    <ul>
+                        <li>R<sub>new</sub> = 0.625 × 160 = 100</li>
+                        <li>G<sub>new</sub> = 1.000 × 100 = 100</li>
+                        <li>B<sub>new</sub> = 2.000 × 50 = 100</li>
+                    </ul>
+                </li>
+                <li><strong>校正結果</strong>：白紙從偏黃的 (160, 100, 50) 成功還原為中性白 <strong>(100, 100, 100)</strong>。</li>
+            </ol>
+
+            <h3>三、 工程實務上 3 個關鍵細節</h3>
+            <ol>
+                <li><strong>增益正規化（Gain Normalization）</strong>：
+                    <ul>
+                        <li>上例中 K<sub>r</sub> = 0.625 &lt; 1，部分 ISP 硬體為避免高光提早裁切，要求所有通道增益皆 ≥ 1，做法是將三者同除以最小值 min(K<sub>r</sub>, K<sub>g</sub>, K<sub>b</sub>)。</li>
+                        <li>上例同除以 0.625 後變為 (K<sub>r</sub>, K<sub>g</sub>, K<sub>b</sub>) = (1.0, 1.6, 3.2)，三通道比例完全不變（仍滿足 R<sub>new</sub> = G<sub>new</sub> = B<sub>new</sub>），整體亮度再由 AE 協同平衡。</li>
+                    </ul>
+                </li>
+                <li><strong>管線順序不可顛倒</strong>：
+                    <ul>
+                        <li>必須先扣除 <strong>BLC（黑電平）</strong> 再計算 R/G、B/G 與套用 WB Gain；否則暗電流偏置會被一起放大，導致暗部嚴重偏色。</li>
+                    </ul>
+                </li>
+                <li><strong>反推色溫（CT）聯動其他模組</strong>：
+                    <ul>
+                        <li>得到 (rg<sub>est</sub>, bg<sub>est</sub>) 後，對照普朗克曲線上各 Golden Points 的位置即可插值算出當前色溫（如 3100K），同步聯動插值對應色溫的 <strong>LSC（鏡頭陰影校正）</strong> 與 <strong>CCM（色彩校正矩陣）</strong>。</li>
+                    </ul>
+                </li>
+            </ol>
         </div>
     </main>
 

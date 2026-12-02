@@ -141,6 +141,30 @@
             h2 { font-size: 1.75em; }
             h3 { font-size: 1.3em; }
         }
+        .img-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin: 1.5rem 0;
+        }
+
+        .img-container img {
+            width: 100%;
+            max-width: 700px;
+            height: auto;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .img-caption {
+            font-size: 0.95rem;
+            color: var(--color-secondary-text);
+            text-align: center;
+            font-style: italic;
+            margin-top: 0.5rem;
+        }
         /* Back to Top Button Styles */
         #back-to-top-btn {
             display: none; /* Hidden by default */
@@ -189,8 +213,17 @@
         <p>黑電平校正（Black Level Correction, BLC）是 ISP (Image Signal Processor) 流程中至關重要且通常是第一步的操作。其主要目的有：</p>
         <ul>
             <li><strong>避免色彩偏移</strong>：如果這個基礎的黑電平不被減去，影像的暗部會整體偏亮，並且可能因為 R, G, B 四個通道的黑電平不完全一致而產生色彩偏移（例如暗部偏紫、偏綠）。</li>
+            <div class="img-container">
+                <img src="../image/Study_note_image/BLC/BLC_4.webp" alt="色彩偏移" class="center-img">
+            </div>
             <li><strong>確保動態範圍</strong>：不準確的黑電平會壓縮影像的有效動態範圍，使得最暗的細節無法被正確呈現。</li>
+            <div class="img-container">
+                <img src="../image/Study_note_image/BLC/BLC_5.webp" alt="確保動態範圍" class="center-img">
+            </div>
             <li><strong>提供後續模組正確輸入</strong>：ISP 中的許多演算法，如白平衡（AWB）、色彩校正（CCM）、Gamma 校正等，都假設輸入的信號是從 0 開始的。錯誤的黑電平會導致這些模組計算錯誤，產生連鎖反應。</li>
+            <div class="img-container">
+                <img src="../image/Study_note_image/BLC/BLC_6.webp" alt="提供後續模組正確輸入" class="center-img">
+            </div>
         </ul>
 
         <div class="info-box">
@@ -206,11 +239,17 @@
             <li>
                 <strong>靜態黑電平校正 (Static BLC)</strong>
                 <p>在相機初始化或固定條件下，測量一組固定的黑電平值，並將其寫入參數。在處理每一幀影像時，直接減去這個固定的值。這種方式簡單快速，但無法應對因溫度、曝光時間變化而導致的黑電平浮動。</p>
+                <div class="img-container">
+                    <img src="../image/Study_note_image/BLC/BLC_2.webp" alt="靜態黑電平校正" class="center-img">
+                </div>
                 <p><code>Output_Pixel = Input_Pixel - Static_Black_Level</code></p>
             </li>
             <li>
                 <strong>動態黑電平校正 (Dynamic BLC)</strong>
                 <p>利用 Sensor 的 OB 區，實時計算每一幀影像的平均黑電平，然後從有效像素區域減去這個動態計算出的值。這種方式能更精準地校正隨環境變化的黑電平，是目前主流的做法。</p>
+                <div class="img-container">
+                    <img src="../image/Study_note_image/BLC/BLC_3.webp" alt="動態黑電平校正" class="center-img">
+                </div>
                 <p><code>Dynamic_Black_Level = Average(OB_Pixels)</code><br>
                    <code>Output_Pixel = Input_Pixel - Dynamic_Black_Level</code></p>
             </li>

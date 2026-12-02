@@ -912,8 +912,18 @@ SAD 最小的位置，就是運動向量 $(d_x, d_y)$。
 | **橫向溢出積分電容（LOFIC）**	| 像素內加大儲存電容，吸收飽和電荷 | 單次曝光、單像素大範圍，無運動偽影 | 像素設計複雜、成本高 |
 | **對數／雙斜率響應 Sensor** | 像素響應曲線為對數或分段 | 單次曝光涵蓋極大範圍 | 暗部細節與色彩精度較差 |
 
-逐幀括號曝光（Frame-based Bracketing） : 
-
+- 逐幀括號曝光（Frame-based Bracketing）:  
+![逐幀括號曝光](../image/Study_note_image/CPROC/多重曝光架構_1.webp "逐幀括號曝光") 
+- 行交錯曝光（Staggered / DOL-HDR）:  
+![行交錯曝光](../image/Study_note_image/CPROC/多重曝光架構_2.webp "行交錯曝光")
+- 空間交錯（Spatial Multiplexing / Zig-zag）:  
+![空間交錯](../image/Study_note_image/CPROC/多重曝光架構_3.webp "空間交錯")
+- 雙轉換增益（DCG, Dual Conversion Gain）:  
+![雙轉換增益](../image/Study_note_image/CPROC/多重曝光架構_4.webp "雙轉換增益")
+- 橫向溢出積分電容（LOFIC）:  
+![橫向溢出積分電容](../image/Study_note_image/CPROC/多重曝光架構_5.webp "橫向溢出積分電容")
+- 對數／雙斜率響應 Sensor	:  
+![對數／雙斜率響應 Sensor](../image/Study_note_image/CPROC/多重曝光架構_6.webp "對數／雙斜率響應 Sensor")
 ```
 車載領域的 HDR Sensor（超過 120 dB）常結合多重曝光＋LOFIC／DCG，才能兼顧大範圍與無運動偽影。
 ```
@@ -1189,6 +1199,7 @@ Sensor 多重曝光輸出 (LE / ME / SE)
 | Gb | B | R | Gr |
 
 所以只要串擾在水平、垂直方向不對稱，Gr 與 Gb 收到的洩漏光就不同，兩者輸出出現差異。這是 Crosstalk 與 Green Equal 兩個模組會放在一起討論的原因。
+![通道串擾與綠色平衡](../image/Study_note_image/CPROC/Crosstalk_1.webp "通道串擾與綠色平衡")
 - 調整目的：修正感光元件上相鄰像素或濾光片之間的光學/電學干擾，並消除 Bayer 陣列中兩個綠色通道（Gr 與 Gb）不一致所產生的棋盤格紋理。
 - 項目說明：
     - Crosstalk 補償：利用串擾矩陣扣除色彩溢出，防止色彩失真。
@@ -1208,6 +1219,13 @@ Sensor 多重曝光輸出 (LE / ME / SE)
 | **光學串擾（Optical）** | 光以大角度入射，穿過 A 像素的濾光片卻落在 B 像素的感光區；也包含微透鏡與金屬層的繞射、散射、反射 | 隨 **主光線角(CRA)** 變化，影像邊角比中心嚴重 |
 | 電學串擾（Electrical） | 光電子在矽基板中擴散，跑到相鄰像素的電位井 | 長波長（紅光、近紅外）穿透深，擴散更遠，串擾更大 |
 | 光譜串擾（Spectral） | 濾光片的光譜響應曲線互相重疊（如 G 濾光片也透過部分 R 光） | 與波長有關，無法完全由像素結構解決 |
+
+- 光學串擾（Optical）:
+![光學串擾](../image/Study_note_image/CPROC/Crosstalk_3.webp "光學串擾")
+- 電學串擾（Electrical）:
+![電學串擾](../image/Study_note_image/CPROC/Crosstalk_4.webp "電學串擾")
+- 光譜串擾（Spectral）:
+![光譜串擾](../image/Study_note_image/CPROC/Crosstalk_5.webp "光譜串擾")
 
 影響串擾大小的因素：
 
@@ -1341,6 +1359,7 @@ $\alpha=4\%$ 時，Nyquist 處的對比度只剩 **0.84**。所以串擾補償�
 Gr 與 Gb 在畫面上交錯成棋盤格狀。若兩者有固定偏差，原本均勻的平坦區就帶著**高頻的棋盤格調變**。
 
 **去馬賽克時問題會被放大**： 邊緣導向（edge-directed）的演算法會比較水平與垂直方向的梯度來決定插值方向。Gr 與 Gb 的差會被**誤判為斜向、水平或垂直的細微邊緣**，插值方向忽左忽右，結果在平坦區形成**迷宮狀（Maze）或拉鍊狀（Zipper）偽影**。
+![棋盤格／迷宮紋理](../image/Study_note_image/CPROC/Crosstalk_2.webp "棋盤格／迷宮紋理")
 
 | 場景 | 外觀 |
 | ---- | ---- |
@@ -1535,7 +1554,7 @@ RAW 域降噪（Bayer NR）／鏡頭陰影校正 (LSC)  ← 順序依平台而�
 ## 8. PFC (Purple Fringing Compensation，紫邊補償)
 ### 一、什麼是紫邊？
 紫邊（Purple Fringing） 是在高對比邊緣（如樹枝與亮天空、窗框與窗外、金屬反光）旁，出現的一圈紫色、洋紅或藍紫色的色邊。
-
+![什麼是紫邊](../image/Study_note_image/CPROC/紫邊補償_1.webp "什麼是紫邊")
 | 特徵 | 說明 |
 | ---- | ---- |
 | 出現位置 | 暗物體與強亮部交界，通常在亮部那一側或邊緣上 |
@@ -1546,6 +1565,7 @@ RAW 域降噪（Bayer NR）／鏡頭陰影校正 (LSC)  ← 順序依平台而�
 ```
 比喻：像一幅畫在亮部外圈沾上了一圈紫色顏料。這圈顏料原本不屬於場景，是系統在邊緣製造出來的。
 ```
+![紫邊比喻](../image/Study_note_image/CPROC/紫邊補償_2.webp "紫邊比喻")
 - 調整目的：消除高對比邊緣（如樹枝與亮天空交界處）因光學鏡頭色差所產生的紫紅色色邊。
 - 項目說明：檢測畫面中明暗交界劇烈且異常出現洋紅/紫色調的邊緣區域，並透過局部的色彩抑制或取代，將色邊融於背景中。
 
@@ -1841,6 +1861,7 @@ LCA 量測的簡化概念：
 ## 9. False Color (假色抑制)
 ### 一、什麼是假色？
 假色（False Color） 是影像中場景本來沒有、卻憑空出現的彩色斑塊或條紋。它多半出現在高頻細節區（細格紋、百葉窗、鐵網、羽毛、解析度測試圖），在這些地方，真實顏色應該是中性的黑白灰。
+![什麼是假色？](../image/Study_note_image/CPROC/False_color_1.webp "什麼是假色？")
 
 | 特徵 | 說明 |
 | ---- | ---- |
@@ -1852,6 +1873,7 @@ LCA 量測的簡化概念：
 ```
 比喻：像用慢速攝影機拍旋轉的車輪，輪子看起來倒轉。取樣速度跟不上，高頻訊號就被偽裝成低頻。假色是這種偽裝出現在色彩通道上。
 ```
+![假色比喻？](../image/Study_note_image/CPROC/False_color_2.webp "假色比喻？")
 - 調整目的：消除在去馬賽克（Demosaic）插值過程或高頻細節區域中，因頻率混疊產生的錯誤彩色斑塊與條紋。
 - 項目說明：透過高頻紋理識別，在容易產生混疊的區域適度降低色度解析度或進行平滑濾波，確保細節呈現正確的中性色彩或灰階。
 
@@ -1907,6 +1929,7 @@ Bayer 陣列中，每個像素只記錄一種顏色，各顏色的取樣密度�
 結果整片變成 **(255, 127, 0)，是橙色**，但真實場景只有黑白。如果條紋相位平移一個像素，R、B 對調，就變成 (0, 127, 255) 的**藍色**。這就是假色**顏色隨相位變化**的原因。
 
 ### 三、假色、摩爾紋、紫邊、色差的區別
+![區別](../image/Study_note_image/CPROC/False_color_3.webp "區別")
 
 | 項目 | 假色 | 摩爾紋（Moiré） | 紫邊 | 橫向色差 | Gr/Gb 迷宮紋 |
 | ---- | ---- | ---- | ---- | ---- | ---- |
@@ -1916,6 +1939,16 @@ Bayer 陣列中，每個像素只記錄一種顏色，各顏色的取樣密度�
 | 根源 | 取樣與去馬賽克 | 取樣 | 光學與 Sensor | 光學 | Sensor 製程與串擾 |
 | 對策 | 假色抑制 | 光學低通、降頻 | PFC | 幾何校正 | Green Equal |
 
+- 假色
+![假色](../image/Study_note_image/CPROC/False_color_4.webp "假色")
+- 摩爾紋（Moiré）
+![摩爾紋（Moiré）](../image/Study_note_image/CPROC/False_color_5.webp "摩爾紋（Moiré）")
+- 紫邊
+![紫邊](../image/Study_note_image/CPROC/False_color_6.webp "紫邊")
+- 橫向色差
+![橫向色差](../image/Study_note_image/CPROC/False_color_7.webp "橫向色差")
+- Gr/Gb 迷宮紋
+![Gr/Gb 迷宮紋](../image/Study_note_image/CPROC/False_color_8.webp "Gr/Gb 迷宮紋")
 **關係**： 摩爾紋是亮度的混疊；摩爾紋出現在 Bayer Sensor 上時，因 R、G、B 混疊結果不同，通常會帶著假色。
 
 ### 四、去馬賽克如何放大假色？
@@ -2182,6 +2215,7 @@ False Color 抑制（YUV 域，色度處理）
 ## 10. Sharpness (銳利度調整)
 ### 一、什麼是銳利度？
 銳利度（Sharpness） 是人眼對邊緣清晰、過渡迅速的主觀感受。邊緣由暗變亮的過渡越短、越陡，畫面就越銳利。
+![什麼是銳利度？](../image/Study_note_image/CPROC/sharpness_1.webp "什麼是銳利度？")
 
 | 概念 | 意義 | 能否靠銳化提升 |
 | 解析度（Resolution） | 系統能分辨的最細細節（極限） | 不能，銳化不會憑空產生資訊 |
@@ -2190,6 +2224,7 @@ False Color 抑制（YUV 域，色度處理）
 ```
 比喻：像把一張稍微失焦的照片「描邊」。不會多出新的細節，只是讓既有的邊緣看起來更分明。
 ```
+![銳利度比喻](../image/Study_note_image/CPROC/sharpness_2.webp "銳利度比喻")
 **人眼為什麼對邊緣增強有反應**？ 視網膜的側抑制機制會在明暗交界處產生馬赫帶（Mach Band）：亮側看起來更亮、暗側看起來更暗。銳化在影像上做的，就是主動製造這種效果。
 ```
 馬赫帶（Mach Band）是一種由奧地利物理學家恩斯特·馬赫於 1868 年發現的視錯覺，會在明暗交界處讓人感覺亮側更亮、暗側更暗，彷彿出現實際不存在的亮帶或暗帶。

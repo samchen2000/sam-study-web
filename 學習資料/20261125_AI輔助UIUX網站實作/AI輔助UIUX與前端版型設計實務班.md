@@ -60,7 +60,7 @@
 ### 上課筆記
 1. 上課 meet 網址 : https://meet.google.com/nur-kijv-jeb
 2. 上課學習資料 : https://github.com/roberthsu2003/AI-UI_UX-Builder
-3. 上課錄影影片網址 (1026_11_25) : https://meet.google.com/nur-kijv-jeb
+3. 上課錄影影片網址 (1026_11_25) : https://youtube.com/live/FPsa5DZ0mwc
 4. 上課內容重點整理 :  
 - 使用 Figma 與 Claude AI 連動, 使用Claude AI 寫提示詞,產生網頁. 
 ```mermaid
@@ -201,6 +201,9 @@ HTML 標籤大多由「開始標籤」與「結束標籤」成對組成（例如
     - 提升搜尋引擎優化（SEO）與無障礙體驗。 搜尋引擎爬蟲與視障者使用的螢幕閱讀器，都能透過語意化標籤精準判斷哪裡是重點文章、哪裡是選單，大幅提升網站排名與友善度。
 
 ### 上課筆記
+1. 上課 meet 網址 : https://meet.google.com/nur-kijv-jeb
+2. 上課學習資料 : https://github.com/roberthsu2003/AI-UI_UX-Builder
+3. 上課錄影影片網址 (2026_11_30) : https://www.youtube.com/watch?v=dTyWbnUVpvg
 ```mermaid
 graph TD
     A[一般使用者] --> B(連接器pulgin)
@@ -360,6 +363,21 @@ p {
     - 行內樣式（Inline CSS，不推薦）。 直接把 style="..." 屬性寫在個別 HTML 標籤裡面（例如 `<p style="color: red;">`），會讓程式碼變得雜亂且難以統一修改。
 
 ### 上課筆記
+1. 上課 meet 網址 : https://meet.google.com/nur-kijv-jeb
+2. 上課學習資料 : https://github.com/roberthsu2003/AI-UI_UX-Builder
+3. 上課錄影影片網址 (2026_12_02) : https://www.youtube.com/watch?v=Y1G2D1uEg6w
+4. 學習建立文案
+    - PRD.md : PRD.md（產品需求文件）管的是「要做什麼功能、為什麼做、怎樣算做完」
+    - Design.md : DESIGN.md 管的是「畫面長什麼樣、視覺規則與設計系統是什麼」
+5. 核心差異一覽
+
+| 比較項目 | PRD.md（產品需求） | DESIGN.md（設計系統與視覺規範） |
+| ---- | ---- | ---- |
+| ## 回答的問題 | 為什麼做、要做什麼、驗收標準是什麼 | 色彩、字體、間距、元件樣式與設計語感怎麼定 |
+| 關注焦點 | 業務目標、使用者流程（User Flow）、功能邏輯、邊界與例外處理、不做什麼（Non-goals） | 品牌色碼、排版層級、間距與佈局、陰影/圓角/元件規則、互動與視覺氛圍 |
+| 主要角色 | PM、工程師、測試人員，以及寫程式/拆任務的 AI | UI/UX 設計師、前端工程師，以及生成 UI/前端的 AI 工具 |
+| 在 AI 開發中的作用 | 防止 AI 亂加功能、漏掉空值/錯誤狀態或偏離需求 | 防止 AI 每次生畫面都換一套配色、字體或排版（UI 失憶症） |
+
 ---
 ### 第四節
 ### - 版面配置基礎 

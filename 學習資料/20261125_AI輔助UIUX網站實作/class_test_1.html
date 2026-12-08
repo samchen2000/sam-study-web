@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MonSave 怪獸存錢筒 — 把夢想存成一隻胖怪獸</title>
+    <!-- Google Fonts: Fredoka (600, 700) + Noto Sans TC (500, 700, 800) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* 色彩系統 Tokens */
+            --bg-canvas: #EEF2FF;
+            --bg-canvas-accent: #E0E7FF;
+            --card-white: #FFFFFF;
+            --card-butter: #FEF3C7;
+            --card-blush: #FCE7F3;
+            --card-mint: #DCFCE7;
+            --card-sky: #E0F2FE;
+
+            /* 品牌強調色 */
+            --primary: #7C6BFF;
+            --primary-dark: #5B4AE6;
+            --primary-light: #A599FF;
+            --coral: #FF7E9D;
+            --coral-dark: #E85A7F;
+            --sunny: #FBBF24;
+            --sunny-dark: #D97706;
+            --mint: #34D399;
+
+            /* 文字色（避免純黑） */
+            --text-heading: #2E2B5F;
+            --text-body: #555280;
+            --text-muted: #7C79A6;
+
+            /* 圓角 Tokens (24-30px 超大圓角) */
+            --radius-card: 28px;
+            --radius-inner: 24px;
+            --radius-pill: 9999px;
+
+            /* 字型 Tokens */
+            --font-heading: 'Fredoka', 'Noto Sans TC', sans-serif;
+            --font-body: 'Noto Sans TC', sans-serif;
+
+            /* 3D 蓬鬆黏土雙層陰影 (Outer drop-shadow + Inner top-left highlight + Inner bottom-right shadow) */
+            --clay-shadow-white:
+                14px 18px 34px rgba(124, 107, 255, 0.14),
+                -6px -6px 18px rgba(255, 255, 255, 0.9),
+                inset 6px 6px 14px rgba(255, 255, 255, 0.95),
+                inset -8px -10px 18px rgba(165, 153, 255, 0.22);
+
+            --clay-shadow-butter:
+                14px 18px 34px rgba(217, 119, 6, 0.14),
+                -6px -6px 18px rgba(255, 255, 255, 0.85),
+                inset 6px 6px 14px rgba(255, 255, 255, 0.9),
+                inset -8px -10px 18px rgba(245, 158, 11, 0.25);
+
+            --clay-shadow-blush:
+                14px 18px 34px rgba(236, 72, 153, 0.14),
+                -6px -6px 18px rgba(255, 255, 255, 0.85),
+                inset 6px 6px 14px rgba(255, 255, 255, 0.9),
+                inset -8px -10px 18px rgba(244, 114, 182, 0.24);
+
+            --clay-shadow-primary:
+                0 14px 26px rgba(124, 107, 255, 0.34),
+                inset 4px 5px 10px rgba(255, 255, 255, 0.48),
+                inset -5px -7px 14px rgba(72, 52, 212, 0.38);
+
+            --clay-shadow-primary-hover:
+                0 18px 32px rgba(124, 107, 255, 0.42),
+                inset 5px 6px 12px rgba(255, 255, 255, 0.55),
+                inset -5px -8px 14px rgba(72, 52, 212, 0.42);
+
+            --clay-shadow-secondary:
+                8px 10px 22px rgba(124, 107, 255, 0.14),
+                -4px -4px 12px rgba(255, 255, 255, 0.9),
+                inset 4px 4px 10px rgba(255, 255, 255, 0.95),
+                inset -5px -6px 12px rgba(165, 153, 255, 0.22);
+
+            --clay-border: 3px solid rgba(255, 255, 255, 0.88);
+            --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: var(--font-body);
+            font-weight: 500;
+            background-color: var(--bg-canvas);
+            background-image:
+                radial-gradient(circle at 12% 14%, rgba(252, 231, 243, 0.85) 0%, transparent 32%),
+                radial-gradient(circle at 88% 18%, rgba(254, 243, 199, 0.85) 0%, transparent 34%),
+                radial-gradient(circle at 80% 82%, rgba(220, 252, 231, 0.7) 0%, transparent 34%),
+                radial-gradient(circle at 15% 78%, rgba(224, 231, 255, 0.9) 0%, transparent 38%);
+            color: var(--text-body);
+            line-height: 1.75;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, h4, .brand-name, .btn {
+            font-family: var(--font-heading);
+            font-weight: 800;
+            color: var(--text-heading);
+            letter-spacing: 0.01em;
+        }
+
+        .page-wrapper {
+            max-width: 1140px;
+            margin: 0 auto;
+            padding: 28px 24px 56px;
+        }
+
+        /* ==================== ① 膠囊導覽列 (Header) ==================== */
+        .clay-navbar {
+            position: sticky;
+            top: 20px;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 14px 24px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(12px);
+            border-radius: var(--radius-pill);
+            border: var(--clay-border);
+            box-shadow: var(--clay-shadow-white);
+            margin-bottom: 52px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+
+        .brand-logo {
+            width: 46px;
+            height: 46px;
+            border-radius: 18px;
+            background: linear-gradient(145deg, #9C8FFF, #7C6BFF);
+            border: 3px solid rgba(255, 255, 255, 0.85);
+            box-shadow:
+                6px 8px 16px rgba(124, 107, 255, 0.32),
+                inset 3px 3px 8px rgba(255, 255, 255, 0.55),
+                inset -4px -5px 8px rgba(72, 52, 212, 0.35);
+            display: grid;
+            place-items: center;
+            font-size: 1.45rem;
+            transition: transform 0.3s var(--bounce);
+        }
+
+        .brand:hover .brand-logo {
+            transform: rotate(-8deg) scale(1.08);
+        }
+
+        .brand-name {
+            font-size: 1.25rem;
+            color: var(--text-heading);
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+        }
+
+        .brand-name span {
+            color: var(--primary);
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--text-body);
+            font-weight: 700;
+            font-size: 0.98rem;
+            padding: 8px 16px;
+            border-radius: var(--radius-pill);
+            transition: all 0.25s var(--bounce);
+        }
+
+        .nav-links a:hover {
+            color: var(--primary-dark);
+            background: var(--bg-canvas);
+            transform: translateY(-2px);
+        }
+
+        /* ==================== 3D 軟膠按鈕 ==================== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border-radius: var(--radius-pill);
+            border: 3px solid rgba(255, 255, 255, 0.72);
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 1rem;
+            padding: 12px 24px;
+            transition: transform 0.28s var(--bounce), box-shadow 0.28s ease;
+            user-select: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(145deg, #8F80FF, #7360FF);
+            color: #FFFFFF;
+            box-shadow: var(--clay-shadow-primary);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: var(--clay-shadow-primary-hover);
+        }
+
+        .btn-primary:active {
+            transform: translateY(1px) scale(0.97);
+        }
+
+        .btn-secondary {
+            background: var(--card-white);
+            color: var(--text-heading);
+            border: var(--clay-border);
+            box-shadow: var(--clay-shadow-secondary);
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-4px) scale(1.02);
+            color: var(--primary-dark);
+        }
+
+        .btn-secondary:active {
+            transform: translateY(1px) scale(0.97);
+        }
+
+        .btn-lg {
+            padding: 16px 32px;
+            font-size: 1.12rem;
+        }
+
+        /* ==================== ② 主視覺區 (Hero) ==================== */
+        .hero {
+            display: grid;
+            grid-template-columns: 1.15fr 0.95fr;
+            align-items: center;
+            gap: 44px;
+            padding: 20px 8px 64px;
+        }
+
+        .achievement-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 20px;
+            background: var(--card-butter);
+            color: #92400E;
+            font-family: var(--font-heading);
+            font-weight: 800;
+            font-size: 0.98rem;
+            border-radius: var(--radius-pill);
+            border: var(--clay-border);
+            box-shadow:
+                8px 10px 20px rgba(217, 119, 6, 0.16),
+                inset 4px 4px 10px rgba(255, 255, 255, 0.9),
+                inset -4px -5px 10px rgba(245, 158, 11, 0.25);
+            margin-bottom: 24px;
+            transition: transform 0.3s var(--bounce);
+        }
+
+        .achievement-badge.pop {
+            transform: scale(1.1);
+        }
+
+        .badge-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #FDE047, #F59E0B);
+            box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.3);
+        }
+
+        .hero h1 {
+            font-size: clamp(2.15rem, 4.2vw, 3.25rem);
+            line-height: 1.24;
+            margin-bottom: 22px;
+            color: var(--text-heading);
+        }
+
+        .hero h1 .highlight {
+            color: var(--primary);
+            position: relative;
+            display: inline-block;
+        }
+
+        .hero-subtitle {
+            font-size: 1.12rem;
+            color: var(--text-body);
+            margin-bottom: 34px;
+            max-width: 540px;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .hero-mini-stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .mini-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: var(--radius-pill);
+            border: 3px solid rgba(255, 255, 255, 0.9);
+            box-shadow:
+                6px 8px 16px rgba(124, 107, 255, 0.1),
+                inset 3px 3px 6px rgba(255, 255, 255, 0.9),
+                inset -3px -4px 8px rgba(165, 153, 255, 0.16);
+            font-size: 0.9rem;
+            color: var(--text-body);
+            font-weight: 700;
+        }
+
+        /* ==================== Hero 右側 3D 黏土小怪獸互動舞台 ==================== */
+        .monster-stage {
+            position: relative;
+            background: var(--card-white);
+            border-radius: 30px;
+            border: var(--clay-border);
+            box-shadow: var(--clay-shadow-white);
+            padding: 36px 28px 28px;
+            text-align: center;
+            overflow: visible;
+        }
+
+        .stage-floating-tag {
+            position: absolute;
+            padding: 10px 16px;
+            border-radius: 22px;
+            border: var(--clay-border);
+            font-family: var(--font-heading);
+            font-weight: 800;
+            font-size: 0.92rem;
+            color: var(--text-heading);
+            animation: floatY 3.6s ease-in-out infinite;
+            z-index: 3;
+        }
+
+        .tag-level {
+            top: -18px;
+            left: 24px;
+            background: var(--card-blush);
+            box-shadow: var(--clay-shadow-blush);
+            color: #9D174D;
+        }
+
+        .tag-goal {
+            top: 22px;
+            right: -18px;
+            background: var(--card-mint);
+            box-shadow:
+                10px 12px 24px rgba(16, 185, 129, 0.16),
+                inset 4px 4px 10px rgba(255, 255, 255, 0.9),
+                inset -5px -6px 12px rgba(52, 211, 153, 0.25);
+            color: #065F46;
+            animation-delay: 1.2s;
+        }
+
+        @keyframes floatY {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .monster-canvas {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 280px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .clay-monster-svg {
+            width: 240px;
+            height: 240px;
+            filter: drop-shadow(0 18px 22px rgba(124, 107, 255, 0.22));
+            transition: transform 0.35s var(--bounce);
+        }
+
+        .monster-canvas:hover .clay-monster-svg {
+            transform: translateY(-6px) scale(1.03);
+        }
+
+        .monster-canvas.fed .clay-monster-svg {
+            animation: monsterSquish 0.55s var(--bounce);
+        }
+
+        @keyframes monsterSquish {
+            0% { transform: scale(1, 1); }
+            30% { transform: scale(1.14, 0.88); }
+            65% { transform: scale(0.95, 1.08); }
+            100% { transform: scale(1, 1); }
+        }
+
+        .coin-drop {
+            position: absolute;
+            top: 8px;
+            font-size: 1.8rem;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 5;
+        }
+
+        .coin-drop.animate {
+            animation: dropCoin 0.65s ease-in forwards;
+        }
+
+        @keyframes dropCoin {
+            0% { transform: translateY(-20px) scale(0.8); opacity: 0; }
+            25% { opacity: 1; }
+            85% { transform: translateY(72px) scale(1.05); opacity: 1; }
+            100% { transform: translateY(96px) scale(0.5); opacity: 0; }
+        }
+
+        .monster-status-bar {
+            margin-top: 12px;
+            background: var(--bg-canvas);
+            border-radius: 24px;
+            border: 3px solid rgba(255, 255, 255, 0.9);
+            box-shadow:
+                inset 4px 5px 10px rgba(124, 107, 255, 0.14),
+                inset -4px -4px 10px rgba(255, 255, 255, 0.9);
+            padding: 16px 20px;
+            text-align: left;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--text-heading);
+            margin-bottom: 10px;
+        }
+
+        .clay-progress-track {
+            width: 100%;
+            height: 18px;
+            border-radius: var(--radius-pill);
+            background: #E2E8F0;
+            box-shadow: inset 3px 3px 6px rgba(100, 116, 139, 0.25);
+            overflow: hidden;
+            padding: 3px;
+        }
+
+        .clay-progress-fill {
+            height: 100%;
+            border-radius: var(--radius-pill);
+            background: linear-gradient(90deg, #FBBF24, #FF7E9D, #7C6BFF);
+            box-shadow:
+                inset 0 2px 4px rgba(255, 255, 255, 0.6),
+                0 2px 6px rgba(124, 107, 255, 0.35);
+            transition: width 0.45s var(--bounce);
+        }
+
+        .feed-btn-wrap {
+            margin-top: 16px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .btn-feed {
+            background: linear-gradient(145deg, #FCD34D, #F59E0B);
+            color: #78350F;
+            font-size: 0.96rem;
+            padding: 10px 22px;
+            box-shadow:
+                0 10px 20px rgba(245, 158, 11, 0.28),
+                inset 3px 4px 8px rgba(255, 255, 255, 0.65),
+                inset -4px -5px 10px rgba(180, 83, 9, 0.28);
+        }
+
+        .btn-feed:hover {
+            transform: translateY(-3px) scale(1.03);
+        }
+
+        /* ==================== ③ 三大趣味玩法卡片 (3D 馬卡龍軟膠卡片) ==================== */
+        .section-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .section-eyebrow {
+            display: inline-block;
+            padding: 6px 18px;
+            border-radius: var(--radius-pill);
+            background: var(--card-white);
+            border: var(--clay-border);
+            box-shadow: var(--clay-shadow-secondary);
+            color: var(--primary);
+            font-family: var(--font-heading);
+            font-weight: 800;
+            font-size: 0.9rem;
+            margin-bottom: 14px;
+        }
+
+        .section-header h2 {
+            font-size: clamp(1.75rem, 3vw, 2.35rem);
+            margin-bottom: 10px;
+        }
+
+        .section-header p {
+            color: var(--text-muted);
+            font-size: 1.02rem;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 28px;
+            margin-bottom: 72px;
+        }
+
+        .clay-card {
+            border-radius: var(--radius-card);
+            border: var(--clay-border);
+            padding: 32px 26px 28px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.32s var(--bounce), box-shadow 0.32s ease;
+        }
+
+        .clay-card:hover {
+            transform: translateY(-10px) scale(1.015);
+        }
+
+        .card-white {
+            background: var(--card-white);
+            box-shadow: var(--clay-shadow-white);
+        }
+
+        .card-butter {
+            background: var(--card-butter);
+            box-shadow: var(--clay-shadow-butter);
+        }
+
+        .card-blush {
+            background: var(--card-blush);
+            box-shadow: var(--clay-shadow-blush);
+        }
+
+        .card-icon {
+            width: 68px;
+            height: 68px;
+            border-radius: 24px;
+            border: var(--clay-border);
+            display: grid;
+            place-items: center;
+            font-size: 2rem;
+            margin-bottom: 22px;
+            transition: transform 0.3s var(--bounce);
+        }
+
+        .clay-card:hover .card-icon {
+            transform: rotate(-6deg) scale(1.08);
+        }
+
+        .icon-purple {
+            background: linear-gradient(145deg, #C4B5FD, #8B5CF6);
+            box-shadow:
+                8px 10px 18px rgba(139, 92, 246, 0.25),
+                inset 4px 4px 8px rgba(255, 255, 255, 0.6),
+                inset -4px -5px 10px rgba(91, 33, 182, 0.3);
+        }
+
+        .icon-amber {
+            background: linear-gradient(145deg, #FDE68A, #F59E0B);
+            box-shadow:
+                8px 10px 18px rgba(245, 158, 11, 0.25),
+                inset 4px 4px 8px rgba(255, 255, 255, 0.65),
+                inset -4px -5px 10px rgba(180, 83, 9, 0.28);
+        }
+
+        .icon-pink {
+            background: linear-gradient(145deg, #FBCFE8, #EC4899);
+            box-shadow:
+                8px 10px 18px rgba(236, 72, 153, 0.25),
+                inset 4px 4px 8px rgba(255, 255, 255, 0.65),
+                inset -4px -5px 10px rgba(157, 23, 77, 0.28);
+        }
+
+        .clay-card h3 {
+            font-size: 1.38rem;
+            margin-bottom: 12px;
+        }
+
+        .clay-card p {
+            font-size: 0.98rem;
+            color: var(--text-body);
+            margin-bottom: 22px;
+        }
+
+        /* 卡片內部趣味小元件 */
+        .card-widget {
+            background: rgba(255, 255, 255, 0.78);
+            border-radius: 22px;
+            border: 3px solid rgba(255, 255, 255, 0.9);
+            padding: 14px 16px;
+            box-shadow:
+                inset 3px 3px 8px rgba(124, 107, 255, 0.1),
+                inset -3px -3px 8px rgba(255, 255, 255, 0.95);
+        }
+
+        .sticker-row {
+            display: flex;
+            gap: 8px;
+            justify-content: space-between;
+        }
+
+        .sticker-chip {
+            flex: 1;
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            background: var(--bg-canvas);
+            border-radius: 18px;
+            padding: 8px 6px;
+            font-family: var(--font-body);
+            font-weight: 700;
+            font-size: 0.82rem;
+            color: var(--text-heading);
+            cursor: pointer;
+            box-shadow:
+                4px 5px 10px rgba(124, 107, 255, 0.12),
+                inset 2px 2px 5px rgba(255, 255, 255, 0.9);
+            transition: transform 0.22s var(--bounce), background 0.2s;
+        }
+
+        .sticker-chip:hover {
+            transform: translateY(-3px);
+            background: #E0E7FF;
+        }
+
+        .sticker-toast {
+            margin-top: 10px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--primary-dark);
+            text-align: center;
+            min-height: 22px;
+        }
+
+        .wish-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: #92400E;
+            margin-bottom: 8px;
+        }
+
+        .challenge-avatars {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .avatar-stack {
+            display: flex;
+        }
+
+        .avatar-bubble {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 3px solid #FFFFFF;
+            display: grid;
+            place-items: center;
+            font-size: 1rem;
+            margin-left: -8px;
+            box-shadow: 0 4px 8px rgba(236, 72, 153, 0.2);
+        }
+
+        .avatar-bubble:first-child {
+            margin-left: 0;
+        }
+
+        .streak-pill {
+            background: #FDF2F8;
+            color: #BE185D;
+            border-radius: var(--radius-pill);
+            padding: 5px 12px;
+            font-size: 0.82rem;
+            font-weight: 800;
+        }
+
+        /* ==================== ④ 頁尾 (Footer) ==================== */
+        .clay-footer {
+            background: var(--card-white);
+            border-radius: var(--radius-card);
+            border: var(--clay-border);
+            box-shadow: var(--clay-shadow-white);
+            padding: 28px 32px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .safety-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 20px;
+            background: var(--card-mint);
+            color: #065F46;
+            border-radius: var(--radius-pill);
+            border: var(--clay-border);
+            box-shadow:
+                6px 8px 16px rgba(16, 185, 129, 0.14),
+                inset 3px 3px 8px rgba(255, 255, 255, 0.9),
+                inset -4px -4px 8px rgba(52, 211, 153, 0.22);
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        .copyright {
+            font-family: var(--font-heading);
+            font-weight: 700;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* ==================== 3D 黏土彈跳視窗 (Modal) ==================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(46, 43, 95, 0.28);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 200;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .clay-modal {
+            background: var(--card-white);
+            border-radius: 30px;
+            border: var(--clay-border);
+            box-shadow: var(--clay-shadow-white);
+            max-width: 540px;
+            width: 100%;
+            padding: 32px 28px;
+            text-align: center;
+            animation: modalPop 0.35s var(--bounce);
+        }
+
+        @keyframes modalPop {
+            0% { transform: scale(0.86) translateY(20px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        .clay-modal h3 {
+            font-size: 1.6rem;
+            margin-bottom: 10px;
+        }
+
+        .clay-modal p {
+            color: var(--text-body);
+            margin-bottom: 22px;
+        }
+
+        .monster-picker {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+
+        .monster-choice {
+            border-radius: 24px;
+            border: 3px solid rgba(255, 255, 255, 0.9);
+            padding: 16px 10px;
+            cursor: pointer;
+            transition: transform 0.25s var(--bounce), box-shadow 0.25s;
+        }
+
+        .monster-choice:hover, .monster-choice.selected {
+            transform: translateY(-5px) scale(1.03);
+            outline: 4px solid var(--primary);
+        }
+
+        .monster-choice .m-emoji {
+            font-size: 2.3rem;
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .monster-choice strong {
+            display: block;
+            font-size: 0.94rem;
+            color: var(--text-heading);
+        }
+
+        .monster-choice small {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .clay-input {
+            width: 100%;
+            padding: 14px 20px;
+            border-radius: var(--radius-pill);
+            border: 3px solid rgba(255, 255, 255, 0.95);
+            background: var(--bg-canvas);
+            box-shadow:
+                inset 4px 4px 10px rgba(124, 107, 255, 0.16),
+                inset -4px -4px 10px rgba(255, 255, 255, 0.95);
+            font-family: var(--font-body);
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-heading);
+            outline: none;
+            margin-bottom: 20px;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        /* ==================== RWD 響應式調整 ==================== */
+        @media (max-width: 960px) {
+            .hero {
+                grid-template-columns: 1fr;
+                text-align: center;
+                gap: 40px;
+            }
+            .hero-subtitle {
+                margin-left: auto;
+                margin-right: auto;
+            }
+            .hero-actions, .hero-mini-stats {
+                justify-content: center;
+            }
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+            .tag-goal {
+                right: 12px;
+            }
+        }
+
+        @media (max-width: 720px) {
+            .clay-navbar {
+                border-radius: 28px;
+                flex-wrap: wrap;
+                justify-content: center;
+                padding: 14px 18px;
+            }
+            .nav-right {
+                width: 100%;
+                justify-content: center;
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+            .clay-footer {
+                justify-content: center;
+                text-align: center;
+            }
+            .monster-picker {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-wrapper">
+        <!-- ① 膠囊導覽列（Header） -->
+        <header class="clay-navbar">
+            <a href="#" class="brand">
+                <div class="brand-logo" aria-hidden="true">👾</div>
+                <div class="brand-name"><span>MonSave</span> 怪獸存錢筒</div>
+            </a>
+            <nav class="nav-right" aria-label="主導覽列">
+                <ul class="nav-links">
+                    <li><a href="#missions">養成任務</a></li>
+                    <li><a href="#wish-jar">儲蓄罐子</a></li>
+                    <li><a href="#safety">家長安心鎖</a></li>
+                </ul>
+                <button type="button" class="btn btn-primary" onclick="openModal('adoptModal')">領養小怪獸</button>
+            </nav>
+        </header>
+
+        <!-- ② 主視覺區（Hero） -->
+        <main>
+            <section class="hero">
+                <div class="hero-copy">
+                    <div class="achievement-badge" id="streakBadge">
+                        <span class="badge-dot"></span>
+                        <span>今日連續記帳 +<span id="ptCounter">120</span> PT</span>
+                    </div>
+                    <h1>每天記一筆小花費，<br>把夢想存成一隻<span class="highlight">胖怪獸</span></h1>
+                    <p class="hero-subtitle">不用看懂複雜的圓餅圖！完成每日儲蓄小目標，就能幫你的虛擬夥伴解鎖新造型與小屋家具。</p>
+                    <div class="hero-actions">
+                        <button type="button" class="btn btn-primary btn-lg" onclick="openModal('adoptModal')">領養我的存錢怪獸 ✨</button>
+                        <button type="button" class="btn btn-secondary btn-lg" onclick="openModal('dexModal')">看怪獸圖鑑</button>
+                    </div>
+                    <div class="hero-mini-stats">
+                        <span class="mini-pill">🪙 3 秒完成記帳</span>
+                        <span class="mini-pill">🎁 解鎖 40+ 怪獸造型</span>
+                        <span class="mini-pill">🔒 零銀行綁定</span>
+                    </div>
+                </div>
+
+                <!-- 互動式 3D 軟膠存錢怪獸 -->
+                <div class="monster-stage">
+                    <div class="stage-floating-tag tag-level">Lv.<span id="monsterLv">5</span> 貪吃小紫怪</div>
+                    <div class="stage-floating-tag tag-goal">🎯 目標達成 <span id="goalPct">72</span>%</div>
+
+                    <div class="monster-canvas" id="monsterCanvas" onclick="feedMonster()" title="點我投幣餵食小怪獸！">
+                        <div class="coin-drop" id="coinDrop">🪙</div>
+                        <!-- 3D 黏土軟膠風小怪獸 SVG -->
+                        <svg class="clay-monster-svg" viewBox="0 0 260 260" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="3D 黏土軟膠存錢小怪獸">
+                            <defs>
+                                <radialGradient id="bodyGrad" cx="35%" cy="28%" r="70%">
+                                    <stop offset="0%" stop-color="#C4B5FD"/>
+                                    <stop offset="55%" stop-color="#8B7BFF"/>
+                                    <stop offset="100%" stop-color="#6553E8"/>
+                                </radialGradient>
+                                <radialGradient id="bellyGrad" cx="45%" cy="35%" r="65%">
+                                    <stop offset="0%" stop-color="#FFFBEB"/>
+                                    <stop offset="100%" stop-color="#FDE68A"/>
+                                </radialGradient>
+                                <radialGradient id="hornGrad" cx="35%" cy="30%" r="70%">
+                                    <stop offset="0%" stop-color="#FDE047"/>
+                                    <stop offset="100%" stop-color="#F59E0B"/>
+                                </radialGradient>
+                                <radialGradient id="cheekGrad" cx="50%" cy="50%" r="50%">
+                                    <stop offset="0%" stop-color="#FF9EBB" stop-opacity="0.95"/>
+                                    <stop offset="100%" stop-color="#FF9EBB" stop-opacity="0"/>
+                                </radialGradient>
+                            </defs>
+                            <!-- 雙角 -->
+                            <ellipse cx="82" cy="54" rx="16" ry="26" transform="rotate(-22 82 54)" fill="url(#hornGrad)" stroke="#FFFFFF" stroke-width="4"/>
+                            <ellipse cx="178" cy="54" rx="16" ry="26" transform="rotate(22 178 54)" fill="url(#hornGrad)" stroke="#FFFFFF" stroke-width="4"/>
+                            <!-- 胖嘟嘟身體 -->
+                            <rect x="42" y="54" width="176" height="172" rx="82" fill="url(#bodyGrad)" stroke="#FFFFFF" stroke-width="5"/>
+                            <!-- 頭頂投幣孔 -->
+                            <rect x="106" y="70" width="48" height="11" rx="5.5" fill="#4338CA"/>
+                            <rect x="109" y="72" width="42" height="4" rx="2" fill="#312E81"/>
+                            <!-- 左上角軟膠高光 -->
+                            <ellipse cx="88" cy="90" rx="22" ry="11" transform="rotate(-24 88 90)" fill="#FFFFFF" fill-opacity="0.45"/>
+                            <!-- 奶油色小肚肚 -->
+                            <ellipse cx="130" cy="182" rx="50" ry="34" fill="url(#bellyGrad)" stroke="#FFFFFF" stroke-width="3"/>
+                            <!-- 眼睛 -->
+                            <circle cx="96" cy="124" r="18" fill="#FFFFFF"/>
+                            <circle cx="164" cy="124" r="18" fill="#FFFFFF"/>
+                            <circle cx="100" cy="124" r="9.5" fill="#2E2B5F"/>
+                            <circle cx="160" cy="124" r="9.5" fill="#2E2B5F"/>
+                            <circle cx="103" cy="120" r="3.5" fill="#FFFFFF"/>
+                            <circle cx="163" cy="120" r="3.5" fill="#FFFFFF"/>
+                            <!-- 腮紅 -->
+                            <circle cx="72" cy="144" r="16" fill="url(#cheekGrad)"/>
+                            <circle cx="188" cy="144" r="16" fill="url(#cheekGrad)"/>
+                            <!-- 開心微笑 + 小牙齒 -->
+                            <path d="M112 142 Q130 160 148 142" stroke="#2E2B5F" stroke-width="6" stroke-linecap="round" fill="none"/>
+                            <path d="M123 148 L127 154 L131 149" fill="#FFFFFF"/>
+                            <!-- 小手手 -->
+                            <ellipse cx="44" cy="158" rx="18" ry="13" transform="rotate(-20 44 158)" fill="url(#bodyGrad)" stroke="#FFFFFF" stroke-width="4"/>
+                            <ellipse cx="216" cy="158" rx="18" ry="13" transform="rotate(20 216 158)" fill="url(#bodyGrad)" stroke="#FFFFFF" stroke-width="4"/>
+                            <!-- 肚肚上的硬幣符號 -->
+                            <circle cx="130" cy="182" r="14" fill="#FBBF24" stroke="#FFFFFF" stroke-width="3"/>
+                            <text x="130" y="188" text-anchor="middle" fill="#92400E" font-family="Fredoka, sans-serif" font-weight="700" font-size="16">$</text>
+                        </svg>
+                    </div>
+
+                    <div class="monster-status-bar">
+                        <div class="status-row">
+                            <span>🍪 怪獸飽足度（距離下次進化）</span>
+                            <span id="xpLabel">720 / 1000 PT</span>
+                        </div>
+                        <div class="clay-progress-track">
+                            <div class="clay-progress-fill" id="xpBar" style="width: 72%;"></div>
+                        </div>
+                        <div class="feed-btn-wrap">
+                            <button type="button" class="btn btn-feed" onclick="feedMonster()">🪙 投一枚零錢餵食 (+10 PT)</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ③ 三大趣味玩法卡片（3 張 3D 軟膠馬卡龍卡片） -->
+            <section id="missions" aria-labelledby="features-title">
+                <div class="section-header">
+                    <span class="section-eyebrow">✨ 三大趣味玩法</span>
+                    <h2 id="features-title">記帳不用再咬牙堅持，像玩遊戲一樣存下零用錢</h2>
+                    <p>專為學生與理財新手打造的馬卡龍軟膠任務，每天 3 秒輕鬆累積成就感</p>
+                </div>
+
+                <div class="features-grid">
+                    <!-- 卡片 1：白色軟膠卡片 -->
+                    <article class="clay-card card-white">
+                        <div>
+                            <div class="card-icon icon-purple" aria-hidden="true">🎙️</div>
+                            <h3>3 秒語音／貼圖記帳</h3>
+                            <p>點兩下就記好今天的飲料錢，完全不費力</p>
+                        </div>
+                        <div class="card-widget">
+                            <div class="sticker-row">
+                                <button type="button" class="sticker-chip" onclick="quickLog('🧋 珍奶 $65')">🧋 飲料</button>
+                                <button type="button" class="sticker-chip" onclick="quickLog('🍱 午餐 $110')">🍱 午餐</button>
+                                <button type="button" class="sticker-chip" onclick="quickLog('🚌 交通 $30')">🚌 交通</button>
+                            </div>
+                            <div class="sticker-toast" id="quickLogToast">點上方貼圖試記一筆看看！</div>
+                        </div>
+                    </article>
+
+                    <!-- 卡片 2：淡黃 #FEF3C7 馬卡龍卡片 -->
+                    <article class="clay-card card-butter" id="wish-jar">
+                        <div>
+                            <div class="card-icon icon-amber" aria-hidden="true">🍯</div>
+                            <h3>夢想心願罐子</h3>
+                            <p>想買 Switch 還是去畢業旅行？設定目標進度條看得到</p>
+                        </div>
+                        <div class="card-widget">
+                            <div class="wish-meta">
+                                <span>🎮 Switch 心願罐</span>
+                                <span>$6,800 / $9,780</span>
+                            </div>
+                            <div class="clay-progress-track">
+                                <div class="clay-progress-fill" style="width: 70%;"></div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- 卡片 3：淡粉 #FCE7F3 馬卡龍卡片 -->
+                    <article class="clay-card card-blush">
+                        <div>
+                            <div class="card-icon icon-pink" aria-hidden="true">🏆</div>
+                            <h3>好友存錢挑戰賽</h3>
+                            <p>邀請同學一起 30 天不喝手搖飲挑戰，共同解鎖徽章</p>
+                        </div>
+                        <div class="card-widget">
+                            <div class="challenge-avatars">
+                                <div class="avatar-stack" aria-label="參與好友頭像">
+                                    <span class="avatar-bubble" style="background:#DDD6FE;">🐱</span>
+                                    <span class="avatar-bubble" style="background:#FDE68A;">🐶</span>
+                                    <span class="avatar-bubble" style="background:#BBF7D0;">🐰</span>
+                                    <span class="avatar-bubble" style="background:#FBCFE8;">+5</span>
+                                </div>
+                                <span class="streak-pill">🔥 Day 18 / 30</span>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </section>
+        </main>
+
+        <!-- ④ 頁尾（Footer） -->
+        <footer class="clay-footer" id="safety">
+            <div class="safety-badge">
+                <span aria-hidden="true">🛡️</span>
+                <span>不綁定銀行扣款，純手動趣味記帳最安心</span>
+            </div>
+            <div class="copyright">© 2026 MonSave Studio</div>
+        </footer>
+    </div>
+
+    <!-- 領養小怪獸 Modal -->
+    <div class="modal-backdrop" id="adoptModal" onclick="closeOnBackdrop(event, 'adoptModal')">
+        <div class="clay-modal" role="dialog" aria-modal="true" aria-labelledby="adoptTitle">
+            <h3 id="adoptTitle">領養我的存錢怪獸 ✨</h3>
+            <p>挑選一隻陪伴你每天記帳的小怪獸，並幫牠取個可愛的名字吧！</p>
+            <div class="monster-picker">
+                <div class="monster-choice selected" style="background:#EEF2FF;" onclick="selectMonster(this)">
+                    <span class="m-emoji">👾</span>
+                    <strong>小紫圓滾滾</strong>
+                    <small>愛吃銅板</small>
+                </div>
+                <div class="monster-choice" style="background:#FEF3C7;" onclick="selectMonster(this)">
+                    <span class="m-emoji">🐥</span>
+                    <strong>布丁存錢雞</strong>
+                    <small>擅長省飲料錢</small>
+                </div>
+                <div class="monster-choice" style="background:#FCE7F3;" onclick="selectMonster(this)">
+                    <span class="m-emoji">🐙</span>
+                    <strong>粉紅章魚君</strong>
+                    <small>八隻手算帳超快</small>
+                </div>
+            </div>
+            <input type="text" class="clay-input" id="monsterNameInput" placeholder="幫你的小怪獸取個名字（例如：麻糬）" maxlength="16">
+            <div class="modal-actions">
+                <button type="button" class="btn btn-primary" onclick="confirmAdopt()">免費開啟領養 🎉</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal('adoptModal')">先逛逛</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 怪獸圖鑑 Modal -->
+    <div class="modal-backdrop" id="dexModal" onclick="closeOnBackdrop(event, 'dexModal')">
+        <div class="clay-modal" role="dialog" aria-modal="true" aria-labelledby="dexTitle">
+            <h3 id="dexTitle">📖 MonSave 怪獸成長圖鑑</h3>
+            <p>只要天天記帳投幣，小怪獸就會解鎖不同造型與小屋家具！</p>
+            <div class="monster-picker">
+                <div class="monster-choice" style="background:#EEF2FF;">
+                    <span class="m-emoji">🥚</span>
+                    <strong>Lv.1 夢想蛋</strong>
+                    <small>連續記帳 1 天</small>
+                </div>
+                <div class="monster-choice" style="background:#FEF3C7;">
+                    <span class="m-emoji">👾</span>
+                    <strong>Lv.5 胖怪獸</strong>
+                    <small>累積 500 PT</small>
+                </div>
+                <div class="monster-choice" style="background:#FCE7F3;">
+                    <span class="m-emoji">👑</span>
+                    <strong>Lv.10 黃金巨獸</strong>
+                    <small>完成首個心願罐</small>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-primary" onclick="closeModal('dexModal'); openModal('adoptModal');">馬上領養一隻 ✨</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal('dexModal')">關閉圖鑑</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let dailyPt = 120;
+        let currentXp = 720;
+        let monsterLv = 5;
+
+        function feedMonster() {
+            dailyPt += 10;
+            currentXp += 40;
+            if (currentXp >= 1000) {
+                currentXp = 120;
+                monsterLv += 1;
+            }
+            const pct = Math.min(100, Math.round((currentXp / 1000) * 100));
+
+            document.getElementById('ptCounter').textContent = dailyPt;
+            document.getElementById('monsterLv').textContent = monsterLv;
+            document.getElementById('goalPct').textContent = pct;
+            document.getElementById('xpLabel').textContent = `${currentXp} / 1000 PT`;
+            document.getElementById('xpBar').style.width = `${pct}%`;
+
+            const badge = document.getElementById('streakBadge');
+            badge.classList.remove('pop');
+            void badge.offsetWidth;
+            badge.classList.add('pop');
+            setTimeout(() => badge.classList.remove('pop'), 260);
+
+            const canvas = document.getElementById('monsterCanvas');
+            canvas.classList.remove('fed');
+            void canvas.offsetWidth;
+            canvas.classList.add('fed');
+
+            const coin = document.getElementById('coinDrop');
+            coin.classList.remove('animate');
+            void coin.offsetWidth;
+            coin.classList.add('animate');
+        }
+
+        function quickLog(itemText) {
+            const toast = document.getElementById('quickLogToast');
+            toast.textContent = `✅ 已快速記下「${itemText}」＋10 PT！`;
+            feedMonster();
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.add('open');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('open');
+        }
+
+        function closeOnBackdrop(event, id) {
+            if (event.target.id === id) {
+                closeModal(id);
+            }
+        }
+
+        function selectMonster(el) {
+            el.parentElement.querySelectorAll('.monster-choice').forEach(c => c.classList.remove('selected'));
+            el.classList.add('selected');
+        }
+
+        function confirmAdopt() {
+            const name = document.getElementById('monsterNameInput').value.trim() || '小紫圓滾滾';
+            alert(`🎉 領養成功！你的存錢夥伴「${name}」已入住小屋，今天馬上開始記帳吧！`);
+            closeModal('adoptModal');
+        }
+    </script>
+</body>
+</html>

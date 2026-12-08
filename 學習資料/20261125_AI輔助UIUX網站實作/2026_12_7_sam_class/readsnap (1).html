@@ -1,0 +1,346 @@
+<!DOCTYPE html><html lang="zh-Hant"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>秒讀 ReadSnap — 結構網格模組版</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F766E',
+        'primary-hover': '#115E59',
+        'on-primary': '#FFFFFF',
+        'accent': '#D97706',
+        'accent-soft': '#F0FDFA',
+        'surface': '#FFFFFF',
+        'surface-alt': '#F6F8FA',
+        'surface-dark': '#0B192C',
+        'surface-card': '#F8FAFC',
+        'surface-card-dark': '#13263E',
+        'text': '#0F172A',
+        'text-muted': '#475569',
+        'text-on-dark': '#F8FAFC',
+        'text-muted-on-dark': '#94A3B8',
+        'border': '#E2E8F0',
+        'border-dark': '#1E3A5F',
+        'danger': '#DC2626',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'md': '6px',
+        'lg': '12px',
+        'full': '999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '48px',
+        'section': '96px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display': ['54px', { lineHeight: '1.12', fontWeight: '700' }],
+        'display-mobile': ['34px', { lineHeight: '1.18', fontWeight: '700' }],
+        'headline': ['38px', { lineHeight: '1.2', fontWeight: '700' }],
+        'headline-mobile': ['28px', { lineHeight: '1.25', fontWeight: '700' }],
+        'title': ['22px', { lineHeight: '1.35', fontWeight: '700' }],
+        'body': ['16px', { lineHeight: '1.65', fontWeight: '400' }],
+        'label': ['14px', { lineHeight: '1.4', fontWeight: '500' }],
+        'mono': ['14px', { lineHeight: '1.5', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Noto+Sans+TC:wght@400;500;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,300,0,0" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .hero-diagonal-band {
+      background: radial-gradient(circle at 85% 20%, rgba(15, 118, 110, 0.08) 0%, rgba(217, 119, 6, 0.05) 35%, rgba(255, 255, 255, 0) 70%);
+    }
+  </style>
+</head>
+<body class="bg-surface text-text font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- ① 單行導覽列（高 76px） -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-border">
+      <div class="max-w-[1200px] mx-auto px-md md:px-lg h-[76px] flex items-center justify-between gap-md border-x border-border">
+        <a href="#top" class="inline-flex items-center gap-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/20 rounded-md">
+          <span class="w-8 h-8 rounded-md bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">auto_stories</span>
+          </span>
+          <span data-design-text-token="title" class="font-title text-title text-text">秒讀 ReadSnap</span>
+        </a>
+
+        <nav aria-label="主導覽列" class="hidden md:flex items-center gap-lg">
+          <a href="#features" data-design-text-token="label" class="font-label text-label text-primary transition-colors duration-state-change ease-state-change">核心功能</a>
+          <a href="#pricing" data-design-text-token="label" class="font-label text-label text-text-muted hover:text-text transition-colors duration-state-change ease-state-change">方案價格</a>
+          <a href="#footer" data-design-text-token="label" class="font-label text-label text-text-muted hover:text-text transition-colors duration-state-change ease-state-change">常見問題</a>
+        </nav>
+
+        <div class="flex items-center gap-sm">
+          <!-- COMPONENT: button-secondary -->
+          <button data-component-id="button-secondary-compact" data-component-type="button" data-component-variant="secondary" type="button" class="hidden sm:inline-flex items-center justify-center h-[40px] px-md rounded-md bg-surface text-primary border border-border font-label text-label hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/20 transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label">查看示範卡片</span>
+          </button>
+
+          <!-- COMPONENT: button-compact -->
+          <button data-component-id="button-compact" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center h-[40px] px-md rounded-md bg-primary text-on-primary font-label text-label hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/20 transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="label">免費開始使用</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="flex-1">
+
+      <!-- ② 首屏 Hero（左對齊雙色敘事 ＋ 等寬數據指標 ＋ 雙 48px 按鈕） -->
+      <section class="hero-diagonal-band border-b border-border">
+        <div class="max-w-[1200px] mx-auto border-x border-border px-md md:px-lg pt-xl md:pt-section pb-xl flex flex-col gap-xl">
+
+          <div class="max-w-[780px] flex flex-col items-start gap-lg">
+            <!-- 等寬字體即時數據指標列 -->
+            <div class="inline-flex items-center gap-sm px-md py-xs rounded-full bg-accent-soft border border-border">
+              <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+              <span data-design-text-token="mono" class="font-mono text-mono text-primary tabular-nums">v2.4 · 支援繁體中文 PDF 精準摘要</span>
+            </div>
+
+            <!-- COMPONENT: typography-display（雙色標題層次） -->
+            <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display" class="font-display text-display-mobile md:text-display text-text text-balance">30 秒讀懂長文章，<span class="text-text-muted">自動整理成你的知識卡片</span></h1>
+
+            <!-- COMPONENT: typography-body -->
+            <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body" class="font-body text-body text-text-muted text-pretty max-w-[620px]">貼上網頁連結或上傳論文 PDF，AI 幫你抽出核心觀點、重點金句與複習測驗題，不再看了就忘。</p>
+
+            <div class="flex flex-wrap items-center gap-md pt-xs">
+              <!-- COMPONENT: button-primary -->
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-xs h-[48px] px-lg rounded-md bg-primary text-on-primary font-label text-label hover:bg-primary-hover active:bg-primary-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/20 transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label">免費開始使用</span>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+              </button>
+
+              <!-- COMPONENT: button-with-icon (button-secondary) -->
+              <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-xs h-[48px] px-lg rounded-md bg-surface text-primary border border-border font-label text-label hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/20 transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label">查看示範卡片</span>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 底部細線夾住的量化指標列 -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 border-t border-b border-border bg-surface-alt/60">
+            <div class="p-lg border-b sm:border-b-0 sm:border-r border-border flex flex-col gap-xs">
+              <span data-design-text-token="mono" class="font-mono text-mono text-primary tabular-nums">30 SEC</span>
+              <span data-design-text-token="label" class="font-label text-label text-text-muted">平均長文與論文 PDF 拆解時間</span>
+            </div>
+            <div class="p-lg border-b sm:border-b-0 sm:border-r border-border flex flex-col gap-xs">
+              <span data-design-text-token="mono" class="font-mono text-mono text-primary tabular-nums">20 DOCS / MO</span>
+              <span data-design-text-token="label" class="font-label text-label text-text-muted">免費方案每月摘要與無限閃卡</span>
+            </div>
+            <div class="p-lg flex flex-col gap-xs">
+              <span data-design-text-token="mono" class="font-mono text-mono text-primary tabular-nums">100% CITATION</span>
+              <span data-design-text-token="label" class="font-label text-label text-text-muted">每張筆記自動標記原文頁碼出處</span>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ③ 非對稱模組化 Bento 格線（三大核心功能） -->
+      <section id="features" class="border-b border-border bg-surface">
+        <div class="max-w-[1200px] mx-auto border-x border-border px-md md:px-lg py-xl md:py-section flex flex-col gap-xl">
+
+          <div class="max-w-[720px] flex flex-col gap-sm">
+            <span data-design-text-token="mono" class="font-mono text-mono text-primary">MODULAR WORKFLOW</span>
+            <!-- COMPONENT: typography-headline -->
+            <h2 data-component-id="typography-headline" data-component-type="typography" data-component-variant="headline" data-design-text-token="headline" class="font-headline text-headline-mobile md:text-headline text-text">三大核心模組，<span class="text-text-muted">從讀完長文到精準引用</span></h2>
+          </div>
+
+          <!-- 第一列：2/3 + 1/3 非對稱 Bento -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-lg items-stretch">
+            <!-- 模組 1（2/3）：長文秒速拆解 + 內嵌浮動預覽卡 -->
+            <!-- COMPONENT: card-elevated -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="lg:col-span-8 bg-surface-card text-text rounded-lg p-[28px] border border-border flex flex-col justify-between gap-lg">
+              <header class="flex items-start justify-between gap-md">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="mono" class="font-mono text-mono text-primary">01 · PARSER</span>
+                  <h3 data-design-text-token="title" class="font-title text-title text-text">長文秒速拆解</h3>
+                  <p data-design-text-token="body" class="font-body text-body text-text-muted text-balance">支援網頁、PDF 與逐字稿，自動產出三層重點大綱</p>
+                </div>
+                <button type="button" aria-label="展開長文秒速拆解模組" class="inline-flex items-center justify-center w-10 h-10 rounded-md bg-surface text-primary border border-border hover:bg-accent-soft transition-colors duration-state-change ease-state-change shrink-0">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">open_in_full</span>
+                </button>
+              </header>
+
+              <!-- 內嵌浮動預覽卡（8px 24px 柔和陰影） -->
+              <div class="rounded-lg bg-surface border border-border shadow-[0_8px_24px_rgba(15,23,42,0.08),0_2px_6px_rgba(15,23,42,0.04)] p-lg flex flex-col gap-md">
+                <div class="flex items-center justify-between gap-sm border-b border-border pb-sm">
+                  <span data-design-text-token="mono" class="font-mono text-mono text-text">長文本注意力機制綜述.pdf</span>
+                  <span data-design-text-token="label" class="font-label text-label text-primary tabular-nums">3 層大綱 · 18 頁</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+                  <div class="p-md rounded-md bg-surface-alt border border-border flex flex-col gap-xs">
+                    <span data-design-text-token="mono" class="font-mono text-mono text-primary">L1 核心論點</span>
+                    <p data-design-text-token="label" class="font-label text-label text-text text-balance">稀疏視窗將長序列推論降至線性複雜度</p>
+                  </div>
+                  <div class="p-md rounded-md bg-surface-alt border border-border flex flex-col gap-xs">
+                    <span data-design-text-token="mono" class="font-mono text-mono text-primary">L2 關鍵金句 · p. 12</span>
+                    <p data-design-text-token="label" class="font-label text-label text-text">每個摘要論點皆綁定原文頁碼座標</p>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- 模組 2（1/3）：一鍵轉成閃卡 -->
+            <!-- COMPONENT: card-elevated -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="lg:col-span-4 bg-surface-card text-text rounded-lg p-[28px] border border-border flex flex-col justify-between gap-lg">
+              <header class="flex items-start justify-between gap-md">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="mono" class="font-mono text-mono text-primary">02 · RECALL</span>
+                  <h3 data-design-text-token="title" class="font-title text-title text-text">一鍵轉成閃卡</h3>
+                </div>
+                <button type="button" aria-label="展開一鍵轉成閃卡模組" class="inline-flex items-center justify-center w-10 h-10 rounded-md bg-surface text-primary border border-border hover:bg-accent-soft transition-colors duration-state-change ease-state-change shrink-0">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">open_in_full</span>
+                </button>
+              </header>
+
+              <p data-design-text-token="body" class="font-body text-body text-text-muted text-balance">依照記憶曲線排程，每天花 5 分鐘複習重要概念</p>
+
+              <div class="p-md rounded-lg bg-surface border border-border shadow-[0_8px_24px_rgba(15,23,42,0.08),0_2px_6px_rgba(15,23,42,0.04)] flex flex-col gap-xs">
+                <div class="flex items-center justify-between gap-sm">
+                  <span data-design-text-token="label" class="px-sm py-xs rounded-full bg-accent-soft text-primary font-label text-label">今日複習</span>
+                  <span data-design-text-token="mono" class="font-mono text-mono text-primary tabular-nums">5 MIN</span>
+                </div>
+                <span data-design-text-token="label" class="font-label text-label text-text pt-xs">8 張重點測驗卡待完成</span>
+              </div>
+            </article>
+          </div>
+
+          <!-- 第二列：全寬橫幅 Bento（模組 3：跨資料夾關聯） -->
+          <!-- COMPONENT: card-elevated -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-card text-text rounded-lg p-[28px] border border-border grid grid-cols-1 lg:grid-cols-12 items-center gap-lg">
+            <div class="lg:col-span-6 flex flex-col gap-sm">
+              <span data-design-text-token="mono" class="font-mono text-mono text-primary">03 · KNOWLEDGE GRAPH</span>
+              <h3 data-design-text-token="title" class="font-title text-title text-text">跨資料夾關聯</h3>
+              <p data-design-text-token="body" class="font-body text-body text-text-muted text-balance">自動標記相關筆記與出處頁碼，寫報告找引用不費力</p>
+            </div>
+
+            <div class="lg:col-span-6 flex items-center justify-between gap-md">
+              <div class="flex-1 p-md rounded-md bg-surface border border-border flex flex-wrap items-center justify-between gap-sm">
+                <div class="flex items-center gap-sm">
+                  <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">account_tree</span>
+                  <span data-design-text-token="label" class="font-label text-label text-text">期末研究報告 · 關聯 4 篇文獻</span>
+                </div>
+                <span data-design-text-token="mono" class="font-mono text-mono text-primary tabular-nums">p. 6, p. 14, p. 22</span>
+              </div>
+              <button type="button" aria-label="展開跨資料夾關聯模組" class="inline-flex items-center justify-center w-10 h-10 rounded-md bg-surface text-primary border border-border hover:bg-accent-soft transition-colors duration-state-change ease-state-change shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">open_in_full</span>
+              </button>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- ④ 滿版深午夜藍章節（section-dark：免費方案與結構化輸出） -->
+      <section id="pricing" class="bg-surface-dark text-text-on-dark border-b border-border-dark">
+        <div class="max-w-[1200px] mx-auto border-x border-border-dark px-md md:px-lg py-xl md:py-section grid grid-cols-1 lg:grid-cols-12 items-center gap-xl">
+
+          <div class="lg:col-span-6 flex flex-col items-start gap-lg">
+            <span data-design-text-token="mono" class="font-mono text-mono text-text-muted-on-dark">FREE TIER · READY IN SECONDS</span>
+            <h2 data-design-text-token="headline" class="font-headline text-headline-mobile md:text-headline text-text-on-dark text-balance">免費方案：每月 20 篇摘要與無限張個人閃卡</h2>
+            <p data-design-text-token="body" class="font-body text-body text-text-muted-on-dark text-pretty">無需綁定信用卡，上傳第一份課堂講義或研究論文 PDF，立即體驗三層重點大綱與記憶曲線複習。</p>
+
+            <div class="flex flex-wrap items-center gap-md">
+              <!-- COMPONENT: button-primary -->
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-xs h-[48px] px-lg rounded-md bg-primary text-on-primary font-label text-label hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/30 transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label">免費開始使用</span>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+              </button>
+
+              <!-- COMPONENT: button-secondary-dark -->
+              <button data-component-id="button-secondary-dark" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-xs h-[48px] px-lg rounded-md bg-surface-dark text-text-on-dark border border-border-dark font-label text-label hover:bg-surface-card-dark focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/30 transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label">查看示範卡片</span>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 深色開發者/結構化筆記卡片（card-dark） -->
+          <div class="lg:col-span-6">
+            <!-- COMPONENT: card-action (card-dark) -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-card-dark text-text-on-dark rounded-lg p-[28px] border border-border-dark flex flex-col gap-md">
+              <div class="flex items-center justify-between gap-sm border-b border-border-dark pb-sm">
+                <span data-design-text-token="mono" class="font-mono text-mono text-text-muted-on-dark">readsnap_output.json</span>
+                <span data-design-text-token="mono" class="font-mono text-mono text-text-on-dark">200 OK</span>
+              </div>
+              <pre data-design-text-token="mono" class="font-mono text-mono text-text-on-dark overflow-x-auto leading-relaxed"><code>{
+  &#34;plan&#34;: &#34;free_tier&#34;,
+  &#34;monthly_summaries&#34;: 20,
+  &#34;personal_flashcards&#34;: &#34;unlimited&#34;,
+  &#34;citation_tracking&#34;: true,
+  &#34;languages&#34;: [&#34;zh-Hant&#34;, &#34;en&#34;]
+}</code></pre>
+            </article>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 結構化頁尾（Footer） -->
+    <footer id="footer" class="bg-surface">
+      <div class="max-w-[1200px] mx-auto border-x border-border px-md md:px-lg py-xl grid grid-cols-1 md:grid-cols-12 gap-lg items-center">
+        <div class="md:col-span-4 flex flex-col gap-xs">
+          <span data-design-text-token="title" class="font-title text-title text-text">秒讀 ReadSnap</span>
+          <span data-design-text-token="label" class="font-label text-label text-text-muted">© 2026 秒讀 ReadSnap</span>
+        </div>
+
+        <div class="md:col-span-4 flex flex-col gap-xs">
+          <span data-design-text-token="label" class="font-label text-label text-text">客服信箱</span>
+          <a href="mailto:support@readsnap.example" data-design-text-token="label" class="inline-flex items-center gap-xs font-label text-label text-primary hover:underline">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">mail</span>
+            support@readsnap.example
+          </a>
+        </div>
+
+        <div class="md:col-span-4 flex items-center gap-sm">
+          <!-- COMPONENT: input-field-text -->
+          <input type="email" placeholder="輸入信箱搶先試用" aria-label="輸入信箱搶先試用" class="h-12 flex-1 px-md rounded-md bg-surface text-text placeholder:text-text-muted/70 font-body text-body border border-border focus:outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/20 transition-colors duration-state-change ease-state-change">
+          <button type="button" class="inline-flex items-center justify-center h-12 px-md rounded-md bg-primary text-on-primary font-label text-label hover:bg-primary-hover transition-colors duration-state-change ease-state-change shrink-0">
+            <span data-design-text-token="label">開始</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+
+</body></html>

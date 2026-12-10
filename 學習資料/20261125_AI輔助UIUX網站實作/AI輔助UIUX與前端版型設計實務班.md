@@ -489,6 +489,9 @@ Flexbox（彈性盒子）是目前網頁最主流的一維排版工具（一次�
 }
 ```
 ### 上課筆記
+1. 上課 meet 網址 : https://meet.google.com/nur-kijv-jeb
+2. 上課學習資料 : https://github.com/roberthsu2003/AI-UI_UX-Builder
+3. 上課錄影影片網址 (2026_12_07) : https://www.youtube.com/watch?v=dAV1vKEN4O0
 ---
 ### 第五節
 ### - Google Stitch UI產生實作 

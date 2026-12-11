@@ -501,6 +501,9 @@ Flexbox（彈性盒子）是目前網頁最主流的一維排版工具（一次�
 4. 匯出HTML結構
 ### 上課前學習
 ### 上課筆記
+1. 上課 meet 網址 : https://meet.google.com/nur-kijv-jeb
+2. 上課學習資料 : https://github.com/roberthsu2003/AI-UI_UX-Builder
+3. 上課錄影影片網址 (2026_12_09) : https://www.youtube.com/watch?v=iut7wUfiJfU
 ---
 ### 第六節
 ### - AI生成程式碼解析技巧 

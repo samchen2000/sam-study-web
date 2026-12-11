@@ -308,12 +308,136 @@ print(set2-set1)#只在set2
 ### - 布林值、條件判斷 
 ### - 迴圈、函數、自製函數入門實作 
 ### 上課前學習
+
+1. 布林值 (Boolean)
+- 定義：用來表示「真」或「假」的資料型態，只有 True 與 False 兩種值（注意首字母必須大寫）。
+- 用途：作為程式做決策的依據，通常透過比較運算子（如 == 等於、!= 不等於、> 大於、< 小於）或邏輯運算子（and、or、not）產生。
+```py
+is_raining = True
+temperature = 28
+
+print(temperature > 30)  # 輸出：False
+print(is_raining and temperature < 30)  # 輸出：True
+
+```
+
+2. 條件判斷 (Conditional Statements)
+
+- 定義：根據布林值的結果（True 或 False），決定程式要執行哪一段程式碼。
+- 關鍵字：if（如果）、elif（否則如果）、else（否則）。
+- 注意：Python 依靠縮排（通常為 4 個空格）來區分程式碼的層級。
+```py
+score = 85
+
+if score >= 90:
+    print("等級：A")
+elif score >= 80:
+    print("等級：B")  # 符合此條件，會印出這行
+else:
+    print("等級：C")
+
+```
+
+3. 迴圈 (Loops)
+
+- 定義：讓電腦重複執行特定任務，直到滿足停止條件為止。
+- 常見種類：
+
+| 迴圈類型 | 適用情境 | 運作邏輯 |
+| ---- | ---- | ---- |
+| for 迴圈 | 已知重複次數，或要逐一取出清單中的資料 | 依序走訪序列（如數字範圍、串列）中的每個元素 |
+| while 迴圈 | 不確定重複次數，只知道停止條件 | 只要條件為 True，就會一直重複執行 |
+
+```py
+# for 迴圈範例：印出 0 到 2
+for i in range(3):
+    print(f"第 {i} 次執行")
+
+# while 迴圈範例：倒數計時
+count = 3
+while count > 0:
+    print(count)
+    count -= 1  # 每次減 1，避免變成無窮迴圈
+
+```
+
+4. 函數 (Functions)
+
+- 定義：將一段可重複使用的程式碼打包起來並命名，方便隨時呼叫，避免重複寫相同的邏輯。
+- 關鍵字：def（定義函數）、return（回傳計算結果）。
+```py
+# 1. 定義函數：計算含稅價格
+def calculate_tax(price, tax_rate=0.05):
+    total = price * (1 + tax_rate)
+    return round(total)
+
+# 2. 呼叫函數
+final_price = calculate_tax(1000)
+print(f"含稅總金額為：{final_price} 元")  # 輸出：1050 元
+```
+
+### 綜合應用：串聯四個概念
+將上述四個元素組合，就能完成一個實用的小程式（例如：篩選及格分數）：
+```py
+def check_passing(scores):
+    passed_count = 0
+    for s in scores:               # 迴圈：逐一檢查分數
+        is_pass = (s >= 60)        # 布林值：判斷是否及格
+        if is_pass:                # 條件判斷：及格才計數
+            passed_count += 1
+    return passed_count            # 函數：回傳及格總人數
+
+class_scores = [45, 78, 92, 55, 60]
+print(f"及格人數：{check_passing(class_scores)} 人")  # 輸出：3 人
+
+```
 ### 上課筆記
+1. 下周上課前 申請 facebook Developers
+2. 學習
+
 ---
 ### 第三周
 ### - Facebook API應用與資料庫架構 
 ### - Facebook貼文爬蟲撰寫實務
 ### 上課前學習
+
+#### 一、 Facebook 官方 API 應用 (Meta Graph API)
+在接觸非官方爬蟲前，先掌握官方提供的標準資料通道（Graph API），這是最穩定且合規的做法。
+1. 前置準備與概念
+	- 註冊開發者帳號：前往 Meta for Developers 建立應用程式（App）。
+	- 理解權限與 Token：學習 Access Token（存取權杖）的種類（短期、長期、粉絲專頁權杖）與權限範圍（Permissions，如 pages_read_engagement）。
+	- Graph API Explorer：善用官方網頁測試工具，練習發送 GET 請求並觀察回傳的 JSON 結構。
+2. Python 串接實務
+	- 使用 requests 套件向 https://facebook.com{page-id}/posts（版本號依官方最新為準）發送請求。
+	- 學習處理分頁機制（Pagination），透過回傳 JSON 中的 paging.next 網址自動抓取歷史貼文。
+3. 官方限制（痛點）
+	- 只能抓取您自己管理的粉絲專頁，或經過官方嚴格商業審查（App Review）核准的公開資料，無法隨意抓取他人或社團貼文。
+
+#### 二、 資料庫架構設計 (Database Architecture)
+抓取下來的貼文通常包含巢狀結構（貼文底下有留言、留言底下有回覆），建議先從關聯式資料庫開始建立資料模型。
+1. 核心資料表設計 (ER Model 概念)
+	- 粉絲專頁/社團表 (Pages)：page_id (主鍵)、page_name、category、updated_at
+	- 貼文表 (Posts)：post_id (主鍵)、page_id (外鍵)、content (內文)、created_time (發文時間)、likes_count、comments_count、shares_count
+	- 留言表 (Comments)：comment_id (主鍵)、post_id (外鍵)、user_name、message、created_time
+2. 資料庫選型建議
+	- 初學與結構化分析：使用 SQLite（免安裝，單一檔案）或 PostgreSQL / MySQL，練習 SQL 語法與資料表關聯（JOIN）。
+	- 高彈性與非結構化儲存：若欄位常變動（例如有時抓影片、有時抓多圖），可學習 MongoDB 直接存入原始 JSON 格式。
+3. Python 寫入實務
+	- 學習使用 ORM 工具（如 SQLAlchemy）或資料庫驅動套件，並務必實作 Upsert（存在則更新、不存在則新增） 邏輯，避免重複抓取時產生髒資料。
+
+#### 三、 Facebook 貼文爬蟲撰寫實務 (Web Scraping)
+當官方 API 無法滿足需求（例如分析公開社團或競品粉專）時，才需要撰寫爬蟲。由於 Facebook 是高度動態渲染的網站，傳統的 requests + BeautifulSoup 無法運作。
+1. 必備技術工具
+	- 瀏覽器自動化工具：學習 Playwright（推薦，速度較快且支援非同步）或 Selenium，模擬真人開啟瀏覽器、滾動頁面（Infinite Scroll）以觸發動態載入。
+	- HTML 解析：搭配 BeautifulSoup 或內建的 CSS Selector / XPath 提取貼文內容、時間與互動數。
+2. 實務關鍵挑戰與應對
+	- 登入狀態維持：不要每次執行程式都重新輸入帳密，容易觸發安全驗證。應先手動登入一次，將瀏覽器的 Cookies 或 Session 狀態儲存下來，後續爬蟲直接載入該狀態。
+	- 動態載入與展開：貼文過長會有「查看更多」按鈕，留言區預設也只會顯示部分內容，需在程式中設計自動點擊展開的邏輯。
+	- 反爬蟲與風控規避：
+		• 加入隨機延遲（如 time.sleep(random.uniform(2, 5))），模仿人類閱讀速度。
+		• 避免使用真實個人主帳號進行測試，以免帳號遭停權或限制功能。
+		• Facebook 網頁的 HTML class 名稱（例如 x1yztbdb）會頻繁更動，定位元素時應盡量依賴較穩定的屬性（如 role="article" 或 aria-label）。
+
 ### 上課筆記
 ---
 ### 第四周

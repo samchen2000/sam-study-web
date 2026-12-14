@@ -392,8 +392,8 @@ print(f"及格人數：{check_passing(class_scores)} 人")  # 輸出：3 人
 
 ```
 ### 上課筆記
-1. 下周上課前 申請 facebook Developers
-2. 學習
+1. 下周上課前 申請 facebook Developers.
+2. 學習 在自己Facebook 貼文中抓資料. 
 
 ---
 ### 第三周

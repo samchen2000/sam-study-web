@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rockchip IQ Tune Flow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="stylesheet" href="../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../isp_tunning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../index.html">HOME</a>
+          <span>/</span>
+          <a href="../isp_tunning.html">ISP TUNING</a>
+          <span>/</span>
+          <span class="breadcrumb__current">Rockchip IQ Tune Flow</span>
+        </nav>
+        <a href="../isp_tunning.html" class="article-back-link">← 返回 ISP 影像調整</a>
+      </div>
+
+      <article class="article-card-surface">
+<main class="main-content">
+        <div class="container">
+        <h1>Rockchip IQ Tune Flow</h1>
+        <p>ISP（影像訊號處理）的調整流程主要分為環境準備與 Sensor 對接、**基礎模組標定（Calibration）以及影像維度聯合調優（Tuning）**三個大階段。</p>
+            <h2>以下是詳細的調整步驟：</h2>
+            <h3>1. 環境準備與 Sensor 對接 (Sensor Interfacing)</h3>
+            <p>在進行任何軟體調優前，必須確保硬體與驅動工作正常：</p>
+            <ul>
+                <li><strong>Sensor 配置：</strong>根據產品需求設定 Sensor 的幀率、解析度、HDR 模式等。</li>
+                <li><strong>驅動適配：</strong>將廠商提供的初始化寄存器序列適配到開發板（如 RK3588）的 MIPI 配置中。</li>
+                <li><strong>建立基礎文件：</strong>在 RKISP Tuner 工具中生成基礎的 .json 格式 IQ 文件，這份文件將記錄後續所有的標定與調試參數。</li>
+                <li><strong>曝光同步測試 (SyncTest)：</strong>確認曝光時間與增益的寄存器轉換公式正確，並驗證生效幀數是否匹配，避免畫面閃爍。</li>
+            </ul>
+            <h3>2. 基礎模組標定 (Module Calibration)</h3>
+            <p>此步驟需在實驗室燈箱環境下拍攝標準 Raw 圖進行計算。標定順序至關重要，因為後級模組通常依賴前級的標定結果：</p>
+            <ol>
+                <li><strong>黑電平標定 (BLC)</strong>在全黑環境下拍攝，確保 Sensor 輸出的暗電流被正確扣除。這是後續所有標定的基礎。</li>
+                <li><strong>鏡頭陰影標定 (LSC)：</strong>解決鏡頭光學特性導致的「暗角」或偏色（Color Shading）問題。</li>
+                <li><strong>自動白平衡標定 (AWB)：</strong>在多種標準光源（如 D65, A, TL84）下拍攝色卡，獲取靜態白平衡係數並生成白點條件框。</li>
+                <li><strong>色彩校正矩陣標定 (CCM)：</strong>利用 AWB 的 Raw 圖生成顏色校正矩陣，使色彩還原符合人眼視覺或特定目標。</li>
+                <li><strong>降噪與壞點標定 (NR/DPCC)：</strong>標定 RawNR、YUV NR、3DNR 以及靜態壞點，建立符合噪聲特性的去噪模型。</li>
+                <li><strong>畸變校正標定 (FEC/LDCH)：</strong>拍攝棋盤格圖像，生成用於矯正鏡頭畸變的映射表。</li>
+            </ol>
+            <h3>3. 影像維度聯合調優 (Joint Tuning)</h3>
+            <p>完成標定後，需在實際應用場景中對影像質量的各個維度進行細化調整。建議遵循以下維度順序：</p>
+            <ul>
+                <li>A. 亮度維度 (Brightness)</li>
+                <ul>
+                    <li>主要調試 AE (自動曝光) 模組。</li>
+                    <li><strong>步驟：</strong>設定 AE 權重表（感興趣區域）、AE Route（曝光分解路徑）、目標亮度值，以及 AE 的收斂速度和平滑性。</li>
+                </ul>    
+                <li>B. 色彩維度 (Color)</li>
+                <ul>
+                    <li>在 AE 穩定後，進行 AWB 與 CCM 的實際場景調優。</li>
+                    <li><strong>步驟：</strong>覆蓋順光、背光、陰天、夜晚及混合光源等場景，若灰色塊偏色調整 AWB，若特定顏色異常（如過飽和）則微調 CCM。</li>
+                </ul>
+                <li>C. 對比度維度 (Contrast)</li>
+                <ul>
+                    <li>影響模組包括 Gamma、Dehaze (去霧)、Enhance (增強)。</li>
+                    <li><strong>步驟：</strong>優先調整 Gamma 曲線以達到亮暗層次分明；若有更高對比需求再開啟 Dehaze 或 Enhance。</li>
+                </ul>
+                <li>D. 清晰度與噪聲維度 (Sharpness & Noise)</li>
+                <ul>
+                    <li>兩者為平衡點，需根據 ISO 聯動控制。</li>
+                    <li><strong>步驟：</strong></li>
+                    <ol>
+                        <li><strong>Demosaic：</strong>確認基本紋理細節是否能正確插值產出。</li>
+                        <li><strong>降噪聯調： </strong>依序調整 BayerNR、YNR（亮度去噪）、UVNR（彩色去噪）與 3DNR。</li>
+                        <li><strong>Sharpen (銳化)：</strong>在降噪模組將噪點壓制後，調整銳化力度以增強圖像邊緣與細節。</li>
+                    </ol>
+                </ul>
+            <h3>4. 客觀測試與保存</h3>
+            <ol>
+                <li>使用 imatest 等軟體對 24 色卡、灰階卡、解析度卡進行測試，確認各項指標（色彩偏差、灰階數、解析力）滿足需求。</li>
+                <li>最後將調整好的 <span class="highlight">.json</span> 文件替換到固件或設備的<span class="highlight">/etc/iqfiles/</span> 路徑下，重啟生效。</li>
+            </ol>
+            </ul>
+
+            <!-- Raw 階段 -->
+            <h2>ISP 圖像處理流程</h2>
+            <div>
+                <h3>Raw 域處理</h3>
+                <div class="stage">
+                    <div class="box raw">Raw Input</div>
+                    <div class="arrow">→</div>
+                    <div class="box raw">FPN & BLC0</div>
+                    <div class="arrow">→</div>
+                    <div class="box raw">Degamma</div>
+                    <div class="arrow">→</div>
+                    <div class="box raw">Dgain & WB0</div>
+                    <div class="arrow">→</div>
+                    <div class="box raw">DPCC & SPC</div>
+                    <div class="arrow">→</div>
+                    <div class="box raw">Merge</div>
+                </div>
+            </div>
+            <!-- Raw 後處理 -->
+            <div class="stage">
+                <div class="box raw">Raw 2dnr / 3dnr</div>
+                <div class="arrow">→</div>
+                <div class="box raw">CAC</div>
+                <div class="arrow">→</div>
+                <div class="box raw">LSC</div>
+                <div class="arrow">→</div>
+                <div class="box raw">DRC</div>
+                <div class="arrow">→</div>
+                <div class="box raw">GIC</div>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>模組</th>
+                        <th>名稱描述</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>FPN </td>
+                        <td>通過表型的黑幀或者黑行對CIS輸入的圖像進行矯正，去除固定模式雜訊。</td>
+                    </tr>
+                    <tr>
+                        <td>BLC</td>
+                        <td>提供CIS相關的黑電平矯正。</td>
+                    </tr>
+                    <tr>
+                        <td>Degamma</td>
+                        <td><strong>提供CIS非線性化校正</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>DPCC</strong></td>
+                        <td><strong>提供對靜態壞點和動態壞點的檢測和校正功能</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>SPC</strong></td>
+                        <td><strong>提供對遮蔽圖元(相位對焦)的校正</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Dgain</strong></td>
+                        <td><strong>提供圖像全域的數位線性增益</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>WB Gain</strong></td>
+                        <td><strong>白平衡校正增益</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>MERGE</strong></td>
+                        <td><strong> 3幀寬動態合成。</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Raw 3DNR &Raw 2DNR</strong></td>
+                        <td><strong> Raw域時域、空域結合降噪模組</strong></td>
+                    </tr>
+                    <tr>
+                        <td>CAC</td>
+                        <td>校正鏡頭引入的軸向色差(紫邊)</td>
+                    </tr>
+                    <tr>
+                        <td>LSC </td>
+                        <td>用於鏡頭的陰影矯正。</td>
+                    </tr>
+                    <tr>
+                        <td><strong>DRC</strong></td>
+                        <td><strong> 動態範圍壓縮</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>GIC</strong></td>
+                        <td><strong> 矯正Gr與Gb兩個通道的失衡，提高部分場景的圖像品質。</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+            <!-- RGB 階段 -->
+            <div>
+                <h3>RGB 域處理</h3>
+                <div class="stage">
+                    <div class="box rgb">Debayer</div>
+                    <div class="arrow">→</div>
+                    <div class="box rgb">CCM</div>
+                    <div class="arrow">→</div>
+                    <div class="box rgb">Gamma</div>
+                    <div class="arrow">→</div>
+                    <div class="box rgb">Dehaze / Enhance</div>
+                    <div class="arrow">→</div>
+                    <div class="box rgb">HistEQ</div>
+                    <div class="arrow">→</div>
+                    <div class="box rgb">3Dlut</div>
+                    <div class="arrow">→</div>
+                    <div class="box rgb">LDCH</div>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>模組</th>
+                        <th>名稱描述</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>AE Stats</td>
+                        <td><strong>該模組輸出自動曝光的統計資訊，軟體根據統計資訊調節CIS可實現自動曝光的功能。</strong></td>
+                    </tr>
+                    <tr>
+                        <td>AF</td>
+                        <td><strong>支援圖像清晰度評價資訊統計，用於完成支援自動對焦功能。</strong></td>
+                    </tr>
+                    <tr>
+                        <td>AWB</td>
+                        <td><strong>該模組輸出全域統計資訊和區域統計資訊，軟體基於統計資訊完成自動白平衡功能。</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Debayer</td>
+                        <td><strong>將Bayer格式的Raw圖像轉換到RGB圖像。</strong></td>
+                    </tr>
+                    <tr>
+                        <td>CCM</td>
+                        <td><strong>通過標準的3X3的矩陣和向量偏移量可完成顏色空間的線性矯正。</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Gamma</strong></td>
+                        <td><strong>該模組根據伽馬曲線分R\G\B三個通道調整亮度。</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Dehaze & Enhance</strong></td>
+                        <td><strong>提供強大的去霧能力以改善霧霾場景下的視頻對比度和清晰度。</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>3D-LUT</strong></td>
+                        <td><strong>9x9x9大小的3Dlut 實現複雜的顏色調整操作，比如亮度的調整，飽和度的調整。</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>LDCH</strong></td>
+                        <td><strong>矯正鏡頭垂直方向上的畸變</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+            <!-- YUV 階段 -->
+            <div>
+                <h3>YUV 域處理</h3>
+                    <div class="stage">
+                    <div class="box yuv">CSM</div>
+                    <div class="arrow">→</div>
+                    <div class="box yuv">YNR / Sharp</div>
+                    <div class="arrow">→</div>
+                    <div class="box yuv">CGC</div>
+                    <div class="arrow">→</div>
+                    <div class="box yuv">CROP & CMSK</div>
+                    <div class="arrow">→</div>
+                    <div class="box yuv">SCL / FBC</div>
+                </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>模組</th>
+                        <th>名稱描述</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>CSM</strong></td>
+                        <td><strong>通過標準的3X3的矩陣和向量偏移量將輸入（R,G,B）轉換為（Y,U,V），提供色度降採樣輸出YUV422給後級模組</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Sharp</strong></td>
+                        <td><strong> YUV域實現圖像銳度，提高圖像清晰度。</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>YNR</strong></td>
+                        <td><strong> 針對亮度的空域去噪</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>UVNR</strong></td>
+                        <td><strong> 單獨的彩色噪點去除。</strong></td>
+                    </tr>
+                    <tr>
+                        <td><strong>CGC</strong></td>
+                        <td><strong> YUV色彩空間轉換</strong></td>
+                    </tr>
+                    <tr>
+                        <td>CMSK </td>
+                        <td>提供圖像馬賽克、遮擋功能</td>
+                    </tr>
+                    <tr>
+                        <td>FBC</td>
+                        <td>資料壓縮</td>
+                    </tr>
+                    <tr>
+                        <td>SCL</td>
+                        <td><strong>圖像縮放</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+            </div>
+        </div>    
+    </main>
+    
+        
+        <a href="#" id="back-to-top-btn" title="回到頂部">↑</a>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../js/article.js"></script>
+</body>
+</html>

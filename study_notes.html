@@ -1,719 +1,446 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>學習筆記 - Sam Chen 的生活探索</title>
-
-    <!-- 引入 Google Fonts 字體 -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet">
-
-    <style>
-        /* --- 全域設定 (與 index.html 保持一致) --- */
-        body, html {
-            margin: 0;
-            padding: 0;
-            font-family: 'Noto Sans TC', sans-serif;
-            background-color: #FDFDFD;
-            color: #6A737D;
-            line-height: 1.7;
-        }
-
-        /* --- 頁首導覽列 (與 index.html 保持一致) --- */
-        .navbar {
-            background-color: #fff;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-            padding: 15px 30px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-        .navbar-brand {
-            font-family: 'Noto Serif TC', serif;
-            font-size: 1.5rem;
-            color: #2C3E50;
-            text-decoration: none;
-            font-weight: 600;
-        }
-        .nav-links a {
-            color: #2C3E50;
-            text-decoration: none;
-            margin-left: 25px;
-            font-weight: 700;
-            transition: color 0.3s ease;
-        }
-        .nav-links a:hover {
-            color: #E67E22;
-        }
-
-        /* --- 通用容器與標題樣式 --- */
-        .container {
-            max-width: 1200px; /* 稍微加寬以容納四個卡片 */
-            margin: 0 auto;
-            padding: 80px 20px;
-        }
-        .page-title {
-
-        /* 8. 社群連結 */
-        .social-links a {
-            color: #FDFDFD;
-            text-decoration: none;
-            margin: 0 15px; /* 圖示之間的間距 */
-            transition: opacity 0.3s ease; /* 加入平滑過渡效果 */
-        }
-            font-family: 'Noto Serif TC', serif;
-            color: #2C3E50;
-            font-size: 2.8rem;
-            text-align: center;
-            margin-top: 0;
-            margin-bottom: 60px;
-            border-bottom: 2px solid #E67E22;
-            padding-bottom: 0.5em;
-            display: inline-block;
-        }
-        .title-wrapper {
-            text-align: center;
-        }
-
-        /* --- 卡片網格佈局 --- */
-        .notes-grid {
-            display: grid;
-            /* 每行最多 4 個卡片，最少 1 個 */
-            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-            gap: 30px;
-        }
-        .note-card {
-            background-color: #fff;
-            border-radius: 8px;
-            overflow: hidden;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-            display: flex;
-            flex-direction: column;
-        }
-        .note-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 8px 25px rgba(44, 62, 80, 0.1);
-        }
-        .note-card a {
-            text-decoration: none;
-            color: inherit;
-            display: flex;
-            flex-direction: column;
-            height: 100%;
-        }
-        .note-card img {
-            width: 100%;
-            height: 180px;
-            object-fit: contain;      /* 保持圖片完整比例，不做裁切 */
-            background-color: #f8f9fa; /* 替圖片未填滿的空白處加上淺色背景，維持視覺一致性 */
-        }
-        .note-card-content {
-            padding: 20px;
-            flex-grow: 1; /* 讓內容區塊填滿剩餘空間 */
-        }
-        .note-card-content h3 {
-            font-family: 'Noto Serif TC', serif;
-            color: #2C3E50;
-            font-size: 1.4rem;
-            margin: 0 0 10px 0;
-        }
-        .note-card-content p {
-            font-size: 0.95rem;
-            margin: 0;
-            color: #6A737D;
-        }
-
-        /* --- 頁尾 (與 index.html 保持一致) --- */
-        .footer {
-            background-color: #2C3E50;
-            color: #FDFDFD;
-            padding: 60px 20px;
-            margin-top: 80px;
-        }
-        .footer-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 30px;
-            max-width: 1100px;
-            margin: 0 auto;
-            text-align: center;
-        }
-        .footer-col h4 {
-            font-family: 'Noto Serif TC', serif;
-            font-size: 1.2rem;
-            margin-bottom: 15px;
-            opacity: 0.9;
-        }
-        .footer-col a {
-            color: #FDFDFD;
-            text-decoration: none;
-            margin: 0 10px;
-            opacity: 0.8;
-            transition: opacity 0.3s ease;
-        }
-        .footer-col a:hover {
-            opacity: 1;
-        }
-        .footer-col p {
-            margin: 0;
-            opacity: 0.8;
-        }
-        .footer-socials svg {
-            width: 24px;
-            height: 24px;
-        }
-
-        /* --- 響應式設計 --- */
-        @media (max-width: 768px) {
-            .navbar {
-                flex-direction: column;
-                gap: 15px;
-                position: static;
-            }
-            .footer-grid {
-                grid-template-columns: 1fr;
-                gap: 40px;
-            }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>影像光學說明｜IQ 影像教學 — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
 
-    <header class="navbar">
-        <a href="index.html" class="navbar-brand">Sam Chen 的生活探索</a>
-        <nav class="nav-links">
-            <a href="index.html#about">關於我</a>
-            <a href="index.html#pillars">主題分類</a>
-            <a href="./travel_log.html">旅遊筆記</a>
-            <a href="Coming_soon.html">聯絡我</a>
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="index.html#about" class="header-nav__link">關於我</a>
+        <a href="index.html#pillars" class="header-nav__link is-active">主題分類</a>
+        <a href="ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-banner" aria-labelledby="page-heading">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="index.html">HOME</a>
+          <span>/</span>
+          <a href="index.html#pillars">CATEGORIES</a>
+          <span>/</span>
+          <span class="breadcrumb__current">IQ STUDY</span>
         </nav>
-    </header>
-
-    <main class="container">
-        <div class="title-wrapper">
-            <h1 class="page-title">學習筆記</h1>
+        <div class="page-banner__row">
+          <div>
+            <h1 id="page-heading" class="page-title">影像光學說明｜IQ 影像教學</h1>
+            <p class="section-lead">要懂光學與色彩，需要了解光學影像的原理。本區收錄曝光、白平衡、色彩校正矩陣、去馬賽克、降噪與測試圖表等核心技術筆記。</p>
+          </div>
+          <div class="telemetry-badge">
+            <span class="telemetry-badge__val">24</span>
+            <span class="telemetry-badge__unit">ITEMS · study_notes/</span>
+          </div>
         </div>
+      </div>
+    </section>
 
-        <div class="notes-grid">
-            <!-- 卡片 1: AE 自動曝光 -->
-            <div class="note-card">
-                <a href="./study_notes/Auto_Exposure_1.html">
-                    <img src="./image/Study_note_image/Auto_Exposure/AE曝光.jpg" alt="AE 自動曝光">
-                    <div class="note-card-content">
-                        <h3>AE（自動曝光）概念及基本原理</h3>
-                        <p>了解自動曝光(AE)的核心目標、曝光三要素，以及AE系統如何透過統計亮度來調整參數，確保畫面穩定。</p>
-                    </div>
-                </a>
+    <section class="section section--compact" aria-label="影像光學說明｜IQ 影像教學清單">
+      <div class="container">
+        <div class="cards-grid">
+          <a href="study_notes/01-isp_tuneing_and_image_process_1.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/isp_tuneing_process/Gemini_Generated_Image.png" alt="ISP 影像介紹及影像處理(一)" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-01</span>
             </div>
-
-            <!-- 卡片 2: AWB 自動白平衡 -->
-            <div class="note-card">
-                <a href="./study_notes/AWB_計算與說明.html">
-                    <img src="./image/Study_note_image/AWB/AWB_1.png" alt="AWB 計算與說明">
-                    <div class="note-card-content">
-                        <h3>AWB 計算與說明</h3>
-                        <p>從普朗克軌跡、白區邊界與權重設計，到增益係數公式與實務調校觀點，完整整理 AWB 的原理與應用。</p>
-                    </div>
-                </a>
+            <div class="catalog-body">
+              <h2 class="catalog-title">ISP 影像介紹及影像處理(一)</h2>
+              <p class="catalog-desc">ISP(Image Signal Processing)，為影像訊號處理。此篇文章主要是想要介紹ISP基本介紹與處理影像的功能。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
             </div>
-
-            <!-- 卡片 3: CCM 色彩校正矩陣 -->
-            <div class="note-card">
-                <a href="./study_notes/ccm_study.html">
-                    <img src="./image/Study_note_image/CCM_1/24color_Lab.png" alt="影像教學-CCM計算與說明">
-                    <div class="note-card-content">
-                        <h3>CCM (色彩校正矩陣) 計算與說明</h3>
-                        <p>CCM 如何充當「翻譯官」，將 Sensor 的原始色彩轉換成符合人類視覺標準的顏色。</p>
-                    </div>
-                </a>
+          </a>
+          <a href="study_notes/02-isp_tuneing_and_image_process_2.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/isp_tuneing_process/Gemini_Generated_Image.png" alt="ISP 影像介紹及影像處理(二)" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-02</span>
             </div>
-            <!-- 卡片 4: Imatest 在測試影像 Gamma 值時的角色  -->
-            <div class="note-card">
-                <a href="./study_notes/gamma_explanation.html">
-                    <img src="./image/Study_note_image/Q13/imatest_gary.png" alt="Q-13 測試gamma 數值">
-                    <div class="note-card-content">
-                        <h3>Imatest 在測試影像 Gamma 值時的角色</h3>
-                        <p>Imatest 在測試影像 Gamma 值時，通常會使用 Q-13 標準測試圖表（或稱作灰階梯尺）。這個圖表的設計是用於量測相機的亮度響應，也就是相機如何將場景中的不同亮度值轉換為影像中的像素值。。</p>
-                    </div>
-                </a>
+            <div class="catalog-body">
+              <h2 class="catalog-title">ISP 影像介紹及影像處理(二)</h2>
+              <p class="catalog-desc">ISP(Image Signal Processing)，為影像訊號處理。此篇文章主要是想要介紹ISP基本介紹與處理影像的功能。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
             </div>
-            <!-- 卡片 5: 灰階卡 Q‑13 — 業界判定影像標準（技術報告）  -->
-            <div class="note-card">
-                <a href="./study_notes/gary_step_chart_study.html">
-                    <img src="./image/Study_note_image/gamma/Q13.webp" alt="Q-13 業界判定標準">
-                    <div class="note-card-content">
-                        <h3>(灰階卡) Q-13 在測試影像時的業界標準</h3>
-                        <p>本報告針對業界常用的「Q‑13 灰階卡 / 色階卡」作技術說明與實務導引，包含：Q‑13 的物理規格與量測參數、在影像擷取（掃描/數位拍攝）中如何作為色彩與調性（tone）判定標準、配合業界品質規範（FADGI、Metamorfoze、ISO 19264）時的檢測流程與接受準則，以及操作上常見問題與 QC（品質把關）檢核表。</p>
-                    </div>
-                </a>
+          </a>
+          <a href="study_notes/03-test_chart_introduction.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/test_chart/image-task-unified-1783330261-82ntd5e0.png" alt="影像調整與驗證圖表說明介紹" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-03</span>
             </div>
-
-            <!-- 卡片 6 : BLC 黑電平校正  -->
-            <div class="note-card">
-                <a href="./study_notes/blc_study.html">
-                    <img src="./image/Study_note_image/BLC/BLC.png" alt="BLC（黑電平校正）概念與原理">
-                    <div class="note-card-content">
-                        <h3>BLC（黑電平校正）概念與原理</h3>
-                        <p>了解為何影像訊號處理的第一步通常是黑電平校正，以及它對色彩和動態範圍的關鍵影響。</p>
-                    </div>
-                </a>
+            <div class="catalog-body">
+              <h2 class="catalog-title">影像調整與驗證圖表說明介紹</h2>
+              <p class="catalog-desc">介紹影像調整需要的圖表，以及它使用ISP調整與驗證的用途。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
             </div>
-
-            <!-- 卡片 7 : 燈具色溫與光譜（多光源燈箱）概念與原理  -->
-            <div class="note-card">
-                <a href="./study_notes/light_box_study.html">
-                    <img src="./image/Study_note_image/LightBox/多色溫燈箱.png" alt="燈具色溫與光譜（多光源燈箱）概念與原理">
-                    <div class="note-card-content">
-                        <h3>燈具色溫與光譜（多光源燈箱）概念與原理</h3>
-                        <p>了解燈箱色溫與光譜，以及它對影像調整關鍵影響。</p>
-                    </div>
-                </a>
+          </a>
+          <a href="study_notes/04-light_box_study.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/LightBox/多色溫燈箱.png" alt="燈具色溫與光譜（多光源燈箱）概念與原理" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-04</span>
             </div>
-
-            <!-- 卡片 8 : 影像調整與驗證圖表說明介紹  -->
-            <div class="note-card">
-                <a href="./study_notes/test_chart_introduction.html">
-                    <img src="./image/Study_note_image/test_chart/image-task-unified-1783330261-82ntd5e0.png" alt="影像調整與驗證圖表說明介紹">
-                    <div class="note-card-content">
-                        <h3>影像調整與驗證圖表說明介紹</h3>
-                        <p>介紹影像調整需要的圖表，以及它使用ISP調整與驗證的用途。</p>
-                    </div>
-                </a>
+            <div class="catalog-body">
+              <h2 class="catalog-title">燈具色溫與光譜（多光源燈箱）概念與原理</h2>
+              <p class="catalog-desc">了解燈箱色溫與光譜，以及它對影像調整關鍵影響。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
             </div>
-
-            <!-- 卡片 9: LDC 鏡頭畸變校正 -->
-            <div class="note-card">
-                <a href="./study_notes/LDC計算與說明.html">
-                    <img src="./image/Study_note_image/LDC/LDC_1.PNG" alt="LDC 鏡頭畸變校正">
-                    <div class="note-card-content">
-                        <h3>LDC 計算與說明</h3>
-                        <p>整理 LDC 的幾何原理、Brown-Conrady 模型、標定流程，以及在 ISP 調校中如何平衡畫質、視角與硬體成本。</p>
-                    </div>
-                </a>
+          </a>
+          <a href="study_notes/05-image_flow.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/image_flow/image_flow_2.jfif" alt="Image 影像轉換與說明" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-05</span>
             </div>
-
-            <!-- 卡片 10 : ISP 影像介紹及影像處理(一)  -->
-            <div class="note-card">
-                <a href="./study_notes/isp_tuneing_and_image_process_1.html">
-                    <img src="./image/Study_note_image/isp_tuneing_process/Gemini_Generated_Image.png" alt="ISP 影像介紹及影像處理">
-                    <div class="note-card-content">
-                        <h3>ISP 影像介紹及影像處理(一)</h3>
-                        <p>ISP(Image Signal Processing)，為影像訊號處理。此篇文章主要是想要介紹ISP基本介紹與處理影像的功能。</p>
-                    </div>
-                </a>
+            <div class="catalog-body">
+              <h2 class="catalog-title">Image 影像轉換與說明</h2>
+              <p class="catalog-desc">圖像信號處理（Image Signal Processor, ISP）的工作流程是將感測器（Sensor）輸出的原始數據（RAW Data）轉換為高品質數位影像的一系列複雜步驟，本文章說明RAW數據透過ISP轉換到RGB影像的過程與說明。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
             </div>
-            <!-- 卡片 11 : ISP 影像介紹及影像處理(二)  -->
-            <div class="note-card">
-                <a href="./study_notes/isp_tuneing_and_image_process_2.html">
-                    <img src="./image/Study_note_image/isp_tuneing_process/Gemini_Generated_Image.png" alt="ISP 影像介紹及影像處理">
-                    <div class="note-card-content">
-                        <h3>ISP 影像介紹及影像處理(二)</h3>
-                        <p>ISP(Image Signal Processing)，為影像訊號處理。此篇文章主要是想要介紹ISP基本介紹與處理影像的功能。</p>
-                    </div>
-                </a>
+          </a>
+          <a href="study_notes/06-Auto_Exposure.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/Auto_Exposure/AE曝光.jpg" alt="AE（自動曝光）概念及基本原理" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-06</span>
             </div>
-            <!-- 卡片 12 : ISP-壞點校正（DPC）  -->
-            <div class="note-card">
-                <a href="./study_notes/ISP_DPC.html">
-                    <img src="./image/Study_note_image/DPC/dpc_1.PNG" alt="ISP 壞點校正">
-                    <div class="note-card-content">
-                        <h3>ISP-壞點校正(DPC)</h3>
-                        <p>DPF(Defect Pixel Correction，壞點校正)，用於修復影像感測器（CMOS/CCD）上因製造缺陷或老化產生的亮點、暗點及彩點的技術。</p>
-                    </div>
-                </a>
+            <div class="catalog-body">
+              <h2 class="catalog-title">AE（自動曝光）概念及基本原理</h2>
+              <p class="catalog-desc">了解自動曝光(AE)的核心目標、曝光三要素，以及AE系統如何透過統計亮度來調整參數，確保畫面穩定。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
             </div>
-            <!-- 卡片 13 : 3D降噪與2D降噪  -->
-            <div class="note-card">
-                <a href="./study_notes/3D_2D_NR.html">
-                    <img src="./image/Study_note_image/DNR/dnr_4.png" alt="3D降噪與2D降噪">
-                    <div class="note-card-content">
-                        <h3>3D降噪與2D降噪</h3>
-                        <p>什麼是3D降噪和2D降噪？一個演算法如果只利用同幀圖像資訊，稱為2D降噪；利用前後幀資訊稱為3D降噪。</p>
-                    </div>
-                </a>
+          </a>
+          <a href="study_notes/07_AWB_計算與說明.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/AWB/AWB_1.png" alt="AWB 計算與說明" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-07</span>
             </div>
-            <!-- 卡片 14 : LSC 成因與說明  -->
-            <div class="note-card">
-                <a href="./study_notes/LSC成因與說明.html">
-                    <img src="./image/Study_note_image/LSC/lsc_1.png" alt="LSC ">
-                    <div class="note-card-content">
-                        <h3>LSC成因與說明 </h3>
-                        <p>說明Lens shading 出現的原因與校正的方式並說明。</p>
-                    </div>
-                </a>
+            <div class="catalog-body">
+              <h2 class="catalog-title">AWB 計算與說明</h2>
+              <p class="catalog-desc">從普朗克軌跡、白區邊界與權重設計，到增益係數公式與實務調校觀點，完整整理 AWB 的原理與應用。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
             </div>
-            <!-- 卡片 15 : MTF與SFR的差異與說明  -->
-            <div class="note-card">
-                <a href="./study_notes/MTF與SFR的差異與說明.html">
-                    <img src="./image/Study_note_image/test_chart/iso12233.webp" alt="MTF&SFR ">
-                    <div class="note-card-content">
-                        <h3>MTF與SFR的差異與說明數據 </h3>
-                        <p>MTF 與 SFR 的差異與測試詳細方法說明。</p>
-                    </div>
-                </a>
+          </a>
+          <a href="study_notes/08-blc_study.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/BLC/BLC.png" alt="BLC（黑電平校正）概念與原理" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-08</span>
             </div>
-            <!-- 卡片 16 : WDR 與 HDR 的差異與說明  -->
-            <div class="note-card">
-                <a href="./study_notes/WDR與HDR差異與說明.html">
-                    <img src="./image/Study_note_image/WDR_HDR/wdr_hdr_1.png" alt="MTF&SFR ">
-                    <div class="note-card-content">
-                        <h3>WDR vs HDR：ISP 影像訊號處理與計算機制 </h3>
-                        <p>在 ISP領域中，WDR（寬動態範圍） 與 HDR（高動態範圍） 都是為了解決高反差光線環境下的明暗細節保留問題，在此說明兩者的不同。</p>
-                    </div>
-                </a>
+            <div class="catalog-body">
+              <h2 class="catalog-title">BLC（黑電平校正）概念與原理</h2>
+              <p class="catalog-desc">了解為何影像訊號處理的第一步通常是黑電平校正，以及它對色彩和動態範圍的關鍵影響。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
             </div>
-            <!-- 卡片 17 : imatest 操作與說明  -->
-            <div class="note-card">
-                <a href="./study_notes/imatest_introduction.html">
-                    <img src="./image/Study_note_image/test_chart/imatest_logo.png" alt="Imatest 操作與說明">
-                    <div class="note-card-content">
-                        <h3>Imatest 操作與說明 </h3>
-                        <p>Imatest 與 Image Engineering 等專業廠商，針對手機、汽車、醫療及安全監控等多元產業，研發出各類測試圖卡、照明設備以及自動化測量軟體。文件詳細列出了如解析度、色彩準確度、動態範圍及畸變等關鍵性能指標的評估方法。</p>
-                    </div>
-                </a>
-            </div>    
-            <!-- 卡片 18 : Demosaic（去馬賽克）轉換與深度解析  -->
-            <div class="note-card">
-                <a href="./study_notes/Demosaic_study.html">
-                    <img src="./image/Study_note_image/Demosaic/Demosaic_3.PNG" alt="Demosaic（去馬賽克）轉換與深度解析">
-                    <div class="note-card-content">
-                        <h3>Demosaic（去馬賽克）轉換與深度解析 </h3>
-                        <p>去馬賽克 (Demosaic) 是圖像信號處理（ISP）管線中不可或缺的步驟，其核心任務是將感測器輸出的單色「馬賽克」數據轉換為全彩的 RGB 影像。</p>
-                    </div>
-                </a>
-            </div>      
-            <!-- 卡片 19 : Image 影像轉換與說明  -->
-            <div class="note-card">
-                <a href="./study_notes/image_flow.html">
-                    <img src="./image/Study_note_image/image_flow/image_flow_2.jfif" alt="Image 影像轉換與說明">
-                    <div class="note-card-content">
-                        <h3>Image 影像轉換與說明 </h3>
-                        <p>圖像信號處理（Image Signal Processor, ISP）的工作流程是將感測器（Sensor）輸出的原始數據（RAW Data）轉換為高品質數位影像的一系列複雜步驟，本文章說明RAW數據透過ISP轉換到RGB影像的過程與說明。</p>
-                    </div>
-                </a>
-            </div>                 
-            <!-- 卡片 20 : Teams IQ test flow (Video TMT (Test Management Tool) / Video Analyzer )  -->
-            <div class="note-card">
-                <a href="./study_notes/Teams_IQ_test_flow.html">
-                    <img src="./image/Study_note_image/Teams/logo.PNG" alt="Teams IQ test flow (Video TMT (Test Management Tool) / Video Analyzer )">
-                    <div class="note-card-content">
-                        <h3>Teams IQ Test Tool 調整流程與步驟 (IQ Test Tool) </h3>
-                        <p>根據 Microsoft Teams 官方文件（《Microsoft_Teams_VideoSpecification_5_0》）的說明，微軟在文中規定了影像解析度、畫質屬性與驅動程式相容性，旨在優化視訊通話的互操作性與使用者體驗。</p>
-                    </div>
-                </a>
-            </div>  
-            <!-- 卡片 21 : Gamma 曲線（Gamma Curve）的用途與計算方式  -->
-            <div class="note-card">
-                <a href="./study_notes/gamma_study_page.html">
-                    <img src="./image/Study_note_image/gamma/logo.jfif" alt="Gamma 曲線（Gamma Curve）的用途與計算方式">
-                    <div class="note-card-content">
-                        <h3>Gamma 曲線（Gamma Curve）的用途與計算方式</h3>
-                        <p>針對 Gamma 曲線（Gamma Curve） 的用途與計算方式，採用「觀念導入 -> 實務用途 -> 數學與硬體實現 -> 工具實作演練」的四階段說明。這能不只背公式，更能真正理解如何在調校（Tuning）時應用它。</p>
-                    </div>
-                </a>
-            </div>  
-            <!-- 卡片 22 : 光學鏡頭計算對焦距離的方式與原理  -->
-            <div class="note-card">
-                <a href="./study_notes/Focus_distance_explanation.html">
-                    <img src="./image/Study_note_image/lens_focus/logo.jfif" alt="光學鏡頭計算對焦距離的方式與原理">
-                    <div class="note-card-content">
-                        <h3>光學鏡頭計算對焦距離的方式與原理</h3>
-                        <p>光學鏡頭「最佳焦距（Optimal Focal Length）」並沒有單一公式，而是依據拍攝目標、空間限制、感光元件尺寸與光學成像原理來推算的結果。</p>
-                    </div>
-                </a>
-            </div>  
-            <!-- 卡片 23 : 影像醫療器材針對影像要求的測項與測試流程  -->
-            <div class="note-card">
-                <a href="./study_notes/Digital_Intraoral_Camera_IQ_test_flow.html">
-                    <img src="./image/Study_note_image/口腔鏡/logo.jfif" alt="影像醫療器材針對影像要求的測項與測試流程">
-                    <div class="note-card-content">
-                        <h3>影像醫療器材針對影像要求的測項與測試流程</h3>
-                        <p>醫療器材影像測試項目標準說明與測試步驟,建立在 市面上常見的數位口腔內視鏡影像的標準與測試流程進行說明。</p>
-                    </div>
-                </a>
-            </div> 
-            <!-- 卡片 24 : CPROC（Color Processing，色彩處理）說明  -->
-            <div class="note-card">
-                <a href="./study_notes/CPROC影像處理與說明.html">
-                    <img src="./image/Study_note_image/CPROC/cproc_cover.jpg" alt="CPROC（Color Processing，色彩處理）說明">
-                    <div class="note-card-content">
-                        <h3>CPROC（Color Processing，色彩處理）說明</h3>
-                        <p>在相機的影像信號處理（ISP）流程中，CPROC（Color Processing，色彩處理）通常位於色彩空間轉換與伽馬校正等核心基礎處理之後、輸出最終 RGB 影像前的階段。它是針對影像進行主觀畫質微調（Fine-tuning）與色彩風格化（Styling）的重要模組。</p>
-                    </div>
-                </a>
-            </div> 
+          </a>
+          <a href="study_notes/09-Demosaic_study.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/Demosaic/Demosaic_3.PNG" alt="Demosaic（去馬賽克）轉換與深度解析" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-09</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">Demosaic（去馬賽克）轉換與深度解析</h2>
+              <p class="catalog-desc">去馬賽克 (Demosaic) 是圖像信號處理（ISP）管線中不可或缺的步驟，其核心任務是將感測器輸出的單色「馬賽克」數據轉換為全彩的 RGB 影像。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="study_notes/10-ISP_DPC.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/DPC/dpc_1.PNG" alt="ISP-壞點校正(DPC)" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-10</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">ISP-壞點校正(DPC)</h2>
+              <p class="catalog-desc">DPF(Defect Pixel Correction，壞點校正)，用於修復影像感測器（CMOS/CCD）上因製造缺陷或老化產生的亮點、暗點及彩點的技術。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="study_notes/11-LSC成因與說明.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/LSC/lsc_1.png" alt="LSC成因與說明" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-11</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">LSC成因與說明</h2>
+              <p class="catalog-desc">說明Lens shading 出現的原因與校正的方式並說明。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="study_notes/12-ccm_study.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/CCM_1/24color_Lab.png" alt="CCM (色彩校正矩陣) 計算與說明" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-12</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">CCM (色彩校正矩陣) 計算與說明</h2>
+              <p class="catalog-desc">CCM 如何充當「翻譯官」，將 Sensor 的原始色彩轉換成符合人類視覺標準的顏色。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="study_notes/13-3D_2D_NR.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/DNR/dnr_4.png" alt="3D降噪與2D降噪" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-13</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">3D降噪與2D降噪</h2>
+              <p class="catalog-desc">什麼是3D降噪和2D降噪？一個演算法如果只利用同幀圖像資訊，稱為2D降噪；利用前後幀資訊稱為3D降噪。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="study_notes/14-MTF與SFR的差異與說明.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/test_chart/iso12233.webp" alt="MTF與SFR的差異與說明數據" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-14</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">MTF與SFR的差異與說明數據</h2>
+              <p class="catalog-desc">MTF 與 SFR 的差異與測試詳細方法說明。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="study_notes/15-WDR與HDR差異與說明.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/WDR_HDR/wdr_hdr_1.png" alt="WDR vs HDR：ISP 影像訊號處理與計算機制" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-15</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">WDR vs HDR：ISP 影像訊號處理與計算機制</h2>
+              <p class="catalog-desc">在 ISP領域中，WDR（寬動態範圍） 與 HDR（高動態範圍） 都是為了解決高反差光線環境下的明暗細節保留問題，在此說明兩者的不同。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="study_notes/16-LDC計算與說明.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/LDC/LDC_1.PNG" alt="LDC 計算與說明" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-16</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">LDC 計算與說明</h2>
+              <p class="catalog-desc">整理 LDC 的幾何原理、Brown-Conrady 模型、標定流程，以及在 ISP 調校中如何平衡畫質、視角與硬體成本。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="study_notes/17-CPROC影像處理與說明.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/CPROC/cproc_cover.jpg" alt="CPROC（Color Processing，色彩處理）說明" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-17</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">CPROC（Color Processing，色彩處理）說明</h2>
+              <p class="catalog-desc">在相機的影像信號處理（ISP）流程中，CPROC（Color Processing，色彩處理）通常位於色彩空間轉換與伽馬校正等核心基礎處理之後、輸出最終 RGB 影像前的階段。它是針對影像進行主觀畫質微調（Fine-tuning）與色彩風格化（Styling）的重要模組。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="study_notes/18-gamma_explanation.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/Q13/imatest_gary.png" alt="Imatest 在測試影像 Gamma 值時的角色" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-18</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">Imatest 在測試影像 Gamma 值時的角色</h2>
+              <p class="catalog-desc">Imatest 在測試影像 Gamma 值時，通常會使用 Q-13 標準測試圖表（或稱作灰階梯尺）。這個圖表的設計是用於量測相機的亮度響應，也就是相機如何將場景中的不同亮度值轉換為影像中的像素值。。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="study_notes/19-gamma_study_page.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/gamma/logo.jfif" alt="Gamma 曲線（Gamma Curve）的用途與計算方式" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-19</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">Gamma 曲線（Gamma Curve）的用途與計算方式</h2>
+              <p class="catalog-desc">針對 Gamma 曲線（Gamma Curve） 的用途與計算方式，採用「觀念導入 -&gt; 實務用途 -&gt; 數學與硬體實現 -&gt; 工具實作演練」的四階段說明。這能不只背公式，更能真正理解如何在調校（Tuning）時應用它。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="study_notes/20-gary_step_chart_study.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/gamma/Q13.webp" alt="(灰階卡) Q-13 在測試影像時的業界標準" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-20</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">(灰階卡) Q-13 在測試影像時的業界標準</h2>
+              <p class="catalog-desc">本報告針對業界常用的「Q‑13 灰階卡 / 色階卡」作技術說明與實務導引，包含：Q‑13 的物理規格與量測參數、在影像擷取（掃描/數位拍攝）中如何作為色彩與調性（tone）判定標準、配合業界品質規範（FADGI、Metamorfoze、ISO 19264）時的檢測流程與接受準則，以及操作上常見問題與 QC（品質把關）檢核表。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="study_notes/21-imatest_introduction.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/test_chart/imatest_logo.png" alt="Imatest 操作與說明" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-21</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">Imatest 操作與說明</h2>
+              <p class="catalog-desc">Imatest 與 Image Engineering 等專業廠商，針對手機、汽車、醫療及安全監控等多元產業，研發出各類測試圖卡、照明設備以及自動化測量軟體。文件詳細列出了如解析度、色彩準確度、動態範圍及畸變等關鍵性能指標的評估方法。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="study_notes/22-Teams_IQ_test_flow.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/Teams/logo.PNG" alt="Teams IQ Test Tool 調整流程與步驟 (IQ Test Tool)" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-22</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">Teams IQ Test Tool 調整流程與步驟 (IQ Test Tool)</h2>
+              <p class="catalog-desc">根據 Microsoft Teams 官方文件（《Microsoft_Teams_VideoSpecification_5_0》）的說明，微軟在文中規定了影像解析度、畫質屬性與驅動程式相容性，旨在優化視訊通話的互操作性與使用者體驗。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="study_notes/23-Focus_distance_explanation.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/lens_focus/logo.jfif" alt="光學鏡頭計算對焦距離的方式與原理" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-23</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">光學鏡頭計算對焦距離的方式與原理</h2>
+              <p class="catalog-desc">光學鏡頭「最佳焦距（Optimal Focal Length）」並沒有單一公式，而是依據拍攝目標、空間限制、感光元件尺寸與光學成像原理來推算的結果。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="study_notes/24-Digital_Intraoral_Camera_IQ_test_flow.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/Study_note_image/口腔鏡/logo.jfif" alt="影像醫療器材針對影像要求的測項與測試流程" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">IQ-24</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">影像醫療器材針對影像要求的測項與測試流程</h2>
+              <p class="catalog-desc">醫療器材影像測試項目標準說明與測試步驟,建立在 市面上常見的數位口腔內視鏡影像的標準與測試流程進行說明。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
         </div>
-        <section id="demo_section">
-        <div class="title-wrapper">
-            <h1 class="page-title">ISP Tool 調整流程</h1>
-        </div>
-        <div class="notes-grid">
-            <!-- 卡片 1 : STM-32 IQ Tune  -->
-            <div class="note-card">
-                <a href="./study_notes/STM-32_IQ_tune_flow.html">
-                    <img src="./image/Study_note_image/STM_32/stm_A.PNG" alt="STM-32 IQ Tune ">
-                    <div class="note-card-content">
-                        <h3>STM-32 IQ Tune </h3>
-                        <p>說明STM-32 IQ Tune 的流程，依照STM提供的tunning 文件。</p>
-                    </div>
-                </a>
-            </div>
-            <!-- 卡片 2 : SigmaStar IQ Tune  -->
-            <div class="note-card">
-                <a href="./study_notes/sigmastar_iq_tune_flow.html">
-                    <img src="./image/Study_note_image/sigmastar/logo.PNG" alt="SigmaStar IQ Tune 參數與調整步驟">
-                    <div class="note-card-content">
-                        <h3>SigmaStar IQ Tune 參數與調整步驟 </h3>
-                        <p>使用 SigmaStar IQ Tool 進行影像調整是一個系統性的過程，涵蓋了從硬體連線、基礎校正到細部畫質調優的完整流程。</p>
-                    </div>
-                </a>
-            </div>  
-            <!-- 卡片 3 : ESP32-P4 IQ Tune Tool  -->
-            <div class="note-card">
-                <a href="./study_notes/esp_isp_tuning_tool_flow.html">
-                    <img src="./image/Study_note_image/esp_32_p4/esp_isp_tuning_tool/logo.PNG" alt="ESP32-P4 IQ Tune Tool 使用說明與步驟">
-                    <div class="note-card-content">
-                        <h3>ESP32-P4 IQ Tune Tool 使用說明與步驟 </h3>
-                        <p>ESP ISP 調優工具（ESP ISP Tuning Tool）提供了完整的影像品質（IQ）調優方案，涵蓋 線上參數調優（Live Tuning）、離線參數標定（Calibration） 以及 圖像處理與分析工具。</p>
-                    </div>
-                </a>
-            </div>  
-            <!-- 卡片 4 : ESP32-P4 IQ Tune  -->
-            <div class="note-card">
-                <a href="./study_notes/esp_32_p4_IQ_tune_flow.html">
-                    <img src="./image/Study_note_image/esp32/logo.PNG" alt="ESP32-P4 IQ Tune 參數與調整步驟">
-                    <div class="note-card-content">
-                        <h3>ESP32-P4 IQ Tune 參數與調整步驟 </h3>
-                        <p>此說明 ESP ISP 影像處理演算法的所有可調參數。IPA 是一個管線化（pipeline）的影像處理框架，由多個演算法模組組成。</p>
-                    </div>
-                </a>
-            </div> 
-            <!-- 卡片 5 : ESP32-P4 IQ json file param  -->
-            <div class="note-card">
-                <a href="./study_notes/esp_IQ_param_instructions.html">
-                    <img src="./image/Study_note_image/esp_32_p4/esp_iq_param/esp_iq_param_1.PNG" alt="ESP32-P4 IQ param 參數說明">
-                    <div class="note-card-content">
-                        <h3>ESP32-P4 IQ Json file param 參數說明 </h3>
-                        <p>此說明 Espressif 影像處理演算法元件提供一系列影像處理演算法, 在IQ Json File 中 每個參數的說明與調整範圍。</p>
-                    </div>
-                </a>
-            </div> 
-            <!-- 卡片 6 : RockChip IQ tune flow (Tuning IQ Tool)  -->
-            <div class="note-card">
-                <a href="./study_notes/RockChip_IQ_tune_flow.html">
-                    <img src="./image/Study_note_image/rockchip/logo.JPG" alt="RockChip IQ tune flow (Tuning IQ Tool)">
-                    <div class="note-card-content">
-                        <h3>RockChip IQ Tool 調整流程與步驟 (Tuning IQ Tool) </h3>
-                        <p>根據 Rockchip 官方文件（《Rockchip IQ Tools Guide》、《Rockchip Color Optimization Guide》等）的說明，Rockchip ISP 的圖像品質（IQ）調校與優化整體流程操作說明。</p>
-                    </div>
-                </a>
-            </div>  
-            <!-- 卡片 7 : Infinite-ISP 調適工具 (Tuning Tool)  -->
-            <div class="note-card">
-                <a href="./study_notes/infinite_isp_tool.html">
-                    <img src="./image/Study_note_image/esp32/logo_1.PNG" alt="Infinite-ISP 調適工具 (Tuning Tool)">
-                    <div class="note-card-content">
-                        <h3>Infinite-ISP 調適工具 (Tuning Tool)操作流程 </h3>
-                        <p>Infinite-ISP 調適工具 (Tuning Tool) v1.1 的操作流程，該軟體專為優化相機影像處理流水線的效能而設計。工具涵蓋黑電位校準、白平衡計算及色彩校正矩陣等關鍵技術。</p>
-                    </div>
-                </a>
-            </div>  
-            <!-- 卡片 8 : STM-32 IQ 影像參數說明  -->
-            <div class="note-card">
-                <a href="./study_notes/STM-32_IQ_參數說明.html">
-                    <img src="./image/Study_note_image/STM_32/IQ_logo.PNG" alt="STM-32 IQ 影像參數說明">
-                    <div class="note-card-content">
-                        <h3>STM-32 IQ 影像參數說明 </h3>
-                        <p>ov08f10.yaml 是由 STM32 ISP IQTune 工具針對 OmniVision OV08F10 感測器在 STM32 DCMIPP（數位攝像機記憶體介面像素處理器）IPA（影像處理演算法）環境下自動產生的 YAML 格式配置文件。</p>
-                    </div>
-                </a>
-            </div>  
-        </div>
-        </section>            
-        <section id="demo_section">
-        <div class="title-wrapper">
-            <h1 class="page-title">軟體演示</h1>
-        </div>
-        <div class="notes-grid">
-            <!-- 卡片 1 : lens shadding test  -->
-            <div class="note-card">
-                <a href="./study_notes/lens_shading_test.html">
-                    <img src="./image/Study_note_image/isp_tuneing_process/lsc_3.png" alt="Lens shadding 演示 ">
-                    <div class="note-card-content">
-                        <h3>Lens Shading & 光學偏移模擬演示</h3>
-                        <p>這是一個使用 HTML5 與 JavaScript 製作的單一檔案動態演示。它將光學色散與透鏡聚焦轉化為實際的 Lens Shading（鏡頭邊角失光/暗角） 物理成像演示。</p>
-                    </div>
-                </a>
-            </div>
-            <!-- 卡片 2 : gamma test  -->
-            <div class="note-card">
-                <a href="./study_notes/gamma_test.html">
-                    <img src="./image/Study_note_image/isp_tuneing_process/gamma_2.png" alt="gamma 演示 ">
-                    <div class="note-card-content">
-                        <h3>Gamma 演示</h3>
-                        <p>這是一個使用 HTML5 與 JavaScript 製作的單一檔案動態演示。程式完全模擬了感光元件（Sensor）輸出的原始線性（Linear）暗淡影像，穿過中央可調的 Gamma Transfer 非線性轉換曲線後，在右側生成符合人類肉眼視覺知覺（較明亮、對比正確）的影像。</p>
-                    </div>
-                </a>
-            </div>
-            <!-- 卡片 3 : AWB test  -->
-            <div class="note-card">
-                <a href="./study_notes/awb_test.html">
-                    <img src="./image/Study_note_image/isp_tuneing_process/AWB.jpg" alt="AWB 演示 ">
-                    <div class="note-card-content">
-                        <h3>AWB 演示</h3>
-                        <p>這是一個使用 HTML5 與 JavaScript 製作的單一檔案動態演示。這個程式利用了 CSS 的 backdrop-filter（背景濾鏡）與 mix-blend-mode（混合模式）技術，在不損壞原始圖片的情況下，透過三個滑桿（R、G、B）即時改變覆蓋層的顏色，從而達到模擬影像色彩調整的效果。</p>
-                    </div>
-                </a>
-            </div>
-            <!-- 卡片 4 : CCM test  -->
-            <div class="note-card">
-                <a href="./study_notes/ccm_test.html">
-                    <img src="./image/Study_note_image/isp_tuneing_process/ccm_7.png" alt="CCM 演示 ">
-                    <div class="note-card-content">
-                        <h3>CCM 演示</h3>
-                        <p>這個程式使用 HTML5 Canvas 搭配 JavaScript 的 ImageData（像素級處裡） 來實現。只要滑桿一變動，就會即時將原始圖片像素透過 CCM 矩陣轉換，並渲染出結果。</p>
-                    </div>
-                </a>
-            </div>
-            <!-- 卡片 5 : LDC test  -->
-            <div class="note-card">
-                <a href="./study_notes/LDC_test.html">
-                    <img src="./image/Study_note_image/isp_tuneing_process/ldc_1.png" alt="LDC 演示 ">
-                    <div class="note-card-content">
-                        <h3>LDC 演示</h3>
-                        <p>它包含一個預設的棋盤格畫面（最適合觀察畸變），並提供一個滑桿，讓您可以即時從桶狀畸變（廣角鏡頭）調整到枕狀畸變（長焦鏡頭），完美重現校正前的變形與校正後的還原過程。</p>
-                    </div>
-                </a>
-            </div>
-            <!-- 卡片 6 : 曝光三元素 test  -->
-            <div class="note-card">
-                <a href="./study_notes/AE_test.html">
-                    <img src="./image/Study_note_image/Auto_Exposure/曝光三要素.jpg" alt="曝光三元素 演示 ">
-                    <div class="note-card-content">
-                        <h3>曝光三元素 演示</h3>
-                        <p>使用者調整三個滑桿時，畫布上的「主體、背景、動態模糊、噪點（雜訊）」會即時連動變化。</p>
-                    </div>
-                </a>
-            </div>
-            <!-- 卡片 7 : HUV test  -->
-            <div class="note-card">
-                <a href="./study_notes/HUV_test.html">
-                    <img src="./image/Study_note_image/isp_tuneing_process/huv_4.png" alt="HUV 演示 ">
-                    <div class="note-card-content">
-                        <h3>HUV 演示</h3>
-                        <p>使用 HTML5 Canvas 進行像素級（Pixel-level）的色彩空間轉換（RGB 轉 HSV），再疊加數位感光度的雜訊演算法。使用者調整三個滑桿時，畫布上的「色調, 飽和度, 明度」會即時連動變化。</p>
-                    </div>
-                </a>
-            </div>
-            <!-- 卡片 8 : focus & Zoom test  -->
-            <div class="note-card">
-                <a href="./study_notes/focus_Zoom_test.html">
-                    <img src="./image/Study_note_image/test_chart/focus_zoom.png" alt="Focus & Zoom 演示 ">
-                    <div class="note-card-content">
-                        <h3>Focus & Zoom 演示</h3>
-                        <p>使用 CSS 3D Transform（處理 Zoom 的大小透視） 結合 CSS SVG Filter（處理最真實的光學鏡頭景深模糊，而非一般的模糊）。。使用者調整三個滑桿時，畫布上的「焦距, 變焦, 光圈」會即時連動變化。</p>
-                    </div>
-                </a>
-            </div>
-            <!-- 卡片 9 : SFR & MTF test  -->
-            <div class="note-card">
-                <a href="./study_notes/SFR_MTF_test.html">
-                    <img src="./image/Study_note_image/SFR_MTF/SFR_MTF_1.PNG" alt="SFR & MTF 演示 ">
-                    <div class="note-card-content">
-                        <h3>SFR & MTF 演示</h3>
-                        <p>本工具依據 ISO 12233 標準，模擬從「擷取斜邊」到「傅立葉轉換」輸出 SFR 曲線的完整四步驟。</p>
-                    </div>
-                </a>
-            </div>
-            <!-- 卡片 10 : WDR & HDR test  -->
-            <div class="note-card">
-                <a href="./study_notes/WDR_HDR_test_1.html">
-                    <img src="./image/Study_note_image/WDR_HDR/wdr_hdr_3.png" alt="WDR & HDR 演示 ">
-                    <div class="note-card-content">
-                        <h3>WDR & HDR 演示</h3>
-                        <p>本工具深入理解 ISP 中兩種動態範圍處理技術的本質差異。透過即時模擬，看見多幀融合與色調映射如何在計算流程中各司其職。</p>
-                    </div>
-                </a>
-            </div>
-            <!-- 卡片 11 : Demosaic test  -->
-            <div class="note-card">
-                <a href="./study_notes/Demosaic_test.html">
-                    <img src="./image/Study_note_image/Demosaic/Demosaic_1.PNG" alt="Demosaic 演示 ">
-                    <div class="note-card-content">
-                        <h3>Demosaic 演示</h3>
-                        <p>本工具深入理解雙線性插值、邊緣導向插值、色差相關性三種演算法的處理差異</p>
-                    </div>
-                </a>
-            </div>
-            <!-- 卡片 12 : Lens Shading校正互動 test  -->
-            <div class="note-card">
-                <a href="./study_notes/lens_shading .html">
-                    <img src="./image/Study_note_image/LSC/logo_1.PNG" alt="Lens Shading校正互動演示 ">
-                    <div class="note-card-content">
-                        <h3>Lens Shading校正互動演示</h3>
-                        <p>本工具將帶你深入剖析陰影產生的物理成因，並透過即時動態 17x17 Mesh Gain 圖表與畫素級處理，親自體驗演算法補償的震撼效果！</p>
-                    </div>
-                </a>
-            </div>
-            <!-- 卡片 13 : 定焦鏡頭2D尺寸互動說明 -->
-            <div class="note-card">
-                <a href="./study_notes/lens_2d_dimensions.html">
-                    <img src="./image/Study_note_image/lens/Lens_2D.PNG" alt="定焦鏡頭2D尺寸與機構參數互動說明">
-                    <div class="note-card-content">
-                        <h3>定焦鏡頭 2D 尺寸與機構參數</h3>
-                        <p>點選完整定焦鏡頭尺寸圖上的視場角、TTL、BFL、螺紋、定位柱與通光孔，直接對應光學及機構設計位置。</p>
-                    </div>
-                </a>
-            </div>
-            <!-- 卡片 14 : 景深與超焦距互動計算器 -->
-            <div class="note-card">
-                <a href="./study_notes/Depth_of_field_calculator_test.html">
-                    <img src="./image/Study_note_image/lens_focus/test_logo.PNG" alt="景深與超焦距互動計算器">
-                    <div class="note-card-content">
-                        <h3>景深與超焦距互動計算器</h3>
-                        <p>輸入焦距、光圈與允許彌散圓直徑，計算建議對焦距離；也可以查看不同對焦位置的近、遠景深變化。</p>
-                    </div>
-                </a>
-            </div>
-        </div>
-        </section>
-    </main>
+      </div>
+    </section>
+  </main>
 
-    <footer class="footer">
-        <div class="footer-grid">
-            <div class="footer-col">
-                <h4>網站導覽</h4>
-                <p>
-                    <a href="index.html">首頁</a>｜
-                    <a href="#">所有影片</a>｜
-                    <a href="#">所有筆記</a>｜
-                    <a href="index.html#about">關於我</a>｜
-                    <a href="contact.html">聯絡我</a>
-                </p>
-            </div>
-            <div class="footer-col">
-                <h4>在其他地方找到我</h4>
-                <div class="footer-socials">
-                    <a href="https://www.youtube.com/" target="_blank" aria-label="YouTube">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M21.582,6.186c-0.23-0.86-0.908-1.538-1.768-1.768C18.254,4,12,4,12,4S5.746,4,4.186,4.418 c-0.86,0.23-1.538,0.908-1.768,1.768C2,7.746,2,12,2,12s0,4.254,0.418,5.814c0.23,0.86,0.908,1.538,1.768,1.768 C5.746,20,12,20,12,20s6.254,0,7.814-0.418c0.861-0.23,1.538-0.908,1.768-1.768C22,16.254,22,12,22,12S22,7.746,21.582,6.186z M10,15.464V8.536L16,12L10,15.464z"/></svg>
-                    </a>
-                    <a href="https://www.instagram.com/" target="_blank" aria-label="Instagram">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12,2c-2.717,0-3.056,0.01-4.122,0.06c-1.065,0.05-1.79,0.217-2.428,0.465c-0.66,0.255-1.214,0.588-1.77,1.144 c-0.556,0.556-0.89,1.11-1.144,1.77C2.277,6.21,2.11,6.935,2.06,8.002C2.01,9.066,2,9.305,2,12s0.01,2.934,0.06,4.002 c0.05,1.065,0.217,1.79,0.465,2.428c0.255,0.66,0.588,1.214,1.144,1.77c0.556,0.556,1.11,0.89,1.77,1.144 c0.638,0.248,1.363,0.415,2.428,0.465c1.066,0.05,1.405,0.06,4.122,0.06s3.056-0.01,4.122-0.06 c1.065-0.05,1.79-0.217,2.428-0.465c0.66-0.255,1.214-0.588,1.77-1.144c0.556-0.556,0.89-1.11,1.144-1.77 c0.248-0.638,0.415-1.363,0.465-2.428c0.05-1.066,0.06-1.405,0.06-4.122s-0.01-2.934-0.06-4.002 c-0.05-1.065-0.217-1.79-0.465-2.428c-0.255-0.66-0.588-1.214-1.77-1.144C20.088,3.11,19.534,2.777,18.874,2.522 c-0.638-0.248-1.363-0.415-2.428-0.465C15.356,2.01,15.017,2,12,2z M12,7c-2.761,0-5,2.239-5,5s2.239,5,5,5s5-2.239,5-5 S14.761,7,12,7z M12,15c-1.657,0-3-1.343-3-3s1.343-3,3-3s3,1.343,3,3S13.657,15,12,15z M16.804,6.116 c-0.596,0-1.08,0.484-1.08,1.08s0.484,1.08,1.08,1.08c0.596,0,1.08-0.484,1.08-1.08S17.401,6.116,16.804,6.116z"/></svg>
-                    </a>
-                </div>
-            </div>
-            <div class="footer-col">
-                <h4>版權資訊</h4>
-                <p>© 2026 Sam Chen. All Rights Reserved.</p>
-            </div>
-        </div>
-    </footer>
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="index.html#about">關於我</a>
+        </nav>
+      </div>
 
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>

@@ -1,185 +1,135 @@
----
-version: alpha
-name: "Sam Chen 的生活探索 — 溫潤人文閱讀風設計系統"
-description: "以雪花白畫布、深灰藍人文字色與溫暖橘點綴構成的個人生活與知識探索網站設計系統，結合思源宋體與思源黑體，強調呼吸感、溫暖質感與清晰閱讀節奏。"
-colors:
-  bgCanvas: "#FDFDFD"
-  bgSurface: "#FFFFFF"
-  bgWarmSubtle: "#FFFBE6"
-  bgMediaDark: "#000000"
-  primaryDark: "#2C3E50"
-  textSecondary: "#6A737D"
-  textOnDark: "#FDFDFD"
-  accentOrange: "#E67E22"
-  accentOrangeHover: "#D35400"
-typography:
-  headingFont: "'Noto Serif TC', serif"
-  bodyFont: "'Noto Sans TC', sans-serif"
-  heroTitleSize: "3.8rem"
-  heroTitleMobileSize: "2.5rem"
-  sectionTitleSize: "2.5rem"
-  sectionTitleMobileSize: "2rem"
-  articleTitleSize: "1.6rem"
-  cardTitleSize: "1.4rem"
-  navBrandSize: "1.5rem"
-  taglineSize: "1.25rem"
-  bodySize: "1rem"
-  cardBodySize: "0.95rem"
-  aboutBodySize: "1.1rem"
-  headingWeight: "600"
-  bodyWeight: "400"
-  boldWeight: "700"
-  bodyLineHeight: "1.7"
-rounded:
-  none: "0px"
-  sm: "6px"
-  md: "8px"
-  pill: "50px"
-  full: "50%"
-spacing:
-  containerMaxWidth: "1100px"
-  heroContentMaxWidth: "800px"
-  sectionPaddingY: "80px"
-  sectionPaddingMobileY: "60px"
-  containerPaddingX: "20px"
-  navbarPadding: "15px 30px"
-  cardPadding: "20px"
-  gridGap: "30px"
-  articleGap: "40px"
-  aboutGap: "50px"
-components:
-  navbar:
-    background: "{colors.bgSurface}"
-    brandFont: "{typography.headingFont}"
-    brandColor: "{colors.primaryDark}"
-    linkColor: "{colors.primaryDark}"
-    linkHoverColor: "{colors.accentOrange}"
-    padding: "{spacing.navbarPadding}"
-  heroSection:
-    textColor: "{colors.textOnDark}"
-    titleFont: "{typography.headingFont}"
-    titleSize: "{typography.heroTitleSize}"
-    taglineSize: "{typography.taglineSize}"
-    contentMaxWidth: "{spacing.heroContentMaxWidth}"
-  ctaButton:
-    background: "{colors.accentOrange}"
-    hoverBackground: "{colors.accentOrangeHover}"
-    textColor: "{colors.textOnDark}"
-    fontWeight: "{typography.boldWeight}"
-    rounded: "{rounded.pill}"
-  pillarCard:
-    background: "{colors.bgSurface}"
-    titleFont: "{typography.headingFont}"
-    titleColor: "{colors.primaryDark}"
-    bodyColor: "{colors.textSecondary}"
-    padding: "{spacing.cardPadding}"
-    rounded: "{rounded.md}"
-  articleItem:
-    background: "{colors.bgSurface}"
-    titleFont: "{typography.headingFont}"
-    titleColor: "{colors.primaryDark}"
-    bodyColor: "{colors.textSecondary}"
-    linkColor: "{colors.accentOrange}"
-    padding: "{spacing.cardPadding}"
-    rounded: "{rounded.md}"
-    imageRounded: "{rounded.sm}"
-  aboutSection:
-    background: "{colors.bgWarmSubtle}"
-    textColor: "{colors.primaryDark}"
-    avatarRounded: "{rounded.full}"
-  footer:
-    background: "{colors.primaryDark}"
-    textColor: "{colors.textOnDark}"
-    headingFont: "{typography.headingFont}"
+# 設計系統規範 (DESIGN.md)：暗房與數位調光台風格
+**主題代號**：Darkroom & Digital Grading Suite  
+**適用專案**：ChromaOptics — 影像光學與色彩互動學習平台  
+**設計核心**：光學中性（Optical Neutrality）、精密儀器觸感（Tactile Precision）、無干擾沉浸體驗。
+
 ---
 
-## Overview
+## 1. 色彩系統 (Color System)
 
-「Sam Chen 的生活探索」採用**溫潤人文編輯風（Warm Editorial Minimalism）**設計語言。整體以潔淨的雪花白（`#FDFDFD`）作為主畫布，搭配深灰藍（`#2C3E50`）建立沈穩知性的品牌基調，並以溫暖橘（`#E67E22`）作為互動與行動呼籲（CTA）的視覺焦點。透過充裕的區塊留白、柔和陰影與中文字體的宋黑混排，營造出兼具專業技術筆記感與生活溫度感的個人品牌空間。
+在影像與色彩學中，UI 介面的顏色會直接影響人眼對畫面的判斷（同時對比效應）。因此本系統嚴格遵守**「無彩色介面（Achromatic UI）」**原則，將所有高飽和度色彩保留給教學畫布與光學模擬器。
 
-## Colors
+### 1.1 CSS 色彩變數定義 (`variables.css`)
+```css
+:root {
+  /* --- 背景層級 (Surfaces) --- */
+  --bg-canvas: #121212;        /* 最底層畫布：標準中性深灰，避免純黑帶來的強烈對比錯覺 */
+  --bg-panel: #1A1A1A;         /* 儀器面板與側邊欄底色 */
+  --bg-elevated: #242424;      /* 懸浮卡片、下拉選單、滑桿軌道底色 */
+  --bg-glass: rgba(26, 26, 26, 0.82); /* 毛玻璃遮罩（用於浮動數據HUD） */
 
-| 角色 | Token 名稱 | 色碼 | 使用說明 |
-| :--- | :--- | :--- | :--- |
-| 主畫布背景 | `bgCanvas` | `#FDFDFD` | 全站背景色（雪花白），降低純白刺眼感 |
-| 卡片與導覽列底色 | `bgSurface` | `#FFFFFF` | 導覽列、主題分類卡片、精選筆記卡片底色 |
-| 溫暖強調背景 | `bgWarmSubtle` | `#FFFBE6` | 「關於我」區塊專用淡米黃底色，與上下白色區塊形成溫馨區隔 |
-| 主品牌深色 / 標題字色 | `primaryDark` | `#2C3E50` | 全站主標題、卡片標題、導覽列文字、頁尾背景與 Hero 半透明遮罩基底 |
-| 預設內文字色 | `textSecondary` | `#6A737D` | 一般段落、卡片摘要與輔助說明文字 |
-| 強調色 / 互動主色 | `accentOrange` | `#E67E22` | CTA 按鈕底色、導覽列 Hover 狀態、文章「繼續閱讀」連結 |
-| 強調色懸停狀態 | `accentOrangeHover` | `#D35400` | CTA 按鈕 Hover 時加深色階，提供明確點擊回饋 |
-| 深底反白文字 | `textOnDark` | `#FDFDFD` | Hero 主視覺文字、CTA 按鈕文字、Footer 頁尾文字與社群圖示 |
+  /* --- 邊框與分隔線 (Borders & Dividers) --- */
+  --border-subtle: #2A2A2A;    /* 面板區塊分隔線 (1px solid) */
+  --border-strong: #3E3E3E;    /* 互動元件外框、聚焦狀態 */
+  --border-reticle: rgba(255, 255, 255, 0.15); /* 觀景窗十字準星與網格線 */
 
-- **Hero 遮罩疊加層**：`rgba(44, 62, 80, 0.5)`（以 `primaryDark` 疊加 50% 不透明度，確保背景照片上文字清晰可讀）。
+  /* --- 文字層級 (Typography) --- */
+  --text-primary: #F2F2F7;     /* 主要標題與核心數值（略帶柔和的亮白，不刺眼） */
+  --text-secondary: #98989D;   /* 參數標籤、次要說明 */
+  --text-muted: #5C5C60;       /* 禁用狀態、刻度尺標記 */
 
-## Typography
+  /* --- 互動與功能強調色 (UI Accents) --- */
+  --accent-primary: #FFFFFF;   /* 滑桿拇指(Thumb)、啟用狀態指示 */
+  --accent-hover: #D1D1D6;     /* 按鈕懸停狀態 */
+  --accent-active-bg: #2C2C2E; /* 選中項目的背景高亮 */
 
-- **Google Fonts CDN**：
-  ```html
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet">
-  ```
-- **標題字型（Serif）**：`Noto Serif TC`（字重 `600`），用於品牌名稱、Hero 主標題（`3.8rem` / 手機 `2.5rem`）、各區塊標題（`2.5rem` / 手機 `2rem`）、卡片與文章標題（`1.4rem`～`1.6rem`）與頁尾欄標題（`1.2rem`），賦予人文雜誌般的典雅氣質。
-- **內文字型（Sans-serif）**：`Noto Sans TC`（一般 `400`、粗體 `700`），行高 `1.7`，用於內文段落、導覽連結、按鈕與摘要文字，確保長時間閱讀與小字清晰度。
+  /* --- 語意與光學原色 (Optical & Status - 僅限模擬器與指示燈使用) --- */
+  --optical-red: #FF453A;      /* R 通道 / 過曝警告 (Clipping) */
+  --optical-green: #32D74B;    /* G 通道 / 準焦與正常曝光指示 */
+  --optical-blue: #0A84FF;     /* B 通道 / 冷色溫指示 */
+  --optical-amber: #FF9F0A;    /* 暖色溫指示 / 錄影中指示燈 */
+}
+```
 
-## Layout
+---
 
-- **頁面結構**：單欄垂直流式版面，依序由「頁首導覽列 → Hero 主視覺 → 最新影像 → 主題分類 → 精選筆記 → 關於我 → 頁尾」組成。
-- **核心容器**：`.container` 最大寬度 `1100px`、水平置中，桌機內距 `80px 20px`、手機內距 `60px 20px`。
-- **網格規範**：
-  - **主題分類（`.pillars-grid`）**：桌機 4 欄（`repeat(4, 1fr)`，間距 `30px`）→ 平板（`≤ 992px`）2 欄 → 手機（`≤ 768px`）1 欄。
-  - **精選筆記（`.articles-list` / `.article-item`）**：桌機左圖右文 `300px 1fr`（間距 `30px`）→ 平板（`≤ 992px`）`200px 1fr` → 手機（`≤ 768px`）單欄置中堆疊。
-  - **關於我（`.about-wrapper`）**：桌機左圖右文 `250px 1fr`（間距 `50px`）→ 手機（`≤ 768px`）單欄置中，頭像縮為 `180px`。
-  - **頁尾（`.footer-grid`）**：桌機 3 欄（`repeat(3, 1fr)`）→ 手機（`≤ 768px`）單欄置中堆疊。
+## 2. 字體排版規範 (Typography)
 
-## Elevation & Depth
+結合「現代幾何無襯線體」的易讀性，與「等寬字體」在顯示光圈、快門、色碼時的精密儀器感。
 
-本系統採用**輕盈低對比柔和陰影**來建立層次，避免厚重黑影：
-- **導覽列（Navbar）**：`0 2px 10px rgba(0, 0, 0, 0.05)`，配合 `position: sticky; top: 0; z-index: 100` 固定於頂部。
-- **靜態卡片（Pillar Card / Article Item）**：`0 4px 15px rgba(0, 0, 0, 0.05)`。
-- **卡片懸停狀態（Pillar Card Hover）**：`0 8px 25px rgba(44, 62, 80, 0.1)`，結合向上微幅浮起營造輕盈互動感。
-- **影片容器（Video Wrapper）**：`0 10px 20px rgba(0, 0, 0, 0.1)`，凸顯影音焦點。
-- **個人圓形頭像**：`0 0 20px rgba(0, 0, 0, 0.1)`，柔和光暈感。
+### 2.1 字體家族與載入
+* **UI 與內文字體**：`'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif`
+* **儀器數據與色碼字體**：`'JetBrains Mono', 'Fira Code', monospace`（**強制要求**：所有動態變化的數值都必須使用等寬字體，防止數字跳動時造成版面寬度抖動）。
 
-## Shapes
+### 2.2 字級與行高階梯
 
-- **卡片與媒體區塊**：統一使用溫和的 `8px` 圓角（卡片內部縮圖為 `6px`），兼顧現代俐落與親和力。
-- **行動呼籲按鈕（CTA Button）**：採用 `50px` 膠囊圓角（Pill Shape），在方形卡片群中形成視覺焦點。
-- **個人頭像**：`50%` 正圓形，強化親近與溫暖感。
+| 用途 | 字級 (Size) | 字重 (Weight) | 字距 (Tracking) | 適用字體 |
+| :--- | :--- | :--- | :--- | :--- |
+| **實驗室主標題 (H1)** | `1.5rem` (24px) | `600` (SemiBold) | `-0.02em` | Sans-serif |
+| **控制面板標題 (H2)** | `0.875rem` (14px) | `600` (SemiBold) | `0.05em` (全大寫) | Sans-serif |
+| **內文與理論說明** | `0.9375rem` (15px) | `400` (Regular) | `0.01em` (行高 `1.65`) | Sans-serif |
+| **即時參數讀數** | `1.125rem` (18px) | `500` (Medium) | `0` | **Monospace** |
+| **刻度尺 / 標籤 (Label)** | `0.75rem` (12px) | `500` (Medium) | `0.04em` | **Monospace** |
 
-## Motion & Micro-interaction
+---
 
-- **統一轉場節奏**：所有互動轉場統一為 `0.3s ease`，平順而不浮誇。
-- **導覽連結**：Hover 時文字由 `#2C3E50` 平滑過渡至 `#E67E22`。
-- **主題分類卡片**：Hover 時向上位移 `translateY(-5px)` 並加深柔和陰影。
-- **CTA 按鈕**：Hover 時背景由 `#E67E22` 轉深為 `#D35400`。
-- **社群圖示與頁尾連結**：透過 `opacity`（`1 ↔ 0.7` 或 `0.8 ↔ 1`）提供柔和回饋。
+## 3. 空間佈局與光學格線 (Layout & Grid)
 
-## Voice & Content Strategy
+整個網站應像一套專業的桌面級非線性剪輯/調光軟體（如 DaVinci Resolve 或 Capture One），採用 **滿版視口工作站架構 (`100vh`)**。
 
-- **語氣定位**：真誠、溫暖、具探索精神且條理清晰；融合「生活旅行感性敘事」與「AI / 影像技術理性拆解」。
-- **標題策略**：善用適度 Emoji（🎬、✍️）與「中文｜英文」雙語副標（如 `最新影像｜Latest Story`、`精選筆記｜Featured Notes`），兼顧親切感與現代部落格質感。
-- **語言**：全面採用繁體中文（`lang="zh-Hant"`）。
+### 3.1 視口結構 (Viewport Architecture)
+* **頂部狀態列 (`48px` 高度)**：顯示專案名稱、當前實驗室路徑、環境光校準提示（例如：`18% Gray Calibrated` 指示燈）。
+* **左側模組導覽列 (`240px` 寬度)**：可收合，條列「相機光學篇」與「色彩理論篇」的實驗項目。
+* **中央工作區 (Flex 1)**：
+  * **視覺畫布區 (Viewport Canvas - 佔比 65%)**：周圍保留至少 `24px` 的 `--bg-canvas` 安全緩衝區，確保圖像邊緣不與控制面板緊貼。畫布角落可疊加半透明的觀景窗資訊（HUD），如 `ISO 400 | f/2.8 | 1/250s`。
+  * **調光控制台 (Grading Deck - 佔比 35%)**：網格化排列各種物理模擬滑桿、色輪與切換開關。
 
-## Components
+### 3.2 圓角與邊框規範 (Border & Radius)
+拒絕過度圓潤的消費級 App 風格，採用硬朗、精準的工業設計比例：
+* **面板與視窗容器**：`border-radius: 6px;`
+* **按鈕與數值顯示框**：`border-radius: 4px;`
+* **滑桿軌道**：`border-radius: 2px;`
+* **邊框線條**：統一使用 `1px solid var(--border-subtle)`，營造精密儀器拼裝的結構感。
 
-1. **黏性頂部導覽列（`.navbar`）**：白色底、左側宋體品牌名、右側粗體導覽連結；於 `≤ 768px` 改為垂直置中排列並取消 `sticky`。
-2. **全幅主視覺橫幅（`.hero-section`）**：滿版背景照（`background-size: cover; background-position: center`）、桌機高度 `40vh`（手機 `80vh`）、深灰藍 50% 遮罩、置中主副標語與 28px 社群 SVG 圖示列。
-3. **16:9 影音播放器（`.video-wrapper`）**：等比響應式黑底圓角容器搭配置中橘色膠囊 CTA 按鈕。
-4. **四宮格主題分類卡（`.pillar-card`）**：上方固定高度 `180px` 滿版裁切封面圖（`object-fit: cover`），下方 `20px` 內距文字區（宋體 H3 ＋ 簡短說明）。
-5. **橫向圖文精選筆記卡（`.article-item`）**：左側圓角封面圖、右側宋體標題＋摘要＋溫暖橘「繼續閱讀...」連結。
-6. **淡米黃關於我區塊（`#about`）**：滿版淡米黃底（`#FFFBE6`）內含左圓形頭像與右雙段自我介紹。
-7. **三欄深藍灰頁尾（`.footer`）**：深灰藍滿版底色，分為「網站導覽」、「在其他地方找到我（社群圖示）」與「版權資訊」三欄。
+---
 
-## Do's and Don'ts
+## 4. 核心互動元件規範 (UI Components)
 
-### Do's（建議做法）
-- 維持 **宋體（標題）＋ 黑體（內文）** 的字體階層，強化閱讀節奏。
-- 將溫暖橘（`#E67E22`）保留給 CTA 按鈕、重點連結與 Hover 狀態，讓視覺焦點集中。
-- 卡片與區塊間保持充裕留白（`30px`～`80px`），延續乾淨透氣的編輯風版面。
-- 新增子頁面（如 `study_notes.html`、`travel_log.html`）時，沿用相同的色票變數與導覽／頁尾結構。
+為了讓使用者在操作 HTML/CSS/JS 模擬器時有「轉動鏡頭環」或「推拉調光台推桿」的物理手感，定義以下元件樣式：
 
-### Don'ts（避免做法）
-- 不要使用純黑（`#000000`）作為大面積文字或背景色（影音播放器黑底除外），請以 `#2C3E50` 取代。
-- 不要同時導入過多高飽和霓虹色或雜亂漸層，以免破壞人文平靜感。
-- 不要使用尖銳 0px 直角重邊框或過深、擴散過大的投影，以免顯得生硬沉重。
-- 不要在手機版保留過高或過擠的橫向雙欄卡片，務必於 `768px` 斷點轉為單欄。
+### 4.1 調光台精密滑桿 (Precision Slider)
+* **軌道 (Track)**：高度 `4px`，底色 `--bg-elevated`。若為色溫或色相滑桿，軌道背景可直接顯示對應的物理光譜漸層（如 `2000K` 琥珀色 到 `10000K` 冰藍色）。
+* **滑塊 (Thumb)**：寬 `12px`、高 `20px` 的圓角矩形（模擬混音台/調光台實體推子），背景為 `--accent-primary`，中央有一條 `1px` 的深色刻痕。
+* **雙向微調設計**：
+  * 點擊數值標籤可直接輸入精準數字。
+  * **雙擊滑桿或標籤**：自動重設回預設基準值（如色溫重設回 `5600K` 日光標準）。
+
+### 4.2 數據讀數框 (Telemetry Readout Badge)
+* 外觀為內凹微暗的方框（`background: #0D0D0D`, `border: 1px solid var(--border-subtle)`）。
+* 數值與單位分離排版，例如：`5600` 為 `--text-primary`，後方的 `K` 為 `--text-muted`。
+
+### 4.3 觀景窗輔助線 (Viewfinder Overlays)
+* 在視覺模擬畫布上，提供可開關的「三分法網格線」、「安全框」或「色彩直方圖 (RGB Histogram)」。
+* 線條一律使用 `1px` 細線搭配 `var(--border-reticle)`，確保不遮擋主體色彩。
+
+---
+
+## 5. 動態與微互動規範 (Motion & Micro-interactions)
+
+光學與色彩的變化必須是「無延遲、線性且絲滑」的：
+1. **即時回饋無過渡 (Zero-Latency Manipulation)**：使用者拖曳滑桿改變光圈、ISO 或色溫時，畫面濾鏡的 CSS 變數更新 **不可** 加上 `transition`，必須 1:1 跟著滑鼠與手指即時反應。
+2. **狀態切換過渡 (UI State Transitions)**：面板收合、按鈕懸停、重設參數時，統一使用 `transition: all 0.18s cubic-bezier(0.2, 0, 0, 1);`，呈現乾淨俐落的機械阻尼感。
+3. **吸管取色游標 (Eyedropper Loupe)**：在白平衡校正模組中，滑鼠移入圖片時游標隱藏，改以一個放大鏡圓環跟隨，即時顯示游標下方像素的 `RGB` 與 `HEX` 數值。
+
+---
+
+## 6. 程式碼實作範例 (HTML/CSS 參考片段)
+
+以下展示一個符合本規範的「調光控制項」標準寫法：
+
+```html
+<div class="control-unit">
+  <div class="control-header">
+    <label for="kelvin-slider" class="control-label">COLOR TEMP (色溫)</label>
+    <div class="telemetry-badge" title="雙擊重設為 5600K">
+      <span id="kelvin-value" class="mono-num">5600</span><span class="unit">K</span>
+    </div>
+  </div>
+  <input type="range" id="kelvin-slider" class="grading-slider kelvin-track" min="2000" max="10000" value="5600" step="50">
+  <div class="ruler-ticks">
+    <span>2000K</span>
+    <span>5600K</span>
+    <span>10000K</span>
+  </div>
+</div>
+```

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BLC（黑電平校正）概念與原理 - Sam&#x27;s Study Notes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="stylesheet" href="../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../study_notes.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../index.html">HOME</a>
+          <span>/</span>
+          <a href="../study_notes.html">IQ STUDY</a>
+          <span>/</span>
+          <span class="breadcrumb__current">BLC（黑電平校正）概念與原理</span>
+        </nav>
+        <a href="../study_notes.html" class="article-back-link">← 返回 IQ 影像教學</a>
+      </div>
+
+      <article class="article-card-surface">
+<div class="container">
+        <h1>BLC（黑電平校正）概念與原理</h1>
+
+        <div class="video-embed video-embed--shorts">
+          <div class="video-embed__frame">
+            <iframe
+              src="https://www.youtube.com/embed/t8YEtErr_kY"
+              title="AE（自動曝光）概念及基本原理 YouTube 影片"
+              loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen>
+            </iframe>
+          </div>
+        </div>
+
+        <h2>1. 什麼是黑電平 (Black Level)？</h2>
+        <p>在理想情況下，當沒有光線進入相機感光元件（Sensor）時，輸出的影像應該是全黑的，像素值為 0。然而，由於<strong>暗電流（Dark Current）</strong>和<strong>電路偏移（Circuit Offset）</strong>等物理因素，即使在完全黑暗的環境下，Sensor 輸出的原始數據（Raw Data）也不會是 0，而是存在一個基礎的數值。這個基礎值就是「黑電平」。</p>
+
+        <h2>2. 為什麼需要黑電平校正 (BLC)？</h2>
+        <p>黑電平校正（Black Level Correction, BLC）是 ISP (Image Signal Processor) 流程中至關重要且通常是第一步的操作。其主要目的有：</p>
+        <ul>
+            <li><strong>避免色彩偏移</strong>：如果這個基礎的黑電平不被減去，影像的暗部會整體偏亮，並且可能因為 R, G, B 四個通道的黑電平不完全一致而產生色彩偏移（例如暗部偏紫、偏綠）。</li>
+            <div class="img-container">
+                <img src="../image/Study_note_image/BLC/BLC_4.webp" alt="色彩偏移" class="center-img">
+            </div>
+            <li><strong>確保動態範圍</strong>：不準確的黑電平會壓縮影像的有效動態範圍，使得最暗的細節無法被正確呈現。</li>
+            <div class="img-container">
+                <img src="../image/Study_note_image/BLC/BLC_5.webp" alt="確保動態範圍" class="center-img">
+            </div>
+            <li><strong>提供後續模組正確輸入</strong>：ISP 中的許多演算法，如白平衡（AWB）、色彩校正（CCM）、Gamma 校正等，都假設輸入的信號是從 0 開始的。錯誤的黑電平會導致這些模組計算錯誤，產生連鎖反應。</li>
+            <div class="img-container">
+                <img src="../image/Study_note_image/BLC/BLC_6.webp" alt="提供後續模組正確輸入" class="center-img">
+            </div>
+        </ul>
+
+        <div class="info-box">
+            <p><strong>簡單比喻：</strong> 就像體重計在沒人站上去時，指針沒有歸零，而是指在 1 公斤。那麼每個人量出來的體重都會多 1 公斤。BLC 的作用就是先把這基礎的 1 公斤扣掉，讓測量回歸準確。
+            </p>
+        </div>
+
+        <h2>3. 黑電平的來源與校正方式</h2>
+        <p>Sensor 廠商通常會在感光區域周圍設計一些被物理遮蔽的像素，稱為<strong>光學黑區 (Optical Black, OB)</strong>。這些像素理論上不會接收到任何光線，它們的輸出值就直接反映了當前的黑電平。</p>
+
+        <h3>校正方式主要分為兩種：</h3>
+        <ul>
+            <li>
+                <strong>靜態黑電平校正 (Static BLC)</strong>
+                <p>在相機初始化或固定條件下，測量一組固定的黑電平值，並將其寫入參數。在處理每一幀影像時，直接減去這個固定的值。這種方式簡單快速，但無法應對因溫度、曝光時間變化而導致的黑電平浮動。</p>
+                <div class="img-container">
+                    <img src="../image/Study_note_image/BLC/BLC_2.webp" alt="靜態黑電平校正" class="center-img">
+                </div>
+                <p><code>Output_Pixel = Input_Pixel - Static_Black_Level</code></p>
+            </li>
+            <li>
+                <strong>動態黑電平校正 (Dynamic BLC)</strong>
+                <p>利用 Sensor 的 OB 區，實時計算每一幀影像的平均黑電平，然後從有效像素區域減去這個動態計算出的值。這種方式能更精準地校正隨環境變化的黑電平，是目前主流的做法。</p>
+                <div class="img-container">
+                    <img src="../image/Study_note_image/BLC/BLC_3.webp" alt="動態黑電平校正" class="center-img">
+                </div>
+                <p><code>Dynamic_Black_Level = Average(OB_Pixels)</code><br>
+                   <code>Output_Pixel = Input_Pixel - Dynamic_Black_Level</code></p>
+            </li>
+        </ul>
+
+        <h2>4. BLC 的挑戰與注意事項</h2>
+        <ul>
+            <li><strong>OB 區的穩定性</strong>：OB 區的平均值可能會因為噪點而有輕微波動。因此在計算時通常會加入平滑濾波（如 IIR filter），避免黑電平校正值劇烈跳動導致畫面閃爍。</li>
+            <li><strong>通道差異</strong>：Bayer 格式的 Sensor 有 R, Gr, Gb, B 四個通道，它們的黑電平可能不完全相同。精確的 BLC 需要對四個通道分別進行校正。</li>
+            <li><strong>過曝與漏光</strong>：在極端情況下，強光可能會「滲透」到 OB 區域，造成 OB 值異常升高，進而導致動態 BLC 計算錯誤。ISP 演算法需要有能力偵測並處理這種異常情況。</li>
+        </ul>
+
+        <div class="info-box">
+            <p><strong>總結：</strong> BLC 是保證影像品質的基石。一個穩定且準確的 BLC 模組，是實現優質色彩和寬廣動態範圍的第一步。它確保了影像信號從一個乾淨的「零點」開始，為後續所有 ISP 處理流程打下良好基礎。</p>
+        </div>
+
+    </div>
+
+    
+    <a href="#" id="back-to-top-btn" title="回到頂部">↑</a>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../js/article.js"></script>
+</body>
+</html>

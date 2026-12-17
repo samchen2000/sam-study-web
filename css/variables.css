@@ -1,0 +1,60 @@
+/* ==========================================================================
+   ChromaOptics / Sam Chen 的影像光學世界 — 設計系統變數 (DESIGN.md)
+   主題代號：Darkroom & Digital Grading Suite
+   ========================================================================== */
+:root {
+  /* --- 背景層級 (Surfaces) --- */
+  --bg-canvas: #121212;
+  --bg-panel: #1A1A1A;
+  --bg-elevated: #242424;
+  --bg-inset: #0D0D0D;
+  --bg-glass: rgba(26, 26, 26, 0.82);
+
+  /* --- 邊框與分隔線 (Borders & Dividers) --- */
+  --border-subtle: #2A2A2A;
+  --border-strong: #3E3E3E;
+  --border-reticle: rgba(255, 255, 255, 0.15);
+
+  /* --- 文字層級 (Typography) --- */
+  --text-primary: #F2F2F7;
+  --text-secondary: #98989D;
+  --text-muted: #5C5C60;
+
+  /* --- 互動與功能強調色 (Achromatic UI Accents) --- */
+  --accent-primary: #FFFFFF;
+  --accent-hover: #D1D1D6;
+  --accent-active-bg: #2C2C2E;
+
+  /* --- 語意與光學原色 (僅限模擬器、光譜與指示燈使用) --- */
+  --optical-red: #FF453A;
+  --optical-green: #32D74B;
+  --optical-blue: #0A84FF;
+  --optical-amber: #FF9F0A;
+
+  /* --- 遮罩與網格輔助變數 --- */
+  --overlay-scrim-strong: rgba(13, 13, 13, 0.88);
+  --overlay-scrim-mid: rgba(18, 18, 18, 0.62);
+  --overlay-scrim-soft: rgba(13, 13, 13, 0.32);
+  --reticle-line-soft: rgba(255, 255, 255, 0.07);
+  --lens-ring-tint: rgba(255, 255, 255, 0.02);
+
+  /* --- 光學色塊示範變數 (僅供色彩學教學色票使用) --- */
+  --swatch-red: #FF0000;
+  --swatch-pink: #FF8080;
+  --swatch-muted-rose: #C89696;
+  --swatch-gray-mid: #808080;
+  --swatch-yellow: #FFFF00;
+  --swatch-green: #00FF00;
+  --swatch-blue: #0000FF;
+
+  /* --- 字體家族 --- */
+  --font-sans: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* --- 圓角、間距與動態過渡 --- */
+  --radius-panel: 6px;
+  --radius-control: 4px;
+  --radius-track: 2px;
+  --container-max: 1200px;
+  --transition-ui: all 0.18s cubic-bezier(0.2, 0, 0, 1);
+}

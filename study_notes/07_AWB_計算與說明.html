@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AWB 計算與說明</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="stylesheet" href="../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../study_notes.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../index.html">HOME</a>
+          <span>/</span>
+          <a href="../study_notes.html">IQ STUDY</a>
+          <span>/</span>
+          <span class="breadcrumb__current">AWB 計算與說明</span>
+        </nav>
+        <a href="../study_notes.html" class="article-back-link">← 返回 IQ 影像教學</a>
+      </div>
+
+      <article class="article-card-surface">
+<main class="main-content">
+        <div class="container">
+            <h1>AWB 計算與說明</h1>
+
+            <div class="video-embed video-embed--shorts">
+              <div class="video-embed__frame">
+                <iframe
+                  src="https://www.youtube.com/embed/VRThV-nkF0I"
+                  title="AWB 計算與說明 YouTube 影片"
+                  loading="lazy"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowfullscreen>
+                </iframe>
+              </div>
+            </div>
+
+            <h2>AWB 在影像調校（Tuning）上的原理與技術說明</h2>
+            <p>在影像訊號處理（ISP）的調校實務中，自動白平衡（AWB）的調整是一門<strong>結合色度學、統計學與工程經驗的技術</strong>。調校的目的不是去改寫演算法的底層程式碼，而是透過設定「參數」與「臨界值」，讓 AWB 演算法能完美適應特定的感光元件（Sensor）與鏡頭（Lens）。</p>
+
+            <h3>一、 AWB 調校的核心硬體原理：為什麼必須調校？</h3>
+            <p>即使兩台相機使用完全相同的 AWB 演算法，只要換了鏡頭或感光元件，就必須重新調校。原因在於：</p>
+            <ul>
+                <li><strong>感光元件光譜響應（Sensor RGB Response）的差異</strong>：不同廠商（如 Sony、OMNIVISION、Smartsens）的感光元件，其 RGB 濾色片（CFA）對相同光源的敏感度不同。</li>
+                <li><strong>鏡頭透光與偏色（Lens Transmittance）</strong>：鏡頭玻璃鍍膜會對特定波長（如紅外光或藍紫光）有不同的衰減，且鏡頭邊緣會有暗角與偏色（Lens Shading）。</li>
+            </ul>
+            <blockquote>
+                <strong>💡 調校的本質</strong>：建立一個轉換矩陣與物理邊界，將當前「硬體看到的偏色世界」，校正對齊到「人類視覺認知的真實世界」。
+            </blockquote>
+
+            <h3>二、 AWB 調校的技術流程與四大核心模組</h3>
+            <p>AWB 的調校工作主要圍繞在 ISP 內部的四大核心技術模組進行設定：</p>
+            <div class="code-block"> [步驟 1: 靜態光源量測] ──> [步驟 2: 白區邊界設定] ──> [步驟 3: 權重與多光源判定] ──> [步驟 4: 動態平滑濾波]</div>
+
+            <h4>1. 靜態光源特徵點量測（Calibration / Golden Point Sampling）</h4>
+            <p>調校的第一步是在標準燈箱中，量測相機在各種單一光源下的 R/G 與 B/G 比值（稱為 <strong>Golden Points</strong>）。</p>
+            <ul>
+                <li><strong>實作技術</strong>：使用發射光譜符合 ISO 標準的燈箱，切換至少 5 到 7 種典型色溫：
+                    <ul>
+                        <li>超低色溫：Horizon（約 2300K，夕陽/燭光）</li>
+                        <li>低色溫：A 光源（約 2856K，鎢絲燈）</li>
+                        <li>中色溫：CWF / TL84（約 4000K-4150K，辦公室螢光燈）</li>
+                        <li>高色溫：D65（6500K，標準日光）</li>
+                        <li>超高色溫：D75 / Shade（7500K-9000K，陰影下或晴空藍天）</li>
+                    </ul>
+                    <img src="../image/Study_note_image/AWB/awb_light.webp" alt="色溫">
+                </li>
+                <li><strong>技術輸出</strong>：工程師會得到一組由低色溫排列到高色溫的坐標點，這群點連接起來就是該硬體的<strong>普朗克軌跡基準線</strong>。
+                    <img src="../image/Study_note_image/AWB/planckian_locus.jpg" alt="普朗克軌跡基準線">
+                </li>
+            </ul>
+
+            <h4>2. 白區邊界與限制範圍設計（White Zone Definition）</h4>
+            <p>由於現實中很少有完美的標準光源，拍出來的白點會偏離基準線。因此調校時必須在基準線周圍畫出「容許邊界」（通常在 ΔCx, ΔCy 或 R/G, B/G 空間中）。</p>
+            <ul>
+                <li><strong>高低色溫端的截斷（Truncation）</strong>：必須限制 K_r 與 K_b 的最大與最小值。例如：限制 K_r 最大只能放大到 2.5 倍，防止相機在極端紅光環境下（如舞台紅光）過度校正，把紅光拍成慘白色。</li>
+                <li><strong>多邊形框選（Polygon Tuning）</strong>：在二維坐標系上畫出一個多邊形（通常是六邊形或八邊形）。只有落在多邊形內部的像素才會被判定為「白點候選者」。</li>
+            </ul>
+
+            <h4>3. 權重矩陣與距離懲罰（Weight Matrix & Distance Penalty）</h4>
+            <p>為了防止非白色的彩色物體（如大面積黃色衣服或藍色天空）干擾白平衡，調校會引入距離權重機制。</p>
+            <ul>
+                <li><strong>點對線距離</strong>：計算某個像素的 (R/G, B/G) 坐標到普朗克軌跡線的幾何距離 d。</li>
+                <li><strong>權重函數（Weight Function）</strong>：
+                    <div class="formula">W = max(0, 1 - d / Dmax)</div>
+                    距離基準線越近，權重越接近 1；距離越遠，權重越低。當距離大於調校設定的臨界值 Dmax 時，權重直接歸零。
+                </li>
+                <li><strong>特殊色度空間過濾</strong>：調校時通常會結合 YUV 空間，剔除亮度過高已飽和的「死白點」，或亮度過低的「暗部雜訊點」。</li>
+            </ul>
+
+            <h4>4. 場景優先級與多光源權衡（Scenario Preference & Interpolation）</h4>
+            <p>當畫面上同時出現兩種光源（如窗外日光 D65 搭配室內黃光 A 光源），或者遇到大面積單色干擾時，調校工程師需要設定權衡策略：</p>
+            <ul>
+                <li><strong>多光源插值（Multi-light source Interpolation）</strong>：如果計算出的白點落在 A 光源與 D65 之間，演算法會根據兩者周邊像素的數量比例進行線性權重插值，找出一個過渡色溫，避免畫面顏色非黃即藍。</li>
+                <li><strong>色彩偏好調校（Color Preference）</strong>：這屬於主觀調校。例如在低色溫（暖黃光）環境下，如果完全遵循 R=G=B 的絕對校正，室內會變得像日光燈一樣冷白，失去溫馨感。調校工程師此時會故意<strong>保留部分色溫（保留約 10%~20% 的暖色調）</strong>，這在技術上稱為「溫暖保留（Warmth Keeping）」。</li>
+            </ul>
+
+            <h3>三、 進階 AWB 調校技術：動態收斂與穩定性</h3>
+            <p>在真實動態錄影或切換場景時，AWB 還需要調整以下控制時間與穩定性的技術參數：</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>調校技術項目</th>
+                        <th>說明與原理</th>
+                        <th>調校目的</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>動態收斂速度<br>(Convergence Speed)</strong></td>
+                        <td>設定 AWB 追蹤新光源的反應時間（通常以 Frame 幀數為單位）。</td>
+                        <td>防止從室內走到室外時，畫面色彩突然「瞬間閃爍」變色；調校通常會讓它在 10~20 幀內緩慢平滑地過渡。</td>
+                    </tr>
+                    <tr>
+                        <td><strong>時域濾波器<br>(Temporal Filter)</strong></td>
+                        <td>引入前幾幀的白平衡增益進行加權平均（如 IIR 濾波器）。</td>
+                        <td>消除環境中微小光線跳動（例如火光閃爍或螢光燈頻閃）造成的白平衡數值浮動。</td>
+                    </tr>
+                    <tr>
+                        <td><strong>動態範圍連動<br>(Gain & Bv Link)</strong></td>
+                        <td>根據環境光照度（Bv 值，Brightness Value）切換不同的白區範圍。</td>
+                        <td>在<strong>高光（戶外晴天）</strong>環境下，白區可以縮得很嚴格以求精準；在<strong>低光源（夜景/暗光）</strong>環境下，雜訊極大，此時必須把白區放大並高度依賴預設的色溫先驗知識，防止畫面色彩崩壞。</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>🛠️ 調校工程師的實務總結</h3>
+            <p>在業界中，AWB 調校是一個<strong>「數據量測為骨架，美學經驗為血肉」</strong>的過程：</p>
+            <ol>
+                <li>先在燈箱用<strong>標準數據</strong>畫出普朗克軌跡與白區（解決 80% 的標準場景）。</li>
+                <li>再針對<strong>極端實景</strong>（如大晴天的草地、佈滿黃色向日葵的花田、全黑背景下的霓虹燈）去微調權重與邊界臨界值（解決 20% 的偏色失效問題）。</li>
+                <li>最後透過<strong>溫暖保留參數</strong>，調配出符合品牌風格（如日系清透、德系濃郁或美系寫實）的最終色彩調性。</li>
+            </ol>
+
+            <h2>AWB 校正原理與公式</h2>
+            <p><strong>自動白平衡（AWB, Auto White Balance）的校正原理是透過消除環境光源的色溫影響，將影像中的白色與其他色彩還原至人眼在標準日光下所認知的真實色彩。</strong> 其核心機制為透過演算法估計環境光色彩，計算出紅（R）、綠（G）、藍（B）三通道的增益係數（Gains），並藉由矩陣運算重新調整每個像素的顏色。</p>
+
+            <h3>一、 AWB 的數學核心公式</h3>
+            <p>不論使用哪一種白平衡演算法，其最終的校正步驟都是對影像的 R、G、B 通道進行獨立的線性縮放（通常以 G 通道為基準，保持不變）：</p>
+            <div class="formula">R_new = K_r × R<br>G_new = K_g × G<br>B_new = K_b × B</div>
+            <p>其中 K_r, K_g, K_b 為<strong>校正增益係數值</strong>（Gains）。如果將 G 通道作為不變的參照基準（即令 K_g = 1），則公式可簡化為：</p>
+            <div class="formula">R_new = K_r × R<br>G_new = G<br>B_new = K_b × B</div>
+            <p><strong>校正的最終目標</strong>：使影像中原本屬於白色的區域，在校正後滿足 R_new = G_new = B_new 的中性灰/白色條件。</p>
+
+            <h3>二、 核心增益係數計算方法（三大經典演算法）</h3>
+            <h4>1. 灰度世界演算法（Gray World Algorithm）</h4>
+            <ul>
+                <li><strong>原理假設</strong>：在一幅色彩豐富的影像中，所有像素的 R、G、B 三通道的平均值應該趨近於同一個中性灰色值（常數 K）。
+                    <img src="../image/Study_note_image/AWB/gray_world_algorithm.jpg" alt="灰度世界演算法">
+                </li>
+                <li><strong>計算公式</strong>：
+                    <ol>
+                        <li>計算全圖各通道的平均值 R_mean、G_mean、B_mean：</li>
+                        <div class="formula">R_mean = (1 / N) ΣR, G_mean = (1 / N) ΣG, B_mean = (1 / N) ΣB</div>
+                        <li>設定目標灰色值（通常取 G 通道的平均值以保持亮度平衡）：K = G_mean</li>
+                        <li>計算增益係數：
+                            <div class="formula">K_r = G_mean / R_mean，K_g = 1，K_b = G_mean / B_mean</div>
+                        </li>
+                    </ol>
+                </li>
+            </ul>
+
+            <h4>2. 完美反射演算法（Perfect Reflection / White Patch Algorithm）</h4>
+            <ul>
+                <li><strong>原理假設</strong>：影像中最亮（反射率最高）的點是由高光或白色物體反射出來的，它完美反映了環境光源的顏色。
+                    <img src="../image/Study_note_image/AWB/perfect_reflection_algorithm.jpg" alt="完美反射演算法">
+                </li>
+                <li><strong>計算公式</strong>：
+                    <ol>
+                        <li>找出影像中亮度最大（或 R+G+B 總和最大）的前 M 個像素點（白色參考點）。</li>
+                        <li>計算這些點在各通道的平均值 R_max_mean、G_max_mean、B_max_mean。</li>
+                        <li>計算增益係數：
+                            <div class="formula">K_r = G_max_mean / R_max_mean，K_g = 1，K_b = G_max_mean / B_max_mean</div>
+                        </li>
+                    </ol>
+                </li>
+            </ul>
+
+            <h4>3. 色溫曲線與白點檢測法（現代商用 ISP 主流）</h4>
+            <ul>
+                <li><strong>原理假設</strong>：真實世界的光源（如蠟燭、日光、LED）都符合普朗克黑體輻射軌跡。在不同的色溫下，白點在色彩空間（如 R/G 與 B/G 坐標系）中會落在一條特定的「色溫曲線」上。
+                    <img src="../image/Study_note_image/AWB/color_temp_white_point_detection.jpg" alt="色溫曲線與白點檢測法">
+                </li>
+                <li><strong>運作流程</strong>：
+                    <ol>
+                        <li>統計影像中落於色溫曲線附近（白區/候選白點）的像素點。</li>
+                        <li>計算這群候選白點的平均坐標 (R_w, G_w, B_w)。</li>
+                        <li>計算增益：
+                            <div class="formula">K_r = G_w / R_w，K_b = G_w / B_w</div>
+                        </li>
+                    </ol>
+                </li>
+            </ul>
+
+            <h3>三、 AWB 演算法的侷限性與改進</h3>
+            <img src="../image/Study_note_image/AWB/AWB_1.png" alt="AWB 白平衡限制與改進示意">
+            <p>經典演算法在特定場景下容易失效：</p>
+            <ul>
+                <li><strong>大面積單色干擾</strong>：例如拍攝一片綠色草地，灰度世界法會誤把綠色當成灰色，導致校正後的照片嚴重「補色變紫」。</li>
+                <li><strong>現代改進方案</strong>：現代相機與手機的 ISP（影像訊號處理器）會引入<strong>權重機制</strong>、<strong>機器學習（AI AWB）</strong>以及<strong>場景辨識</strong>，自動排除大面積的樹葉、膚色等干擾，並限制增益係數不可超出合理的色溫區間。</li>
+            </ul>
+
+            <h3>💡 核心結論</h3>
+            <p>自動白平衡（AWB）的基本原理是<strong>透過估計環境光源，將 R、G、B 通道乘以各自的增益係數（Gains），使影像中的白色或中性灰色像素恢復 R = G = B 的平衡狀態</strong>。其中最基礎的計算公式為利用影像各通道的均值比值，即 <strong>K_r = G_mean / R_mean</strong> 與 <strong>K_b = G_mean / B_mean</strong> 來修正偏色。</p>
+
+            <h2>普朗克軌跡（Planckian Locus）色溫曲線</h2>
+            <h4>在影像訊號處理（ISP）與相機調校（Tuning）中，經典的灰度世界法容易因為大面積單色（如草地、藍天）而失效。</h4>
+            <h4>為了徹底解決這個問題，現代 ISP 普遍採用「普朗克軌跡（Planckian Locus）色溫曲線」結合「權重設計」來鎖定真實的白點。</h4>
+
+            <h3>一、 普朗克軌跡的量測方法：如何畫出那條曲線？</h3>
+            <p>在實驗室中，工程師不會直接用物理公式計算，而是透過實機量測來定義相機感光元件（Sensor）的色溫曲線。</p>
+            <ul>
+                <li><strong>1. 建立標準實驗環境</strong>
+                    <ul>
+                        <li>工具：標準燈箱（包含多種標準光源）、24色卡（Macbeth ColorChecker）或全白卡 / 18% 灰卡、色溫計。</li>
+                        <li>主要切換光源：
+                            <ul>
+                                <li>D65：標準平均日光（色溫約 6500K）</li>
+                                <li>D50 / TL84：正午陽光 / 商店螢光燈（色溫約 5000K / 4000K）</li>
+                                <li>A 光源：鎢絲燈 / 暖黃光（色溫約 2856K）</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </li>
+                <li><strong>2. 量測與坐標轉換步驟</strong>
+                    <ul>
+                        <li>將相機關閉 AWB（設為手動不調增益，即 (K_r = 1, K_b = 1)），在各個光源下拍攝標準灰卡。</li>
+                        <li>提取數值：讀取灰卡影像中央區域像素的 (R、G、B) 平均值。</li>
+                        <li>計算色彩比值：為了消除亮度干擾，將坐標空間投射到二維的比例空間（通常以 G 通道為分母）：
+                            <div class="formula">X = R / G，Y = B / G</div>
+                        </li>
+                        <li>繪製曲線：將每個光源下得到的 (R/G, B/G) 點連成一條平滑的弧線。這條在相機專屬坐標系上的線，就是該感光元件的普朗克軌跡（色溫曲線）。</li>
+                    </ul>
+                </li>
+            </ul>
+
+            <h3>二、 AWB 權重設計（Weighting Design）</h3>
+            <p>有了曲線後，當相機拍下一張隨機照片時，它會統計幾萬個像素的 (R/G, B/G) 分佈。此時必須透過權重矩陣（Weight Matrix）來篩選出「真正的白點」。</p>
+            <ul>
+                <li><strong>1. 空間劃分（框出白區）</strong>
+                    <p>工程師會在色溫曲線兩側加上上下限，形成一個「香蕉形」或「矩形」的候選白點區域（White Zone）。只有落在這個區域內的像素，才會被納入白平衡的計算。</p>
+                </li>
+                <li><strong>2. 權重分配邏輯</strong>
+                    <p>並非所有在白區內的點都有同等重要性。權重通常設計為 0 到 1 之間：</p>
+                    <ul>
+                        <li><strong>權重 = 1</strong>（核心區）：非常貼近色溫曲線的像素。代表它極有可能是受到標準光源照射的白色物體。</li>
+                        <li><strong>權重 = 0.5</strong>（邊緣區）：離曲線稍遠的像素。可能是稍微偏色的物體，需要降低它對整體白平衡的影響力。</li>
+                        <li><strong>權重 = 0</strong>（外部區）：遠離曲線的像素。例如綠色的草地或紅色的衣服，直接剔除，不參與計算。</li>
+                    </ul>
+                </li>
+            </ul>
+
+            <p><strong>量測色溫曲線</strong>：是用實驗室的標準燈，幫相機建立一條「什麼才是正常光」的標準地圖。</p>
+            <p><strong>設計權重機制</strong>：是讓相機在拍照時，自動過濾雜訊（大面積彩色物體），只看地圖範圍內的有效白點。</p>
+
+            <h2>普朗克色溫曲線轉換白平衡數據</h2>
+            <p>當硬體專屬的<strong>普朗克色溫曲線（Planckian Locus）</strong>與<strong>白區（White Zone）</strong>建立完成後，實際拍照時將已知的 (R/G, B/G) 轉換成白平衡校正數據的核心原理非常直覺：</p>
+            <blockquote>
+                <strong>💡 白點比值的「倒數」，就是白平衡增益（Gain）。</strong><br>
+                因為白點在目前光源下呈現 (R<sub>w</sub>/G<sub>w</sub>, B<sub>w</sub>/G<sub>w</sub>)，只要把整張圖的紅、藍通道分別乘上它的倒數，原本偏色的白色就會還原成 R = G = B。
+            </blockquote>
+
+            <h3>一、 ISP 實際執行的 5 個運算步驟</h3>
+
+            <h4>1. 畫面分塊統計（Grid Statistics）</h4>
+            <p>將經過 <strong>BLC（黑電平校正）</strong> 的線性 RAW 圖切成網格（例如 32 × 32 或 64 × 48 個區塊），計算每個區塊 i 的平均 (R<sub>i</sub>, G<sub>i</sub>, B<sub>i</sub>) 與比值：</p>
+            <div class="formula">rg<sub>i</sub> = R<sub>i</sub> / G<sub>i</sub>，bg<sub>i</sub> = B<sub>i</sub> / G<sub>i</sub></div>
+            <p>同時濾除<strong>過亮飽和（削頂）</strong>與<strong>過暗雜訊</strong>的區塊。</p>
+
+            <h4>2. 比對普朗克曲線，計算每個區塊的權重 W<sub>i</sub></h4>
+            <p>將每個有效區塊的 (rg<sub>i</sub>, bg<sub>i</sub>) 投射到普朗克曲線坐標系中：</p>
+            <ul>
+                <li>落在<strong>白區外</strong>（例如大面積綠草、紅衣）：權重 W<sub>i</sub> = 0（剔除）。</li>
+                <li>落在<strong>白區內</strong>：依該點到普朗克曲線的距離 d<sub>i</sub> 給定權重（越靠近曲線權重越接近 1）：
+                    <div class="formula">W<sub>i</sub> = max(0, 1 - d<sub>i</sub> / D<sub>max</sub>)</div>
+                </li>
+            </ul>
+
+            <h4>3. 加權平均得出當前光源的白點坐標 (rg<sub>est</sub>, bg<sub>est</sub>)</h4>
+            <p>把所有候選白點區塊依權重加權平均，得到這張畫面最終估測出的環境光源白點：</p>
+            <div class="formula">rg<sub>est</sub> = (Σ W<sub>i</sub> · rg<sub>i</sub>) / (Σ W<sub>i</sub>)，bg<sub>est</sub> = (Σ W<sub>i</sub> · bg<sub>i</sub>) / (Σ W<sub>i</sub>)</div>
+            <p><em>（若估測點超出高低色溫端點，會先進行截斷 Clamping，或投影回最近的普朗克曲線點。）</em></p>
+
+            <h4>4. 將 (rg<sub>est</sub>, bg<sub>est</sub>) 取倒數，求得白平衡增益 (K<sub>r</sub>, K<sub>g</sub>, K<sub>b</sub>)</h4>
+            <p>若以 G 通道為基準（K<sub>g</sub> = 1）：</p>
+            <div class="formula">K<sub>r</sub> = 1 / rg<sub>est</sub> = G<sub>w</sub> / R<sub>w</sub>，K<sub>g</sub> = 1，K<sub>b</sub> = 1 / bg<sub>est</sub> = G<sub>w</sub> / B<sub>w</sub></div>
+            <ul>
+                <li><strong>可選微調（主觀風格／動態穩定性）</strong>：
+                    <ul>
+                        <li><strong>溫暖保留（Warmth Keeping）</strong>：在低色溫下可適度微調 K<sub>r</sub> 或目標偏移量，保留約 10%～20% 暖色氛圍。</li>
+                        <li><strong>時域平滑（IIR 濾波）</strong>：錄影／預覽時與上一幀增益做平滑過渡，避免畫面閃爍。</li>
+                    </ul>
+                </li>
+            </ul>
+
+            <h4>5. 套用至全圖像素（並聯動 CCM / LSC）</h4>
+            <p>將 (K<sub>r</sub>, K<sub>g</sub>, K<sub>b</sub>) 寫入 ISP 的 WB Gain 暫存器，對全圖每個像素執行線性縮放：</p>
+            <div class="formula">R<sub>new</sub> = K<sub>r</sub> × R，G<sub>new</sub> = K<sub>g</sub> × G，B<sub>new</sub> = K<sub>b</sub> × B</div>
+
+            <h3>二、 實際數值計算範例（以暖黃 A 光源 2856K 為例）</h3>
+            <p>假設在室內鎢絲燈下，經過白區篩選與加權平均後，測得當前光源的白點坐標落在普朗克曲線的 A 光源附近：</p>
+            <ul>
+                <li><strong>已知白點比值</strong>：rg<sub>est</sub> = R/G = 1.60、bg<sub>est</sub> = B/G = 0.50</li>
+                <li><strong>畫面中的一張白紙</strong>：原始 RAW 像素值為 (R, G, B) = (160, 100, 50)（明顯偏紅偏黃）</li>
+            </ul>
+            <ol>
+                <li><strong>計算增益（取倒數）</strong>：
+                    <ul>
+                        <li>K<sub>r</sub> = 1 / 1.60 = 0.625</li>
+                        <li>K<sub>g</sub> = 1.000</li>
+                        <li>K<sub>b</sub> = 1 / 0.50 = 2.000</li>
+                    </ul>
+                </li>
+                <li><strong>套用至白紙像素</strong>：
+                    <ul>
+                        <li>R<sub>new</sub> = 0.625 × 160 = 100</li>
+                        <li>G<sub>new</sub> = 1.000 × 100 = 100</li>
+                        <li>B<sub>new</sub> = 2.000 × 50 = 100</li>
+                    </ul>
+                </li>
+                <li><strong>校正結果</strong>：白紙從偏黃的 (160, 100, 50) 成功還原為中性白 <strong>(100, 100, 100)</strong>。</li>
+            </ol>
+
+            <h3>三、 工程實務上 3 個關鍵細節</h3>
+            <ol>
+                <li><strong>增益正規化（Gain Normalization）</strong>：
+                    <ul>
+                        <li>上例中 K<sub>r</sub> = 0.625 &lt; 1，部分 ISP 硬體為避免高光提早裁切，要求所有通道增益皆 ≥ 1，做法是將三者同除以最小值 min(K<sub>r</sub>, K<sub>g</sub>, K<sub>b</sub>)。</li>
+                        <li>上例同除以 0.625 後變為 (K<sub>r</sub>, K<sub>g</sub>, K<sub>b</sub>) = (1.0, 1.6, 3.2)，三通道比例完全不變（仍滿足 R<sub>new</sub> = G<sub>new</sub> = B<sub>new</sub>），整體亮度再由 AE 協同平衡。</li>
+                    </ul>
+                </li>
+                <li><strong>管線順序不可顛倒</strong>：
+                    <ul>
+                        <li>必須先扣除 <strong>BLC（黑電平）</strong> 再計算 R/G、B/G 與套用 WB Gain；否則暗電流偏置會被一起放大，導致暗部嚴重偏色。</li>
+                    </ul>
+                </li>
+                <li><strong>反推色溫（CT）聯動其他模組</strong>：
+                    <ul>
+                        <li>得到 (rg<sub>est</sub>, bg<sub>est</sub>) 後，對照普朗克曲線上各 Golden Points 的位置即可插值算出當前色溫（如 3100K），同步聯動插值對應色溫的 <strong>LSC（鏡頭陰影校正）</strong> 與 <strong>CCM（色彩校正矩陣）</strong>。</li>
+                    </ul>
+                </li>
+            </ol>
+        </div>
+    </main>
+
+    
+
+    <a href="#" id="back-to-top-btn" title="回到頂部">↑</a>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../js/article.js"></script>
+</body>
+</html>

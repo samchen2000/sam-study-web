@@ -1,536 +1,420 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sam Chen 的生活探索</title>
-
-    <!-- 引入 Google Fonts 字體 -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet">
-
-    <style>
-        /* --- 全域設定 --- */
-        body, html {
-            margin: 0;
-            padding: 0;
-            font-family: 'Noto Sans TC', sans-serif;
-            background-color: #FDFDFD; /* 主背景色: 雪花白 */
-            color: #6A737D; /* 預設內文顏色: 中性灰 */
-            line-height: 1.7;
-        }
-
-        /* --- 頁首導覽列 --- */
-        .navbar {
-            background-color: #fff;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-            padding: 15px 30px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-        .navbar-brand {
-            font-family: 'Noto Serif TC', serif;
-            font-size: 1.5rem;
-            color: #2C3E50;
-            text-decoration: none;
-            font-weight: 600;
-        }
-        .nav-links a {
-            color: #2C3E50;
-            text-decoration: none;
-            margin-left: 25px;
-            font-weight: 700;
-            transition: color 0.3s ease;
-        }
-        .nav-links a:hover {
-            color: #E67E22;
-        }
-
-        /* --- 通用容器與標題樣式 --- */
-        .container {
-            max-width: 1100px;
-            margin: 0 auto;
-            padding: 80px 20px;
-        }
-
-        /* --- Hero Section 樣式 --- */
-        .hero-section {
-            /* 1. 背景圖片設定 */
-            /* 請將 'your-image-url.jpg' 替換成您自己的高畫質圖片網址 */
-            background-image: url('./image/index_image/image-task-unified-1783142426-a6anyg8s.png');
-            background-size: cover; /* 圖片填滿整個區塊 */
-            background-position: center; /* 圖片置中顯示 */
-            height: 40vh; /* 區塊高度佔螢幕可視高度的 90% */
-            
-            /* 2. Flexbox 置中內容 */
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-
-            /* 3. 為了疊加層，設定相對定位 */
-            position: relative;
-            color: #FDFDFD; /* 設定區塊內文字為雪花白，以確保在深色疊加層上的可讀性 */
-        }
-
-        /* 4. 半透明疊加層 (提升文字可讀性) */
-        .hero-section::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-color: rgba(44, 62, 80, 0.5); /* 使用深灰藍 (#2C3E50) 加上 50% 的透明度 */
-            z-index: 1; /* 確保疊加層在背景圖之上，內容之下 */
-        }
-
-        /* 5. 內容容器 */
-        .hero-content {
-            position: relative; /* 確保內容在疊加層之上 */
-            z-index: 2;
-            max-width: 800px; /* 限制內容最大寬度，避免文字過長 */
-            padding: 0 20px; /* 左右留白 */
-        }
-
-        /* 6. 主標題 (H1) */
-        .hero-title {
-            font-family: 'Noto Serif TC', serif; /* 使用思源宋體 */
-            font-size: 3.8rem; /* 設定大字體尺寸 */
-            font-weight: 600;
-            margin: 0 0 1rem 0; /* 與下方副標題的間距 */
-        }
-
-        /* 7. 副標題 (Tagline) */
-        .hero-tagline {
-            font-size: 1.25rem;
-            font-weight: 400;
-            line-height: 1.6;
-            opacity: 0.9; /* 讓副標題稍微柔和一點 */
-            margin: 0 0 2rem 0; /* 與下方社群連結的間距 */
-        }
-
-        /* 8. 社群連結 */
-        .social-links a {
-            color: #FDFDFD;
-            text-decoration: none;
-            margin: 0 15px; /* 圖示之間的間距 */
-            transition: opacity 0.3s ease; /* 加入平滑過渡效果 */
-        }
-
-        .social-links a:hover {
-            opacity: 0.7; /* 滑鼠懸停時變淡 */
-        }
-
-        .social-links svg {
-            width: 28px; /* 設定圖示大小 */
-            height: 28px;
-        }
-
-        /* --- 響應式設計 (手機版) --- */
-        @media (max-width: 768px) {
-            .hero-section {
-                height: 80vh; /* 在手機上稍微降低高度 */
-            }
-            .hero-title {
-                font-size: 2.5rem; /* 縮小主標題字體 */
-            }
-            .hero-tagline {
-                font-size: 1.1rem; /* 縮小副標題字體 */
-            }
-            .social-links svg {
-                width: 24px;
-                height: 24px;
-            }
-            .container {
-                padding: 60px 20px;
-            }
-            .navbar {
-                flex-direction: column;
-                gap: 15px;
-                position: static; /* 手機版取消黏貼效果 */
-            }
-        }
-
-        /* --- 通用區塊標題 H2 --- */
-        .section-title {
-            font-family: 'Noto Serif TC', serif;
-            color: #2C3E50; /* 深灰藍 */
-            font-size: 2.5rem;
-            text-align: center;
-            margin-top: 0;
-            margin-bottom: 50px;
-        }
-
-        /* --- 2. 最新影片區塊 --- */
-        .video-wrapper {
-            position: relative;
-            padding-bottom: 56.25%; /* 16:9 比例 */
-            height: 0;
-            overflow: hidden;
-            max-width: 100%;
-            background: #000;
-            border-radius: 8px;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
-        }
-        .video-wrapper iframe {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-        }
-        .cta-button {
-            display: inline-block;
-            background-color: #E67E22; /* 溫暖橘 */
-            color: #FDFDFD;
-            padding: 12px 25px;
-            border-radius: 50px;
-            text-decoration: none;
-            font-weight: 700;
-            margin-top: 30px;
-            transition: background-color 0.3s ease;
-        }
-        .cta-button:hover {
-            background-color: #d35400; /* 深一點的橘色 */
-        }
-        .text-center {
-            text-align: center;
-        }
-
-        /* --- 3. 主題分類區塊 --- */
-        .pillars-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 30px;
-        }
-        .pillar-card {
-            background-color: #fff;
-            border-radius: 8px;
-            overflow: hidden;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-        .pillar-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 8px 25px rgba(44, 62, 80, 0.1);
-        }
-        .pillar-card img {
-            width: 100%;
-            height: 180px;
-            object-fit: cover;
-        }
-        .pillar-card-content {
-            padding: 20px;
-        }
-        .pillar-card-content h3 {
-            font-family: 'Noto Serif TC', serif;
-            color: #2C3E50;
-            font-size: 1.4rem;
-            margin: 0 0 10px 0;
-        }
-        .pillar-card-content p {
-            font-size: 0.95rem;
-            margin: 0;
-            color: #6A737D;
-        }
-        .pillar-card-link {
-            text-decoration: none;
-            color: inherit;
-        }
-
-        /* --- 4. 精選筆記區塊 --- */
-        .articles-list {
-            display: grid;
-            gap: 40px;
-        }
-        .article-item {
-            display: grid;
-            grid-template-columns: 300px 1fr;
-            gap: 30px;
-            align-items: center;
-            background-color: #fff;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-        }
-        .article-item img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            border-radius: 6px;
-        }
-        .article-item h3 {
-            font-family: 'Noto Serif TC', serif;
-            color: #2C3E50;
-            font-size: 1.6rem;
-            margin: 0 0 10px 0;
-        }
-        .article-item p {
-            margin: 0 0 15px 0;
-        }
-        .article-item a {
-            color: #E67E22;
-            text-decoration: none;
-            font-weight: 700;
-        }
-
-        /* --- 5. 關於我區塊 --- */
-        #about {
-            background-color: #FFFBE6; /* 淡米黃 */
-        }
-        .about-wrapper {
-            display: grid;
-            grid-template-columns: 250px 1fr;
-            gap: 50px;
-            align-items: center;
-        }
-        .about-wrapper img {
-            width: 100%;
-            border-radius: 50%;
-            box-shadow: 0 0 20px rgba(0,0,0,0.1);
-        }
-        .about-content p {
-            font-size: 1.1rem;
-            color: #2C3E50;
-        }
-
-        /* --- 6. 頁尾區塊 --- */
-        .footer {
-            background-color: #2C3E50;
-            color: #FDFDFD;
-            padding: 60px 20px;
-        }
-        .footer-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 30px;
-            max-width: 1100px;
-            margin: 0 auto;
-            text-align: center;
-        }
-        .footer-col h4 {
-            font-family: 'Noto Serif TC', serif;
-            font-size: 1.2rem;
-            margin-bottom: 15px;
-            opacity: 0.9;
-        }
-        .footer-col a {
-            color: #FDFDFD;
-            text-decoration: none;
-            margin: 0 10px;
-            opacity: 0.8;
-            transition: opacity 0.3s ease;
-        }
-        .footer-col a:hover {
-            opacity: 1;
-        }
-        .footer-col p {
-            margin: 0;
-            opacity: 0.8;
-        }
-        .footer-socials svg {
-            width: 24px;
-            height: 24px;
-        }
-
-        /* --- 更多響應式設計 --- */
-        @media (max-width: 992px) {
-            .pillars-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-            .article-item {
-                grid-template-columns: 200px 1fr;
-            }
-        }
-
-        @media (max-width: 768px) {
-            .section-title {
-                font-size: 2rem;
-            }
-            .pillars-grid, .article-item, .about-wrapper, .footer-grid {
-                grid-template-columns: 1fr;
-            }
-            .article-item {
-                text-align: center;
-            }
-            .about-wrapper {
-                text-align: center;
-                gap: 30px;
-            }
-            .about-wrapper img {
-                width: 180px;
-                margin: 0 auto;
-            }
-            .footer-grid {
-                gap: 40px;
-            }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sam Chen 的影像光學世界 — ChromaOptics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
+  <!-- 第 1 區塊：頁首 Header -->
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
 
-    <header class="navbar">
-        <a href="index.html" class="navbar-brand">Sam Chen 的生活探索</a>
-        <nav class="nav-links">
-            <a href="#about">關於我</a>
-            <a href="#pillars">主題分類</a>
-            <a href="./travel_log.html">旅遊筆記</a>
-            <a href="Coming_soon.html">聯絡我</a>
-        </nav>
-    </header>
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="#about" class="header-nav__link">關於我</a>
+        <a href="#pillars" class="header-nav__link">主題分類</a>
+        <a href="ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
 
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
 
-    <section class="hero-section">
-        <div class="hero-content">
+  <main id="top">
+    <!-- 第 2 區塊：主視覺 Hero Section -->
+    <section class="hero-section" aria-label="個人品牌主視覺">
+      <div class="container">
+        <div class="hero-viewport">
+          <div class="hero-optical-bg" aria-hidden="true">
+            <img src="image/index_image/background.jpg" alt="" class="hero-optical-bg__img">
+          </div>
+          <div class="hero-lens-rings" aria-hidden="true"></div>
+          <div class="hero-reticle" aria-hidden="true">
+            <div class="hero-reticle__v1"></div>
+            <div class="hero-reticle__v2"></div>
+            <div class="hero-reticle__h1"></div>
+            <div class="hero-reticle__h2"></div>
+          </div>
+
+          <div class="hero-hud hero-hud--tl">
+            <span class="status-dot status-dot--amber"></span>
+            <span class="mono-num">VIEWFINDER · sRGB D65</span>
+          </div>
+          <div class="hero-hud hero-hud--tr">
+            <span class="mono-num">ISO 100 | f/2.8 | 50mm | 5600K</span>
+          </div>
+          <div class="hero-hud hero-hud--br">
+            <span class="status-dot status-dot--red"></span>
+            <span class="status-dot status-dot--green"></span>
+            <span class="status-dot status-dot--blue"></span>
+            <span class="mono-num">OPTICS &amp; AI LAB</span>
+          </div>
+
+          <div class="hero-content">
+            <div class="hero-spectrum" aria-hidden="true"></div>
             <h1 class="hero-title">你好，我是 Sam Chen</h1>
-            <p class="hero-tagline">一個用影像與文字，記錄學習、旅行與家庭溫度的生活探索者。</p>
-            <div class="social-links">
-                <!-- YouTube Icon -->
-                <a href="https://www.youtube.com/" target="_blank" aria-label="YouTube">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M21.582,6.186c-0.23-0.86-0.908-1.538-1.768-1.768C18.254,4,12,4,12,4S5.746,4,4.186,4.418 c-0.86,0.23-1.538,0.908-1.768,1.768C2,7.746,2,12,2,12s0,4.254,0.418,5.814c0.23,0.86,0.908,1.538,1.768,1.768 C5.746,20,12,20,12,20s6.254,0,7.814-0.418c0.861-0.23,1.538-0.908,1.768-1.768C22,16.254,22,12,22,12S22,7.746,21.582,6.186z M10,15.464V8.536L16,12L10,15.464z"/></svg>
-                </a>
-                <!-- Instagram Icon -->
-                <a href="https://www.instagram.com/" target="_blank" aria-label="Instagram">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12,2c-2.717,0-3.056,0.01-4.122,0.06c-1.065,0.05-1.79,0.217-2.428,0.465c-0.66,0.255-1.214,0.588-1.77,1.144 c-0.556,0.556-0.89,1.11-1.144,1.77C2.277,6.21,2.11,6.935,2.06,8.002C2.01,9.066,2,9.305,2,12s0.01,2.934,0.06,4.002 c0.05,1.065,0.217,1.79,0.465,2.428c0.255,0.66,0.588,1.214,1.144,1.77c0.556,0.556,1.11,0.89,1.77,1.144 c0.638,0.248,1.363,0.415,2.428,0.465c1.066,0.05,1.405,0.06,4.122,0.06s3.056-0.01,4.122-0.06 c1.065-0.05,1.79-0.217,2.428-0.465c0.66-0.255,1.214-0.588,1.77-1.144c0.556-0.556,0.89-1.11,1.144-1.77 c0.248-0.638,0.415-1.363,0.465-2.428c0.05-1.066,0.06-1.405,0.06-4.122s-0.01-2.934-0.06-4.002 c-0.05-1.065-0.217-1.79-0.465-2.428c-0.255-0.66-0.588-1.214-1.77-1.144C20.088,3.11,19.534,2.777,18.874,2.522 c-0.638-0.248-1.363-0.415-2.428-0.465C15.356,2.01,15.017,2,12,2z M12,7c-2.761,0-5,2.239-5,5s2.239,5,5,5s5-2.239,5-5 S14.761,7,12,7z M12,15c-1.657,0-3-1.343-3-3s1.343-3,3-3s3,1.343,3,3S13.657,15,12,15z M16.804,6.116 c-0.596,0-1.08,0.484-1.08,1.08s0.484,1.08,1.08,1.08c0.596,0,1.08-0.484,1.08-1.08S17.401,6.116,16.804,6.116z"/></svg>
-                </a>
-                <!-- Facebook Icon (或其他) -->
-                <a href="https://www.facebook.com/" target="_blank" aria-label="Facebook">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12,2C6.477,2,2,6.477,2,12c0,5.013,3.657,9.128,8.438,9.878V14.89h-2.54V12h2.54V9.797 c0-2.506,1.492-3.89,3.777-3.89c1.094,0,2.238,0.195,2.238,0.195v2.46h-1.26c-1.243,0-1.63,0.771-1.63,1.562V12h2.773l-0.443,2.89 h-2.33V21.878C18.343,21.128,22,17.013,22,12C22,6.477,17.523,2,12,2z"/></svg>
-                </a>
+            <p class="hero-tagline">一個工作於光學影像，使用AI記錄學習的生活探索者。</p>
+
+            <div class="hero-social" aria-label="社群媒體連結">
+              <a href="https://www.youtube.com/@samchen7055" target="_blank" rel="noopener noreferrer" class="social-pill" aria-label="YouTube">
+                <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+                </svg>
+                <span>YouTube</span>
+              </a>
+              <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="social-pill" aria-label="Instagram">
+                <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+                </svg>
+                <span>Instagram</span>
+              </a>
+              <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" class="social-pill" aria-label="Facebook">
+                <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M22.7 0H1.3C.6 0 0 .6 0 1.3v21.3C0 23.4.6 24 1.3 24h11.5v-9.3H9.7v-3.6h3.1V8.4c0-3.1 1.9-4.8 4.7-4.8 1.3 0 2.5.1 2.8.1v3.2h-1.9c-1.5 0-1.8.7-1.8 1.8v2.3h3.6l-.5 3.6h-3.1V24h6.1c.7 0 1.3-.6 1.3-1.3V1.3C24 .6 23.4 0 22.7 0z"/>
+                </svg>
+                <span>Facebook</span>
+              </a>
             </div>
+          </div>
         </div>
+      </div>
     </section>
 
-    <!-- 第 2 區塊：最新影片 -->
-    <section class="container text-center">
-        <h2 class="section-title">🎬 最新影像｜Latest Story</h2>
-        <div class="video-wrapper">
-            <video width="360" height="640" controls poster="./image/travel_plan/杭州旅遊/plan_chart/西湖未醒.JPG">
-                <source src="./image/travel_plan/杭州旅遊/plan_chart/杭州八天七夜旅遊宣傳影片.mp4" type="video/mp4">
-                您的瀏覽器不支援 HTML5 影片播放。
-            </video>
+    <!-- 第 3 區塊：最新影片 Latest Video -->
+    <section id="latest-video" class="section" aria-labelledby="latest-video-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-eyebrow">
+              <span>SECTION 03</span>
+              <span>/</span>
+              <span>LATEST STORY</span>
+            </div>
+            <h2 id="latest-video-heading" class="section-title">🎬 最新影像｜Latest Story</h2>
+          </div>
+          <div class="telemetry-badge">
+            <span class="status-dot status-dot--red"></span>
+            <span class="telemetry-badge__val">YOUTUBE</span>
+            <span class="telemetry-badge__unit">16:9 HD</span>
+          </div>
         </div>
-        <a href="https://www.youtube.com/channel/UC-k_2k3rA_j_j_j_j_j_j_j" target="_blank" class="cta-button">前往我的 YouTube 頻道 ➔</a>
+
+        <div class="video-grid">
+          <div class="video-monitor">
+            <div class="video-monitor__bar">
+              <span class="mono-num">MONITOR A · EMBED PREVIEW</span>
+              <span class="mono-num">ID: vLJ7L4p3lg4</span>
+            </div>
+            <div class="video-frame-wrap">
+              <iframe
+                src="https://www.youtube.com/embed/vLJ7L4p3lg4"
+                title="Sam Chen 最新 YouTube 影片"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen>
+              </iframe>
+            </div>
+          </div>
+
+          <div class="video-info-panel">
+            <div class="video-info__top">
+              <div class="telemetry-badge">
+                <span class="telemetry-badge__unit">TITLE FEED</span>
+                <span class="telemetry-badge__val" id="yt-fetch-status">AUTO</span>
+              </div>
+              <h3 id="yt-video-title" class="video-title">最新精選影像紀錄（自動抓取 YouTube 影片標題）</h3>
+              <p class="video-desc">
+                透過動態影像記錄光學實驗、學習筆記與生活觀察。點擊下方按鈕可直接前往 YouTube 觀看完整內容與訂閱頻道更新。
+              </p>
+
+              <div class="video-meta-grid">
+                <div class="meta-cell">
+                  <span class="meta-cell__label">CHANNEL</span>
+                  <span class="meta-cell__value">Sam Chen</span>
+                </div>
+                <div class="meta-cell">
+                  <span class="meta-cell__label">VIDEO ID</span>
+                  <span class="meta-cell__value">vLJ7L4p3lg4</span>
+                </div>
+              </div>
+            </div>
+
+            <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="btn btn--primary">
+              <span>前往我的 YouTube 頻道 ➔</span>
+            </a>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <!-- 第 3 區塊：主題分類 -->
-    <section id="pillars" class="container">
-        <h2 class="section-title">探索我的生活切片</h2>
+    <!-- 第 4 區塊：主題分類 Content Pillars -->
+    <section id="pillars" class="section" aria-labelledby="pillars-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-eyebrow">
+              <span>SECTION 04</span>
+              <span>/</span>
+              <span>CONTENT PILLARS</span>
+            </div>
+            <h2 id="pillars-heading" class="section-title">主題列表 :</h2>
+          </div>
+          <div class="telemetry-badge">
+            <span class="telemetry-badge__val">04</span>
+            <span class="telemetry-badge__unit">MODULES</span>
+          </div>
+        </div>
+
         <div class="pillars-grid">
-            <a href="study_notes.html" class="pillar-card-link">
-                <div class="pillar-card">
-                    <img src="./image/index_image/學習筆記.png" alt="學習筆記">
-                    <div class="pillar-card-content">
-                        <h3>學習筆記</h3>
-                        <p>關於閱讀、線上與線下課程與自我成長的思考與實踐。</p>
-                    </div>
-                </div>
-            </a>
-            
-            <a href="travel_plan.html" class="pillar-card-link">
-            <!-- <a href="Coming_soon.html" class="pillar-card-link"> -->
-                <div class="pillar-card">
-                    <img src="./image/index_image/旅行前奏.png" alt="旅遊規劃">
-                    <div class="pillar-card-content">
-                        <h3>旅行前奏</h3>
-                        <p>從零開始，打造一趟完美的自由行規劃攻略。</p>
-                    </div>
-                </div>
-            </a>
-            <!-- <a href="travel_log.html" class="pillar-card-link"> -->
-            <a href="travel_log.html" class="pillar-card-link">
-                <div class="pillar-card">
-                    <img src="./image/index_image/旅遊足跡.png" alt="旅遊足跡">
-                    <div class="pillar-card-content">
-                        <h3>旅遊足跡</h3>
-                        <p>那些我走過的城市風景與旅途中的動人故事。</p>
-                    </div>
-                </div>
-            </a>
-            <!-- <a href="family_time.html" class="pillar-card-link"> -->
-            <a href="Coming_soon.html" class="pillar-card-link">
-                <div class="pillar-card">
-                    <img src="./image/index_image/家庭時光.png" alt="家庭生活">
-                    <div class="pillar-card-content">
-                        <h3>家庭時光</h3>
-                        <p>與家人共創的日常，溫馨而美好的片刻。</p>
-                    </div>
-                </div>
-            </a>
+          <!-- 卡片 1: IQ 影像教學 -->
+          <a href="study_notes.html" class="pillar-card" data-folder="study_notes">
+            <div class="pillar-thumb">
+              <img src="image/index_image/影像光學說明.jpg" alt="影像光學說明" class="pillar-thumb__img">
+              <span class="pillar-thumb__code">MOD 01</span>
+              <span class="pillar-thumb__dir">study_notes/</span>
+            </div>
+            <div class="pillar-body">
+              <span class="pillar-subtitle">IQ 影像教學</span>
+              <h3 class="pillar-title">影像光學說明</h3>
+              <p class="pillar-desc">要懂光學與色彩，需要了解光學影像的原理，透過說明了解影像成因。</p>
+              <div class="pillar-footer">
+                <span>IQ STUDY</span>
+                <span>探索分類 →</span>
+              </div>
+            </div>
+          </a>
+
+          <!-- 卡片 2: ISP 影像調整 -->
+          <a href="isp_tunning.html" class="pillar-card" data-folder="isp_tunning">
+            <div class="pillar-thumb">
+              <img src="image/index_image/影像調整.jpg" alt="影像調整" class="pillar-thumb__img">
+              <span class="pillar-thumb__code">MOD 02</span>
+              <span class="pillar-thumb__dir">isp_tunning/</span>
+            </div>
+            <div class="pillar-body">
+              <span class="pillar-subtitle">ISP 影像調整</span>
+              <h3 class="pillar-title">影像調整</h3>
+              <p class="pillar-desc">藉由不同ISP IQ Tunning Tool，建立影像調整後參數。</p>
+              <div class="pillar-footer">
+                <span>ISP TUNING</span>
+                <span>探索分類 →</span>
+              </div>
+            </div>
+          </a>
+
+          <!-- 卡片 3: 基礎色彩理論實驗室 -->
+          <a href="image_lab.html" class="pillar-card" data-folder="image_lab">
+            <div class="pillar-thumb">
+              <img src="image/index_image/色彩理論實驗室.jpg" alt="色彩理論實驗室" class="pillar-thumb__img">
+              <span class="pillar-thumb__code">MOD 03</span>
+              <span class="pillar-thumb__dir">image_lab/</span>
+            </div>
+            <div class="pillar-body">
+              <span class="pillar-subtitle">基礎色彩理論實驗室</span>
+              <h3 class="pillar-title">色彩理論實驗室</h3>
+              <p class="pillar-desc">透過互動式的網頁進行調整，在調整參數過程中了解影像光學的變化。</p>
+              <div class="pillar-footer">
+                <span>INTERACTIVE</span>
+                <span>進入實驗室 →</span>
+              </div>
+            </div>
+          </a>
+
+          <!-- 卡片 4: AI 互動學習 -->
+          <a href="ai_interactive.html" class="pillar-card" data-folder="ai_interactive">
+            <div class="pillar-thumb">
+              <img src="image/index_image/AI_互動學習.jpg" alt="AI 學習" class="pillar-thumb__img">
+              <span class="pillar-thumb__code">MOD 04</span>
+              <span class="pillar-thumb__dir">ai_interactive/</span>
+            </div>
+            <div class="pillar-body">
+              <span class="pillar-subtitle">AI 互動學習</span>
+              <h3 class="pillar-title">AI 學習</h3>
+              <p class="pillar-desc">以自己在學習過程中進行記錄，分享給想要學習的朋友。</p>
+              <div class="pillar-footer">
+                <span>AI LEARNING</span>
+                <span>探索分類 →</span>
+              </div>
+            </div>
+          </a>
         </div>
+      </div>
     </section>
 
-    <!-- 第 4 區塊：精選圖文筆記 -->
-    <section class="container">
-        <h2 class="section-title">✍️ 精選筆記｜Featured Notes</h2>
+    <!-- 第 5 區塊：精選圖文筆記 Featured Articles -->
+    <section id="featured-notes" class="section" aria-labelledby="featured-notes-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-eyebrow">
+              <span>SECTION 05</span>
+              <span>/</span>
+              <span>FEATURED ARTICLES</span>
+            </div>
+            <h2 id="featured-notes-heading" class="section-title">✍️ 精選筆記｜Featured Notes</h2>
+          </div>
+          <div class="telemetry-badge">
+            <span class="telemetry-badge__val">02</span>
+            <span class="telemetry-badge__unit">NOTES</span>
+          </div>
+        </div>
+
         <div class="articles-list">
-            <div class="article-item">
-                <img src="./image/travel_plan/杭州旅遊/杭州地鐵路線圖.webp" alt="杭州自由行旅遊規劃">
-                <div class="article-content">
-                    <h3>杭州自由行｜不只是西湖，在規劃中希望可以盡情體驗杭州的美，享受地方特色美食與人文探索。</h3>
-                    <p>除了經典景點，這篇文章帶你深入杭州的巷弄，品嚐道地小吃，探索旅遊書著名景點...</p>
-                    <a href="./travel_plan/Hangzhou/杭州八天七夜旅遊規劃.html">繼續閱讀...</a>
-                </div>
+          <!-- 文章 1 -->
+          <article class="article-card">
+            <div class="article-cover">
+              <img src="image/Study_note_image/Auto_Exposure/AE曝光.jpg" alt="AE 自動曝光概念及基本原理封面" class="article-cover__img">
+              <div class="article-cover__meta">
+                <span class="article-cover__tag">IQ STUDY · AE</span>
+                <span class="article-cover__formula">EV = log₂(N² / t)</span>
+              </div>
             </div>
-            <div class="article-item">
-                <img src="./image/Study_note_image/CCM_1/24color_Lab.png" alt="影像教學-CCM計算與說明">
-                <div class="article-content">
-                    <h3>《影像教學-CCM計算與說明》何謂CCM (Color Correction Matrix, 色彩校正矩陣)？</h3>
-                    <p>簡單來說，感光元件（Sensor）“看到”的顏色，和人眼“看到”的顏色是不一樣的。CCM 的作用就是充當一個「翻譯官」，把 Sensor 抓到的原始 RGB 數值，轉換成符合人類視覺標準（例如 sRGB 色域）的 RGB 數值。</p>
-                    <a href="./study_notes/ccm_study_1.html">繼續閱讀...</a>
+            <div class="article-body">
+              <div>
+                <div class="article-meta">
+                  <span>IQ 影像教學</span>
+                  <span>·</span>
+                  <span>EXPOSURE &amp; METERING</span>
                 </div>
+                <h3 class="article-title">AE（自動曝光）概念及基本原理</h3>
+              </div>
+              <p class="article-excerpt">
+                了解自動曝光(AE)的核心目標、曝光三要素，以及AE系統如何透過統計亮度來調整參數，確保畫面穩定。
+              </p>
+              <a href="study_notes/06-Auto_Exposure.html" class="article-link">繼續閱讀... →</a>
             </div>
+          </article>
+
+          <!-- 文章 2 -->
+          <article class="article-card">
+            <div class="article-cover">
+              <img src="image/isp_tuning_image/esp32/logo.PNG" alt="ESP-32 P4 IQ Function 調整項目與說明封面" class="article-cover__img">
+              <div class="article-cover__meta">
+                <span class="article-cover__tag">ISP TUNING · ESP32-P4</span>
+                <span class="article-cover__formula">RAW → BLC → AWB → CCM → RGB</span>
+              </div>
+            </div>
+            <div class="article-body">
+              <div>
+                <div class="article-meta">
+                  <span>ISP 影像調整</span>
+                  <span>·</span>
+                  <span>PIPELINE PARAMETERS</span>
+                </div>
+                <h3 class="article-title">ESP-32 P4 IQ Function 調整項目與說明</h3>
+              </div>
+              <p class="article-excerpt">
+                ESP32-P4 ISP 影像處理管線的所有可調參數與函式。ESP32-P4 採用管線化（pipeline）的 ISP 架構，涵蓋從感測器輸入到色彩輸出的完整處理流程。
+              </p>
+              <a href="isp_tunning/01-esp_32_p4_IQ_tune_flow.html" class="article-link">繼續閱讀... →</a>
+            </div>
+          </article>
         </div>
+      </div>
     </section>
 
-    <!-- 第 5 區塊：關於我 -->
-    <section id="about" class="container">
-        <div class="about-wrapper">
-            <img src="./image/index_image/2026半身照.jpg" alt="Sam Chen 的頭像">
-            <div class="about-content">
-                <h2 class="section-title" style="text-align: left; margin-bottom: 20px;">關於我，還有這個網站</h2>
-                <p>嗨，我是 Sam Chen。現在是一位學習AI 的生活實踐家。我喜歡探索新的事物，也熱衷於在城市街道間的隨心漫遊中的觀察與學習路上的體悟，轉化成文字圖片與你分享。</p>
-                <p>建立這個網站，是希望為自己的生活留下軌跡，也希望能成為一個紀錄的角落，讓來到這裡的你，能找到一絲對生活的共鳴與靈感。歡迎你，和我一起探索生活中的無限可能！</p>
+    <!-- 第 6 區塊：關於我 About Me -->
+    <section id="about" class="section" aria-labelledby="about-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-eyebrow">
+              <span>SECTION 06</span>
+              <span>/</span>
+              <span>ABOUT ME</span>
             </div>
+            <h2 id="about-heading" class="section-title">關於我，還有這個網站</h2>
+          </div>
+          <div class="telemetry-badge">
+            <span class="status-dot status-dot--blue"></span>
+            <span class="telemetry-badge__val">PROFILE</span>
+          </div>
         </div>
+
+        <div class="about-grid">
+          <figure class="about-portrait-frame">
+            <img src="image/index_image/2026半身照.jpg" alt="Sam Chen 個人頭像" class="about-portrait">
+            <figcaption class="about-portrait-caption">
+              <span>SAM CHEN</span>
+              <span>OPTICS · AI</span>
+            </figcaption>
+          </figure>
+
+          <div class="about-copy">
+            <p>
+              嗨，我是 Sam Chen。目前是一個光學影像的從業人員，也是一個學習AI並希望可以帶入工作與生活的新手。我喜歡探索新的事物，也熱衷於透過新的技術與思維，轉化成文字圖片與你分享。
+            </p>
+            <p>
+              建立這個網站，是希望為自己的工作學習過程留下軌跡，也希望能成為一個紀錄的角落，讓來到這裡的你，能夠對於光學影像與AI學習有一些體驗與感悟。歡迎你，和我一起探索生活中的無限可能！
+            </p>
+            <div class="about-tags">
+              <span class="telemetry-badge">IQ / ISP Engineering</span>
+              <span class="telemetry-badge">Optical &amp; Color Theory</span>
+              <span class="telemetry-badge">AI Practical Learning</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
+  </main>
 
-    <!-- 第 6 區塊：頁尾 -->
-    <footer class="footer">
-        <div class="footer-grid">
-            <div class="footer-col">
-                <h4>網站導覽</h4>
-                <p>
-                    <a href="#">首頁</a>｜
-                    <a href="#">所有影片</a>｜
-                    <a href="#">所有筆記</a>｜
-                    <a href="#">關於我</a>｜
-                    <a href="Coming_soon.html">聯絡我</a>
-                </p>
-            </div>
-            <div class="footer-col">
-                <h4>在其他地方找到我</h4>
-                <div class="footer-socials">
-                    <a href="https://www.youtube.com/" target="_blank" aria-label="YouTube">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M21.582,6.186c-0.23-0.86-0.908-1.538-1.768-1.768C18.254,4,12,4,12,4S5.746,4,4.186,4.418 c-0.86,0.23-1.538,0.908-1.768,1.768C2,7.746,2,12,2,12s0,4.254,0.418,5.814c0.23,0.86,0.908,1.538,1.768,1.768 C5.746,20,12,20,12,20s6.254,0,7.814-0.418c0.861-0.23,1.538-0.908,1.768-1.768C22,16.254,22,12,22,12S22,7.746,21.582,6.186z M10,15.464V8.536L16,12L10,15.464z"/></svg>
-                    </a>
-                    <a href="https://www.instagram.com/" target="_blank" aria-label="Instagram">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12,2c-2.717,0-3.056,0.01-4.122,0.06c-1.065,0.05-1.79,0.217-2.428,0.465c-0.66,0.255-1.214,0.588-1.77,1.144 c-0.556,0.556-0.89,1.11-1.144,1.77C2.277,6.21,2.11,6.935,2.06,8.002C2.01,9.066,2,9.305,2,12s0.01,2.934,0.06,4.002 c0.05,1.065,0.217,1.79,0.465,2.428c0.255,0.66,0.588,1.214,1.144,1.77c0.556,0.556,1.11,0.89,1.77,1.144 c0.638,0.248,1.363,0.415,2.428,0.465c1.066,0.05,1.405,0.06,4.122,0.06s3.056-0.01,4.122-0.06 c1.065-0.05,1.79-0.217,2.428-0.465c0.66-0.255,1.214-0.588,1.77-1.144c0.556-0.556,0.89-1.11,1.144-1.77 c0.248-0.638,0.415-1.363,0.465-2.428c0.05-1.066,0.06-1.405,0.06-4.122s-0.01-2.934-0.06-4.002 c-0.05-1.065-0.217-1.79-0.465-2.428c-0.255-0.66-0.588-1.214-1.77-1.144C20.088,3.11,19.534,2.777,18.874,2.522 c-0.638-0.248-1.363-0.415-2.428-0.465C15.356,2.01,15.017,2,12,2z M12,7c-2.761,0-5,2.239-5,5s2.239,5,5,5s5-2.239,5-5 S14.761,7,12,7z M12,15c-1.657,0-3-1.343-3-3s1.343-3,3-3s3,1.343,3,3S13.657,15,12,15z M16.804,6.116 c-0.596,0-1.08,0.484-1.08,1.08s0.484,1.08,1.08,1.08c0.596,0,1.08-0.484,1.08-1.08S17.401,6.116,16.804,6.116z"/></svg>
-                    </a>
-                </div>
-            </div>
-            <div class="footer-col">
-                <h4>版權資訊</h4>
-                <p>© 2026 Sam Chen. All Rights Reserved.</p>
-            </div>
+  <!-- 第 7 區塊：頁尾 Footer -->
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
         </div>
-    </footer>
+      </div>
 
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
 </body>
 </html>

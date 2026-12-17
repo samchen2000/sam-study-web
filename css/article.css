@@ -1,0 +1,749 @@
+/* ==========================================================================
+   Sam Chen 的影像光學世界 — IQ 影像教學文章頁暗房風格樣式表 (css/article.css)
+   嚴格遵循 DESIGN.md 與 AGENTS.md：無彩色介面、零寫死 Hex、等寬數值防抖動
+   ========================================================================== */
+
+/* --- 文章頁主容器與閱讀工作區 --- */
+.article-shell {
+  padding: 36px 0 72px;
+}
+
+.article-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.article-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  transition: var(--transition-ui);
+}
+
+.article-back-link:hover {
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+  background-color: var(--accent-active-bg);
+}
+
+.article-main,
+.main-content {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.article-card-surface {
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  padding: 40px 44px;
+}
+
+.article-card-surface > .container {
+  max-width: 100%;
+  padding: 0;
+  margin: 0;
+}
+
+/* --- 文章排版與標題階梯 --- */
+.article-card-surface h1 {
+  font-family: var(--font-sans);
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text-primary);
+  padding-bottom: 16px;
+  margin: 0 0 24px 0;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.article-card-surface h2 {
+  font-family: var(--font-sans);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+  color: var(--text-primary);
+  margin: 40px 0 16px 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.article-card-surface h3 {
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 28px 0 12px 0;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--border-subtle);
+}
+
+.article-card-surface h4 {
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 20px 0 8px 0;
+}
+
+.article-card-surface p {
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.75;
+  margin-bottom: 16px;
+}
+
+.article-card-surface ul,
+.article-card-surface ol {
+  padding-left: 1.5rem;
+  margin: 0 0 18px 0;
+  color: var(--text-secondary);
+}
+
+.article-card-surface li {
+  margin-bottom: 10px;
+  line-height: 1.7;
+}
+
+.article-card-surface strong,
+.article-card-surface b {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.article-card-surface a {
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-strong);
+  transition: var(--transition-ui);
+}
+
+.article-card-surface a:hover {
+  border-bottom-color: var(--accent-primary);
+  color: var(--accent-hover);
+}
+
+.article-card-surface hr,
+.section-divider {
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  margin: 32px 0;
+}
+
+.hr-dashed {
+  border: 0;
+  border-top: 1px dashed var(--border-strong);
+  margin: 32px 0;
+}
+
+.hr-solid {
+  border: 0;
+  border-top: 1px solid var(--border-strong);
+  margin: 36px 0;
+}
+
+/* --- 語意強調與色票工具類別（取代行內 style） --- */
+.text-emphasis-red {
+  color: var(--optical-red);
+  font-weight: 500;
+}
+
+.text-lead-note {
+  font-size: 1.0625rem;
+  color: var(--text-primary);
+}
+
+.article-quote-center {
+  text-align: center;
+  font-style: italic;
+  color: var(--text-primary);
+  margin: 24px 0;
+  padding: 12px 16px;
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+}
+
+.img-max-800 {
+  max-width: 800px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.swatch-chip {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  vertical-align: middle;
+}
+
+.swatch-chip--red { background-color: var(--swatch-red); }
+.swatch-chip--pink { background-color: var(--swatch-pink); }
+.swatch-chip--rose { background-color: var(--swatch-muted-rose); }
+.swatch-chip--gray { background-color: var(--swatch-gray-mid); }
+.swatch-chip--yellow { background-color: var(--swatch-yellow); }
+.swatch-chip--green { background-color: var(--swatch-green); }
+.swatch-chip--blue { background-color: var(--swatch-blue); }
+
+/* --- 表格欄位與排版工具類別（取代 ISP 文件內行內 style） --- */
+.text-left { text-align: left; }
+.text-center { text-align: center; }
+.cell-nowrap { white-space: nowrap; }
+.mt-section { margin-top: 48px; }
+.mb-0 { margin-bottom: 0; }
+.inline-badge-formula {
+  display: inline-block;
+  padding: 2px 8px;
+  margin: 0;
+}
+
+.col-w-8 { width: 8%; }
+.col-w-12 { width: 12%; }
+.col-w-14 { width: 14%; }
+.col-w-18 { width: 18%; }
+.col-w-22 { width: 22%; }
+.col-w-26 { width: 26%; }
+
+.article-card-surface .mermaid {
+  margin: 24px 0;
+  padding: 20px;
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  overflow-x: auto;
+  text-align: center;
+}
+
+/* --- 圖片容器與圖庫（暗房邊框 + 淺圖可讀保護） --- */
+.img-container,
+.image-container,
+.image-item,
+.article-card-surface figure {
+  margin: 24px 0;
+  padding: 14px;
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  text-align: center;
+}
+
+.article-card-surface img {
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+}
+
+.center-img {
+  display: block;
+  margin: 20px auto;
+}
+
+.image-medium {
+  max-width: 560px;
+  width: 100%;
+}
+
+.img-caption,
+.image-caption,
+.article-card-surface figcaption {
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.image-gallery,
+.chart-gallery,
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.image-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.image-gallery .image-item,
+.chart-gallery .image-item,
+.gallery-grid .image-item,
+.image-pair .image-item {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* --- 數據表格（等寬防抖動 + RWD 水平捲動保護） --- */
+.table-wrapper,
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 24px 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  background-color: var(--bg-inset);
+}
+
+.article-card-surface table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.article-card-surface thead th,
+.article-card-surface th {
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-strong);
+  border-right: 1px solid var(--border-subtle);
+}
+
+.article-card-surface td {
+  padding: 11px 14px;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+  vertical-align: top;
+}
+
+.article-card-surface tr:last-child td {
+  border-bottom: 0;
+}
+
+.article-card-surface th:last-child,
+.article-card-surface td:last-child {
+  border-right: 0;
+}
+
+.article-card-surface tbody tr:hover td {
+  background-color: var(--bg-panel);
+}
+
+/* --- 數學公式、矩陣與程式碼區塊 --- */
+.formula,
+.math-formula,
+.formula-block,
+.equation,
+.math-display {
+  margin: 20px 0;
+  padding: 16px 20px;
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  overflow-x: auto;
+  line-height: 1.7;
+}
+
+.math-inline {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  padding: 1px 6px;
+  font-size: 0.85em;
+  color: var(--text-primary);
+}
+
+.matrix-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+  padding: 18px;
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  overflow-x: auto;
+}
+
+.matrix-paren {
+  font-size: 2.2rem;
+  line-height: 1;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.matrix {
+  display: inline-grid;
+  gap: 6px 14px;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.article-card-surface pre,
+.code-block {
+  margin: 20px 0;
+  padding: 16px 18px;
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: var(--text-primary);
+  overflow-x: auto;
+}
+
+.article-card-surface code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  padding: 1px 5px;
+  color: var(--text-primary);
+}
+
+.article-card-surface pre code,
+.code-block code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+/* --- 提示框與引言 --- */
+.info-box,
+.note-box,
+.strategy-box,
+.article-card-surface blockquote {
+  margin: 22px 0;
+  padding: 16px 20px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--accent-primary);
+  border-radius: var(--radius-control);
+  color: var(--text-secondary);
+}
+
+.note-box-title {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.checklist {
+  list-style: none;
+  padding-left: 0;
+}
+
+.checklist li {
+  padding: 8px 12px;
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  margin-bottom: 8px;
+}
+
+/* --- 影像圖表種類：滑鼠懸停放大檢視 & 點擊燈箱 (Darkroom Loupe / Lightbox) --- */
+.chart-zoom-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.chart-catalog table img {
+  width: 150px;
+  min-width: 120px;
+  height: 100px;
+  object-fit: contain;
+  padding: 4px;
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  cursor: zoom-in;
+  transition: var(--transition-ui);
+}
+
+.chart-catalog table img:hover {
+  border-color: var(--accent-primary);
+  transform: scale(1.06);
+}
+
+.chart-zoom-popover {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  width: min(460px, 72vw);
+  background-color: var(--bg-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  padding: 12px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72);
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.96);
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
+}
+
+.chart-zoom-popover.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: scale(1);
+}
+
+.chart-zoom-popover__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-primary);
+}
+
+.chart-zoom-popover__tag {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.chart-zoom-popover__stage {
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chart-zoom-popover__img {
+  max-width: 100%;
+  max-height: 360px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: var(--radius-track);
+}
+
+.chart-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background-color: var(--overlay-scrim-strong);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  opacity: 0;
+  visibility: hidden;
+  transition: var(--transition-ui);
+}
+
+.chart-lightbox.is-open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.chart-lightbox__dialog {
+  max-width: min(960px, 94vw);
+  max-height: 90vh;
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chart-lightbox__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.chart-lightbox__title {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-primary);
+}
+
+.chart-lightbox__close {
+  padding: 4px 10px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: var(--transition-ui);
+}
+
+.chart-lightbox__close:hover {
+  border-color: var(--accent-primary);
+  background-color: var(--accent-active-bg);
+}
+
+.chart-lightbox__stage {
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+}
+
+.chart-lightbox__img {
+  max-width: 100%;
+  max-height: 74vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+/* --- 嵌入式影片（簡潔置中暗房外框） --- */
+.video-embed {
+  margin: 24px auto 32px;
+  padding: 10px;
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  max-width: 720px;
+}
+
+.video-embed--shorts {
+  max-width: 340px;
+}
+
+.video-embed__frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+}
+
+.video-embed--shorts .video-embed__frame {
+  aspect-ratio: 9 / 16;
+}
+
+.video-embed__frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* --- 返回頂部工業風按鈕 --- */
+#back-to-top-btn {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 40;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition: var(--transition-ui);
+}
+
+#back-to-top-btn.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+#back-to-top-btn:hover {
+  border-color: var(--accent-primary);
+  background-color: var(--accent-active-bg);
+}
+
+/* --- RWD 響應式微調 --- */
+@media (max-width: 768px) {
+  .article-shell {
+    padding: 20px 0 48px;
+  }
+
+  .article-main,
+  .main-content {
+    padding: 0 14px;
+  }
+
+  .article-card-surface {
+    padding: 22px 18px;
+  }
+
+  .image-pair {
+    grid-template-columns: 1fr;
+  }
+
+  #back-to-top-btn {
+    right: 14px;
+    bottom: 14px;
+  }
+}

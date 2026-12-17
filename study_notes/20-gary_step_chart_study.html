@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>灰階卡 Q-13 — 業界判定影像標準（技術報告）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="stylesheet" href="../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../study_notes.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../index.html">HOME</a>
+          <span>/</span>
+          <a href="../study_notes.html">IQ STUDY</a>
+          <span>/</span>
+          <span class="breadcrumb__current">灰階卡 Q‑13 — 業界判定影像標準（技術報告）</span>
+        </nav>
+        <a href="../study_notes.html" class="article-back-link">← 返回 IQ 影像教學</a>
+      </div>
+
+      <article class="article-card-surface">
+<main class="main-content">
+        <div class="container">
+            <h1>灰階卡 Q‑13 — 業界判定影像標準（技術報告）</h1>
+
+            <h2>摘要</h2>
+            <p>本報告針對業界常用的「Q‑13 灰階卡 / 色階卡」作技術說明與實務導引，包含：Q‑13 的物理規格與量測參數、在影像擷取（掃描/數位拍攝）中如何作為色彩與調性（tone）判定標準、配合業界品質規範（FADGI、Metamorfoze、ISO 19264）時的檢測流程與接受準則，以及操作上常見問題與 QC（品質把關）檢核表。</p>
+            <p>目標讀者：數位典藏工程師、攝影/掃描操作者、影像測試與品質管理人員。</p>
+            <hr>
+
+            <h2>1. Q‑13 是什麼（背景）</h2>
+            <p>Q‑13（Kodak/Tiffen Q‑13 Color Separation Guide & Grayscales）是一組業界長期使用的色階/灰階參考卡組。它包含色階（color patches）與灰階（20 階 neutral gray steps），設計用來：校正白平衡、確定曝光與黑/白點、繪製 OECF（Opto‑Electronic Conversion Function）/tonescale、以及作為色彩及調性一致性檢測的標準目標。</p>
+            <div class="img-container">
+                <img src="../image/Study_note_image/Q13/Q13_garychart.jpg" alt="Q-13 灰階卡圖表" class="center-img">
+            </div>
+            <div class="img-container">
+                <span>Q-13 灰階卡圖表</span>
+            </div>
+            <p><strong>用途重點：</strong></p>
+            <ul>
+                <li>量測調性（tonescale）及建立理想的 RGB aim‑points（依 patch 的反射率計算）。</li>
+                <li>作為每張拍攝包含的校正參考（在每張檔案或樣本拍攝中放入或在測試場景中使用）。</li>
+            </ul>
+            <hr>
+
+            <h2>2. Q‑13 物理規格與代表性參數（摘要）</h2>
+            <ul>
+                <li>灰階 patch 數：20 個（編號 0 至 19），加上理想 white point 與 black point 參考。</li>
+                <li>常見尺寸（小版）：約 6×20 cm；也有 8"（約 21 cm）標準版。</li>
+                <li>每個 patch 有 Kodak 發表的 nominal density/reflectance 值，可用來計算理想的 RGB aimpoints（依 capture gamma 決定）。</li>
+            </ul>
+            <p><strong>典型 Q‑13 反射度與密度表（摘要）：</strong></p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Patch</th>
+                        <th>Density</th>
+                        <th>Reflectance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>white (理想)</td><td>0.00</td><td>1.000</td></tr>
+                    <tr><td>0 (A)</td><td>0.05</td><td>0.891</td></tr>
+                    <tr><td>1</td><td>0.15</td><td>0.708</td></tr>
+                    <tr><td>2</td><td>0.25</td><td>0.562</td></tr>
+                    <tr><td>3</td><td>0.35</td><td>0.447</td></tr>
+                    <tr><td>4</td><td>0.45</td><td>0.355</td></tr>
+                    <tr><td>5</td><td>0.55</td><td>0.282</td></tr>
+                    <tr><td>6</td><td>0.65</td><td>0.224</td></tr>
+                    <tr><td>7 (M)</td><td>0.75</td><td>0.178</td></tr>
+                    <tr><td>8</td><td>0.85</td><td>0.141</td></tr>
+                    <tr><td>9</td><td>0.95</td><td>0.112</td></tr>
+                    <tr><td>10</td><td>1.05</td><td>0.089</td></tr>
+                    <tr><td>11</td><td>1.15</td><td>0.071</td></tr>
+                    <tr><td>12</td><td>1.25</td><td>0.056</td></tr>
+                    <tr><td>13</td><td>1.35</td><td>0.045</td></tr>
+                    <tr><td>14</td><td>1.45</td><td>0.035</td></tr>
+                    <tr><td>15</td><td>1.55</td><td>0.028</td></tr>
+                    <tr><td>16 (B)</td><td>1.65</td><td>0.022</td></tr>
+                    <tr><td>17</td><td>1.75</td><td>0.018</td></tr>
+                    <tr><td>18</td><td>1.85</td><td>0.014</td></tr>
+                    <tr><td>19</td><td>1.95</td><td>0.011</td></tr>
+                    <tr><td>black (理想)</td><td>∞</td><td>0.000</td></tr>
+                </tbody>
+            </table>
+            <blockquote>上表之密度與反射度是 Q‑13 常見的 nominal 值，可用於計算在指定顯示 gamma（例如 γ=2.2 或 1.8）下之理想 RGB aimpoints（見附錄：計算方法）。</blockquote>
+            <hr>
+
+            <h2>3. 業界標準、工具與量測方法（概覽）</h2>
+            <ul>
+                <li><strong>FADGI（Federal Agencies Digital Guidelines Initiative）：</strong>建議在每次擷取時包含灰階與色彩參考，並以量化的 aimpoints/tolerances（星等系統 1~4★）檢測 OECF、白平衡、ΔE 色差、照度均勻性、雜訊等指標。</li>
+                <li><strong>Metamorfoze（荷蘭）：</strong>保存級指南，注重整個灰階的正確曝光與 tonescale；在新版中已引入更嚴謹的測量（例如使用 Munsell 線性灰階作為技術目標）。</li>
+                <li><strong>ISO 19264‑1 / ISO 19263 系列：</strong>提供專業影像系統品質評析方法（解析度、色差、noise、OECF 等）。</li>
+            </ul>
+            <p>常用軟體/工具：OpenDICE / DICE / iQ‑Analyzer / UTT / 自製測量腳本（讀取每 patch 的 ROI，輸出 L*a*b*、ΔE2000、OECF 曲線等）。</p>
+            <hr>
+
+            <h2>4. 關鍵量測項目與接受準則（實務化）</h2>
+            <blockquote>以下為常見且可量測的 QC 指標（以館藏保存級/典藏需求為例）：</blockquote>
+            <ol>
+                <li><strong>白平衡（colorimetric white balance）</strong><br>以灰階中性 patch 的 a*、b*（Lab）偏差衡量；FADGI/Metamorfoze 建議使用 ΔE(a*b*) 或 ΔE2000 指標來量化。高品質目標通常要求平均 ΔE2000 小於 3（若專案需求更高則朝 <2 甚至 <1）。</li>
+                <li><strong>色差（Color Accuracy）</strong><br>使用色階或色卡測 ΔE2000（與目標 Lab 值比對）；FADGI 之星等代表不同容忍度（4★ 最嚴格）。</li>
+                <li><strong>調性/tonescale 與 OECF（Opto‑Electronic Conversion Function）</strong><br>檢查 R/G/B 與 luminance 的 OECF 是否落在目標曲線範圍；可選 γ=2.2（常用）或根據專案規範選擇。若偏離，需調整曝光或 capture gamma。</li>
+                <li><strong>Gain Modulation（增益調變）</strong><br>衡量局部 OECF 斜率（中高亮區）；Metamorfoze 與其他指南通常要求 highlight 範圍的 gain modulation 在 <strong>約 80%–110%</strong> 之間（過低或過高代表細節被壓縮或過度拉伸）。</li>
+                <li><strong>照度非均勻性（Illuminance Non‑uniformity / Shading）</strong><br>畫面中心與邊緣亮度差異必須在可接受範圍（依 ISO / FADGI 量化），否則需改善光源排列或使用漫射設備。</li>
+                <li><strong>動態範圍 / Dmax‑Dmin</strong><br>以 Q‑13 的黑白點作為參考確認擷取系統是否能覆蓋原稿的可見 tonal 範圍。</li>
+                <li><strong>噪訊與 SNR（Signal‑to‑Noise Ratio）</strong><br>在暗階 patch 上檢查雜訊水準，確保 SNR 足以保存原始細節。</li>
+            </ol>
+            <hr>
+
+            <h2>5. 推薦的拍攝 / 校正流程（步驟化）</h2>
+            <ol>
+                <li><strong>準備：</strong>將 Q‑13 目標與被攝物置於同一平面，確保目標不在主體陰影下；若原稿較大無法放入同張，則至少在同光源、同設定下拍攝一張包含 Q‑13 的參考影像。</li>
+                <li><strong>光源：</strong>採用接近標準視覺照明的光源（建議 D50 / 5000 K（視覺檢視用）或依專案規範選擇），並確保 CRI 高且照度均勻。</li>
+                <li><strong>相機/掃描設定：</strong>RAW 格式、關閉自動白平衡與自動增益；固定光圈/快門以取得理想曝光（使 Q‑13 的 A/M/B 三點落在可量測範圍）。</li>
+                <li><strong>量測：</strong>在 RAW 檔（或無色彩管理的位元資料）上取 ROI（平均）讀取每個灰階 patch 的 RGB 值，轉換成 Lab（需資訊關鍵：使用同一色彩空間與白點），計算 OECF 與 ΔE2000。</li>
+                <li><strong>調整：</strong>使用 capture 軟體調整 black/white/midpoint（或套用 ICC in‑situ profile）使 RGB aimpoints 與理想值接近；重拍並再次量測直到達到可接受容差。</li>
+                <li><strong>記錄：</strong>存檔時記錄測試報告（包含照明條件、相機參數、測量結果、軟體版本與校正紀錄），以便日後追溯與品質保證。</li>
+            </ol>
+            <hr>
+
+            <h2>6. QC 檢核表（快速檢查）</h2>
+            <ul class="checklist">
+                <li><input type="checkbox" disabled> Q‑13 有無放置於同一平面且無陰影？</li>
+                <li><input type="checkbox" disabled> 光源色溫（D50/5000K 或專案指定）與均勻性符合規範？</li>
+                <li><input type="checkbox" disabled> 拍攝使用 RAW，關閉自動白平衡/自動增益？</li>
+                <li><input type="checkbox" disabled> A（paper white）、M（mid gray）、B（near black）三點位於合理數值範圍？</li>
+                <li><input type="checkbox" disabled> OECF 曲線（R/G/B）落在專案允收範圍？</li>
+                <li><input type="checkbox" disabled> Gain modulation（highlights）介於 80%–110%（或專案指定）？</li>
+                <li><input type="checkbox" disabled> ΔE2000（色差）平均值與最大值是否低於專案容忍度（建議：平均 < 3 為較佳）？</li>
+                <li><input type="checkbox" disabled> 照度非均勻性、邊緣暗角是否在可接受範圍？</li>
+            </ul>
+            <hr>
+
+            <h2>7. 常見問題與對策（FAQ）</h2>
+            <h4>Q：Q‑13 與其他色卡（例如 ColorChecker / IT8）怎麼選？</h4>
+            <p>A：Q‑13 是以灰階/tonescale 為主的目標；若要同時量測色彩準確性，建議同時使用色彩目標（ColorChecker SG / IT8）。</p>
+            <h4>Q：新品 Q‑13 與舊版是否需要重新量測？</h4>
+            <p>A：任何參考卡都會隨時間與使用/清潔狀況改變（漂白、汙染）。定期（視使用頻率）用分光儀或由供應商提供的 Lab 檔比對校正資料，若偏離需替換或重新建立目標參數。</p>
+            <hr>
+
+            <h2>8. 附錄：數值與計算（簡要）</h2>
+            <ol>
+                <li><strong>Reflectance → 理想 channel value（8‑bit 下）</strong><br><code>ChannelValue = 255 × (Reflectance^(1/γ))</code>，常用 γ=2.2（或依專案決定）。</li>
+                <li><strong>建議 ROI 讀取方式</strong><br>每個 patch 取中心稜形區域（避開邊緣與印刷/裁切瑕疵），使用平均值（多像素）以降低量測雜訊影響。</li>
+            </ol>
+            <hr>
+
+            <h2>9. 結論與建議</h2>
+            <p>Q‑13 是一個穩定且業界通用的灰階/色階參考工具，能有效支援影像擷取時的曝光、白平衡與 tonescale 校正。為符合保存級品質（依 FADGI / Metamorfoze / ISO 類別），建議結合：嚴謹的光源控制（D50）、RAW 擷取、量化檢測流程（OECF、ΔE、gain modulation）以及良好的記錄防護流程。</p>
+            <hr>
+
+            <h2>附錄二：快速操作範例（SOP 範本）</h2>
+            <p>1. 設定燈光（D50、均勻性測試）→ 2. 放置 Q‑13 並拍攝測試影像（RAW）→ 3. 提取 ROI → 4. 計算 OECF/ΔE → 5. 調整 capture 設定 → 6. 重拍並記錄報告。</p>
+            <p><em>報告結束。</em></p>
+        </div>
+    </main>
+
+    
+
+    <a href="#" id="back-to-top-btn" title="回到頂部">↑</a>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../js/article.js"></script>
+</body>
+</html>

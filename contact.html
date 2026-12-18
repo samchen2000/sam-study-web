@@ -50,9 +50,9 @@
             <h1 id="contact-heading" class="page-title">聯絡我｜Contact</h1>
             <p class="section-lead">無論是光學與 ISP 技術交流、合作洽談、內容建議，或單純想聊聊 AI 學習心得，都歡迎透過下方表單留下訊息。</p>
           </div>
-          <div class="telemetry-badge">
-            <span class="status-dot status-dot--blue"></span>
-            <span class="telemetry-badge__val">LOCAL LOG</span>
+          <div class="telemetry-badge" id="syncBadge">
+            <span class="status-dot status-dot--blue" id="syncBadgeDot"></span>
+            <span class="telemetry-badge__val" id="syncBadgeText">LOCAL LOG</span>
           </div>
         </div>
       </div>
@@ -83,7 +83,7 @@
             </div>
 
             <div class="form-actions">
-              <button type="submit" class="btn btn--primary">送出訊息 →</button>
+              <button type="submit" id="submitBtn" class="btn btn--primary">送出訊息 →</button>
               <button type="button" id="downloadBtn" class="btn">匯出聯絡紀錄 (CSV)</button>
             </div>
 

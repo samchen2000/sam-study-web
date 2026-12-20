@@ -445,7 +445,73 @@ print(f"及格人數：{check_passing(class_scores)} 人")  # 輸出：3 人
 ### - Python網頁爬蟲撰寫實務：以人力銀行職缺資料為例 
 ### 上課前學習
 ### 上課筆記
+1. 觀察html 是否可以正常 print
+```
+"""html格式:
+<tag_name attribute_name=attribute_value>
+  <標籤名稱 屬性名稱=屬性值>
+    text 文字內容
+  <標籤結尾>
+</tag_name>
+"""
+from bs4 import BeautifulSoup
+web="""
+<body>
+  <h1 class="title">"小巷咖啡"</h1>
+  <a href="/menu">"菜單"</a>
+  <a href="/shop">"門市"</a>
+  <div class="item">
+    <h2>"拿鐵"</h2>
+    <p class="price">"120元"</p>
+  </div>
+</body>
+"""
+soup = BeautifulSoup(web)
+print(soup.prettify())
+```
+2. 取得資料內所有文字
+```
+print(soup.text) #取得資料內所有文字
+```
+3. 取得第一個符合的tag資料
+```
+print(soup.a) #取得第一個符合的tag資料
+```
+```
+print(soup.find_all("a",)[1].text)#取得所有符合條件的資料,放在清單中.
+print(soup.a["href"])#取得屬性的值
+print(soup.select('div[class="price"]'))
+print(soup.select_one('div.item>h2'))
+```
 ---
+4. 在518 熊班 網站找資料
+```
+import requests
+from bs4 import BeautifulSoup
+
+res = requests.get('https://www.518.com.tw/job-index-P-1.html?ad=%E5%BD%B1%E5%83%8F')
+soup = BeautifulSoup(res.text, 'html.parser')
+
+# 職缺名稱
+print("職缺名稱 :", soup.find("a", class_="job__title").text)
+# 公司名稱
+print("公司名稱 :", soup.find("a", class_="job__comp").text)
+# 工作區域
+print("工作區域 :", soup.find("ul", class_="job__summaries").li.text)
+# 薪資待遇
+print("薪資待遇 :", soup.find("p", class_="job__salary").text)
+
+# 職缺網址 (從 class 含有 job__card 的標籤中提取 data-url 屬性)
+#print("職缺網址 :", soup.find(class_="job__card"['data-url']))
+job_card = soup.find(class_="job__card")
+if job_card and job_card.has_attr('data-url'):
+    print("職缺網址 :", job_card['data-url'])
+else:
+    # 備用方案：如果找不到 job__card，也可以直接拿職缺標題 a 標籤的 href
+    job_link = soup.find("a", class_="job__title")
+    if job_link:
+        print("職缺網址 (備用) :", job_link['href'])
+```
 ### 第五周
 ### - Excel網頁爬蟲人力銀行職缺清單自動報表製作 
 ### - 人力銀行職缺資料清洗ETL與資料視覺化產出 

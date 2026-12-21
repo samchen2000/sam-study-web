@@ -439,14 +439,193 @@ print(f"及格人數：{check_passing(class_scores)} 人")  # 輸出：3 人
 		• Facebook 網頁的 HTML class 名稱（例如 x1yztbdb）會頻繁更動，定位元素時應盡量依賴較穩定的屬性（如 role="article" 或 aria-label）。
 
 ### 上課筆記
+1. 申請 facebook Developers
+```python
+import requests
+#facebool Token 為暫時性的,過一段時間會更新,所以需要重新更新.
+token = "EAAaM5jzE868BTCB531Dc5xOLbsNdEkZCArVrCYr99YhIxSbLRzSBuAAThMGKJnEM4EJLU71W2tYwAZAboAS4Ah78aO7AG6pG8sOZCYVRzaI1HJM2z9GIKgS5MiTDYPSu5QEBZBmMYnpjJdBHE2XLP8Gw7H5Xm52LR2ikhyy5Rq1wuzycxmM7Blc9Myze8lOMaTiDHSNxUsXXAor5QBwOGsDDSSA3dhDHImh1w3Tb7Q4tJsyROQLiZCVfXcK4UfpwU2c9JKHwbJcVH9agCmjhCY3XyEmx5qCen371JCOaKWvSJnp9CfzGZBWQkXTWyVB3TQ"
+url="https://graph.facebook.com/v27.0/me/posts?access_token="+token
+res = requests.get(url)
+print(res.text)
+import json
+jd = json.loads(res.text)
+print(jd)
+```
+
+```python
+message = jd["data"][1]["message"]
+print(message)
+print()
+message = jd["data"][2]["message"]
+print(message)
+print()
+message = jd["data"][3]["message"]
+print(message)
+print()
+message = jd["data"][4]["message"]
+print(message)
+print()
+#print(target_text)
+```
+
+```python
+for mas in range(1,10):
+  print("第",mas,"段貼文")
+  print(jd["data"][mas]["message"])
+  print()
+```
+
+```python
+import requests
+token = "EAAaM5jzE868BTIWttnNJTaYKSDlTxyejSb0e6eKd1iZAfOEncQpPqZCzrw04w1rCKvv2gHbzZBGHTVAjnaBkxh0HJpmNYVJhus7qAZCP5KRqEX1ic0ZBVN1C8XKt0JT9O5kIN1c1ZARPwEko17ZCzh6hpEoxRXSmgAGmUdCeBET89bZCEOh26OvmnK6KMQ3Ed06jXPT2BpCq1ljPgZCsddsRgnKoYmuljHfAyr93oCekjr53TPFqGUjWA49mENwBlGycx42oBVROYc1ZBZBZA2GScQ4Kfk2cmDwLOJ9DZCAO3cVZCLkR3QjbQ3alMnZAlPTROnt3"
+url="https://graph.facebook.com/v27.0/me/posts?access_token="+token
+res = requests.get(url)
+print(res.text)
+import json
+jd = json.loads(res.text)
+#for post in jd["data"]:
+  #print("第",post,"段貼文")
+  #if "message" in post :
+  #print(post)
+  #else:
+  #  print("結束")
+    #break
+print(jd)
+res1 = requests.get(jd["paging"]["next"])
+jd1=json.loads(res1.text)
+print(jd1)
+for post1 in jd1["data"]:
+  #print("第",post1,"段貼文")
+  if "message" in post1 :
+    print(post1)
+  #else:
+  #  print("結束")
+    #break
+  #print()
+```
 ---
 ### 第四周
 ### - Html語法與BeautifulSoup模組介紹 
 ### - Python網頁爬蟲撰寫實務：以人力銀行職缺資料為例 
 ### 上課前學習
+### Python 網頁爬蟲撰寫實務：從 HTML 到人力銀行職缺擷取
+#### 一、 爬蟲必備的 HTML 基礎語法
+網頁爬蟲的核心原理是「下載網頁原始碼」並「根據標籤定位資料」。在瀏覽器中按 F12（開發人員工具）即可觀察網頁結構。
+1. 常見 HTML 標籤結構
+HTML 是由成對的「標籤（Tag）」與「屬性（Attribute）」組成的樹狀結構。以典型的職缺卡片為例：
+```html
+<!-- 每一筆職缺的獨立區塊 -->
+<div class="job-item" data-job-id="1001">
+    <h2 class="job-title">
+        <a href="https://example.com" target="_blank">Python 後端工程師</a>
+    </h2>
+    <div class="company-name">未來科技股份有限公司</div>
+    <ul class="job-info">
+        <li class="location">新北市中和區</li>
+        <li class="salary">月薪 50,000 ~ 70,000 元</li>
+    </ul>
+</div>
+```
+
+2. 爬蟲最常鎖定的 4 個要素
+
+| 要素 | 說明 | 範例 | 爬蟲用途 |
+| ---- | ---- | ---- | ---- |
+| 標籤名稱 (Tag) | 定義資料類型 | div, a, h2, li, span | 初步篩選特定元素 |
+| Class 屬性 | 網頁樣式分類（可重複） | class="job-title" | 最常用，用來批次抓取多筆相同結構的資料 |
+| ID 屬性 | 唯一識別碼（不可重複） | id="job-list-container" | 精準定位頁面中唯一的區塊 |
+| Href 屬性 | 超連結目標網址 | href="https://..." | 取得職缺詳細頁面的網址，進行下一層爬取 |
+
+#### 二、 BeautifulSoup 模組核心語法
+BeautifulSoup（通常簡稱為 bs4）能將雜亂的 HTML 字串轉換為可程式化搜尋的物件。
+1. 環境安裝
+在終端機（Terminal）執行以下指令安裝套件：
+```bash
+pip install requests beautifulsoup4
+```
+2. 核心搜尋方法比較
+
+| 方法 | 回傳結果 | 適用情境 |
+| ---- | ---- | ---- |
+| soup.find() | 符合條件的第一筆標籤物件（找不到回傳 None） | 抓取唯一標題、單一欄位 |
+| soup.find_all() | 符合條件的所有標籤，組成一個 List | 抓取多筆職缺卡片、列表項目 |
+| soup.select_one() | 使用 CSS 選擇器抓取第一筆符合的元素 | 處理多層巢狀結構（如 div.job-item > h2 > a）|
+| soup.select() | 使用 CSS 選擇器抓取所有符合的元素（回傳 List） | 結合多重條件（如同時具備兩個 class）的批次篩選 |
+
+3. 擷取標籤內的資料
+定位到標籤物件 tag 後，使用以下方式取出內容：
+* 取得純文字：tag.text.strip()（.strip() 用於清除前後多餘的空白與換行符號）
+* 取得屬性值（如網址）：tag["href"] 或 tag.get("href")（建議用 .get()，若屬性不存在不會報錯）
+
+#### 三、 實務演練：爬取人力銀行職缺資料
+在實際操作前，請先在目標人力銀行網頁上觀察網址規律（例如換頁參數 P-1, P-2 或 page=1）以及職缺卡片的 HTML 標籤。
+1. 完整實作程式碼
+以下範例示範如何模擬瀏覽器發送請求、解析職缺資訊，並將結果儲存為解決中文亂碼的 CSV 檔案：
+```python
+import csv
+import time
+import requests
+from bs4 import BeautifulSoup
+
+# 1. 設定目標網址與請求標頭（模擬一般瀏覽器，避免被網站直接阻擋）
+url = "https://example-jobbank.com"
+headers = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+}
+
+# 2. 發送 GET 請求取得網頁原始碼
+response = requests.get(url, headers=headers)
+response.encoding = "utf-8"  # 確保編碼正確
+
+# 檢查狀態碼是否為 200（成功）
+if response.status_code == 200:
+    # 3. 使用 BeautifulSoup 解析 HTML
+    soup = BeautifulSoup(response.text, "html.parser")
+
+    # 4. 找出所有職缺卡片區塊（請依實際網頁 F12 看到的 class 修改）
+    job_cards = soup.select("div.job-item")
+
+    job_list = []
+
+    for card in job_cards:
+        # 使用 select_one 定位單一卡片內的各個欄位
+        title_tag = card.select_one("h2.job-title a")
+        company_tag = card.select_one("div.company-name")
+        location_tag = card.select_one("li.location")
+        salary_tag = card.select_one("li.salary")
+
+        # 防呆機制：確保標籤存在才取值，避免程式因單筆資料缺漏而中斷
+        title = title_tag.text.strip() if title_tag else "未提供"
+        link = title_tag.get("href", "") if title_tag else ""
+        company = company_tag.text.strip() if company_tag else "未提供"
+        location = location_tag.text.strip() if location_tag else "未提供"
+        salary = salary_tag.text.strip() if salary_tag else "面議"
+
+        job_list.append([title, company, location, salary, link])
+
+    # 5. 將資料寫入 CSV 檔案（使用 utf-8-sig 確保 Excel 開啟不亂碼）
+    with open("jobs_data.csv", mode="w", newline="", encoding="utf-8-sig") as file:
+        writer = csv.writer(file)
+        # 寫入欄位標題
+        writer.writerow(["職缺名稱", "公司名稱", "工作地點", "薪資待遇", "職缺連結"])
+        # 寫入多筆職缺資料
+        writer.writerows(job_list)
+
+    print(f"成功擷取 {len(job_list)} 筆職缺資料並儲存至 jobs_data.csv")
+else:
+    print(f"請求失敗，HTTP 狀態碼：{response.status_code}")
+```
+#### 四、 人力銀行爬蟲常見挑戰與注意事項
+1. 動態網頁載入（AJAX / JavaScript 渲染）
+	* 現象：requests.get() 抓回來的 HTML 找不到職缺文字，因為資料是透過背景 API 非同步載入的。
+	* 解法：打開瀏覽器 F12 -> 切換到 Network（網路） 分頁 -> 篩選 Fetch/XHR，直接尋找回傳 JSON 格式職缺資料的 API 網址，或改用 Selenium / Playwright 模擬瀏覽器操作。
+2. 反爬蟲機制與請求頻率
+	* 做法：在爬取多頁資料（例如使用 while 或 for 迴圈翻頁）時，務必加入 time.sleep(2) 讓程式暫停 2~3 秒，避免短時間大量請求導致 IP 被封鎖，同時遵守網站的 robots.txt 規範。
+3. CSS 選擇器精準度
+	* 當網頁中有多個相同標籤（例如多個 `<li>` 或 `<span>`）且沒有專屬 class 時，可利用 select() 取得串列後透過索引值（如 tags[1]）取值，或使用 CSS 偽類選擇器（如 li:nth-of-type(2)）。
 ### 上課筆記
 1. 觀察html 是否可以正常 print
-```
+```html
 """html格式:
 <tag_name attribute_name=attribute_value>
   <標籤名稱 屬性名稱=屬性值>
@@ -470,14 +649,14 @@ soup = BeautifulSoup(web)
 print(soup.prettify())
 ```
 2. 取得資料內所有文字
-```
+```python
 print(soup.text) #取得資料內所有文字
 ```
 3. 取得第一個符合的tag資料
-```
+```python
 print(soup.a) #取得第一個符合的tag資料
 ```
-```
+```python
 print(soup.find_all("a",)[1].text)#取得所有符合條件的資料,放在清單中.
 print(soup.a["href"])#取得屬性的值
 print(soup.select('div[class="price"]'))
@@ -485,7 +664,7 @@ print(soup.select_one('div.item>h2'))
 ```
 ---
 4. 在518 熊班 網站找資料
-```
+```python
 import requests
 from bs4 import BeautifulSoup
 

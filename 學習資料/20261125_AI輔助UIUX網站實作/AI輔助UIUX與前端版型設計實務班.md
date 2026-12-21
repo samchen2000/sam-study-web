@@ -513,6 +513,9 @@ Flexbox（彈性盒子）是目前網頁最主流的一維排版工具（一次�
 4. 維持語意化設計
 ### 上課前學習
 ### 上課筆記
+1. 上課 meet 網址 : https://meet.google.com/nur-kijv-jeb
+2. 上課學習資料 : https://github.com/roberthsu2003/AI-UI_UX-Builder
+3. 上課錄影影片網址 (2026_12_09) : https://www.youtube.com/watch?v=1dSkrPU9A1I
 ---
 ### 第七節
 ### - CSS樣式調整技巧 
@@ -522,6 +525,9 @@ Flexbox（彈性盒子）是目前網頁最主流的一維排版工具（一次�
 4. 提升可讀性	
 ### 上課前學習
 ### 上課筆記
+1. 上課 meet 網址 : https://meet.google.com/nur-kijv-jeb
+2. 上課學習資料 : https://github.com/roberthsu2003/AI-UI_UX-Builder
+3. 上課錄影影片網址 (2026_12_09) : https://www.youtube.com/watch?v=iAv7T-aiRzk
 ---
 ### 第八節
 ### - 常見UI元件設計 

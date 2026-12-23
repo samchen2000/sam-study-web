@@ -64,6 +64,17 @@
       <article class="article-card-surface">
         <div class="container">
           <h1>SNR 參數原理</h1>
+
+          <div class="video-embed__frame">
+            <iframe
+              src="https://www.youtube.com/embed/--POywUGCyU"
+              title="揭開SNR神祕面紗：完美畫質爭奪戰 YouTube 影片"
+              loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen>
+            </iframe>
+          </div>
+
           <p>在影像光學（Imaging Optics）與感光元件（如 CMOS/CCD）中，訊雜比（Signal-to-Noise Ratio, SNR）是衡量影像純淨度與畫質的核心指標，代表「有效光訊號」與「背景雜訊」的強度比值。SNR 越高，代表影像越乾淨、雜訊越少。</p>
 
           <h2>一、 核心原理：訊號與雜訊從哪裡來？</h2>
@@ -88,6 +99,19 @@
           <ul>
             <li>
               <strong>散粒雜訊（Shot Noise / Photon Noise, $\sigma_{\text{shot}}$）</strong>：
+
+            <div class="video-embed video-embed--shorts">
+              <div class="video-embed__frame">
+                <iframe
+                  src="https://www.youtube.com/embed/0P2QeBmm6Ho"
+                  title="散粒雜訊為何永遠無法被相機消除 YouTube 影片"
+                  loading="lazy"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowfullscreen>
+                </iframe>
+              </div>
+            </div>              
+
               <ul>
                 <li><strong>原理</strong>：光是由離散的光子組成，光子抵達感光元件的時間具有隨機性（符合卜瓦松分佈 Poisson Distribution）。即使在完全均勻的光源下，每個像素接收到的光子數仍會有微小起伏。</li>
                 <li><strong>特性</strong>：這是光學物理的極限，無法透過電路消除。其標準差等於訊號電子數的平方根：$\sigma_{\text{shot}} = \sqrt{S}$。</li>

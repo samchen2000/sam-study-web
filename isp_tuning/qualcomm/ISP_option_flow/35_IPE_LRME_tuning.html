@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>35. [IPE] LRME（低解析度運動估測 Low Resolution Motion Estimation） — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">ISP 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">35. [IPE] LRME（低解析度運動估測 Low Resolution Motion Estimation）</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>35. [IPE] LRME（低解析度運動估測 Low Resolution Motion Estimation）</h1>
+<ul>
+<li><strong>所屬階段</strong>：<code>IPE</code>（Qualcomm Spectra™ 2xx ISP）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>概念說明（Concepts） — LRME 調校概念</li>
+</ul>
+<hr />
+<h2>概念說明（Concepts） — LRME 調校概念</h2>
+<p>低解析度運動估測（Low resolution motion estimation, LRME）用於找出兩張低解析度（降採樣）影像之間的運動向量（motion vector, MV）場。</p>
+<p>請在完成 IFE 調校後再調校 LRME。當 TF 設定為使用 LRME 時，應先調校 LRME。</p>
+<p>運動補償時域濾波（Motion compensated TF, MCTF）需要在影格之間進行對齊轉換（基於影像的對齊，亦稱為<em>對齊配準（registration）</em>）。配準分為以下階段執行：</p>
+<ul>
+<li>粗略全域轉換估測（Coarse global transformation estimation, CGTE）提供近似的轉換矩陣。此階段在軟體中執行。</li>
+<li>精細修正（Refinement）進一步提升全域轉換的精準度。此階段在 TF 中實作。</li>
+</ul>
+<p>LRME 為 CGTE 找出 MV 場的方式如下：</p>
+<ul>
+<li>在低解析度影像上運作（1080p 為 1:8；4K 為 1:16）</li>
+<li>執行次像素運動估測（subpixel motion estimation, ME）以提升 MV 的準確度</li>
+<li>為每個區塊提供強健性（robustness）量測值</li>
+</ul>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/105_gey1526675924908.png" alt="gey1526675924908" loading="lazy">
+</figure>
+<p>對於區塊比對運動估測（block matching ME），建議的輸入影像解析度為 240x136，最大輸入影像解析度為 360x540。</p>
+<p>區塊搜尋（block-based search）的區塊大小為 12x8 像素，搜尋範圍為 ±12x±8 或 ±8x±6 像素。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/106_xqy1526678504278.png" alt="xqy1526678504278" loading="lazy">
+</figure>
+<p>針對每個搜尋位置計算相似度指標（SAD，絕對差和），最終結果將是最相似的位置。系統會追蹤多個最佳位置。每個區塊的平均絕對偏差（mean absolute deviation, MAD）用來衡量區塊內的變化程度；MAD 過低的區塊缺乏資訊量（noninformative）。強健性量測則基於對多個最佳 SAD 位置的分析。若不同位置出現相近的 SAD，會導致結果產生歧義。連續強健性指標（continuous robustness metric）係依據 SAD 與位置計算：高數值代表可靠的 MV，低數值則代表不可靠的 MV。次像素 ME 用於提高 MV 準確度，其有效精度約為 1/4 像素。</p>
+<p><strong>圖：不良調校：（左）標記為強健 MV 的目標影格（tar frame）；（右）目標影格與對齊後參考影格之間的差異</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/107_jvw1527114641822.png" alt="jvw1527114641822" loading="lazy">
+</figure>
+<p><strong>圖：預設調校</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/108_bpe1527114640012.png" alt="bpe1527114640012" loading="lazy">
+</figure>
+<p>若區塊的 SAD 大於 <code>max_allowed_sad</code> 值，或 tarMAD 小於 <code>min_allowed_tar_mad</code>，該區塊會被標記為無效（invalid）。若 SAD 過大，表示找不到良好的比對結果（例如遮擋、搜尋範圍過小等）。若 tarMAD 過小，表示該區塊缺乏資訊量（即平坦區域）。</p>
+<p>在連續強健性量測中，距離較遠的位置應具有顯著的 SAD 差異。此差異是計算最佳位置與次佳位置之間的 SAD 差值。連續強健性量測要求在距離最佳位置的每一個距離上，都須達到最小的 SAD 差異。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/109_rsf1527197433816.png" alt="rsf1527197433816" loading="lazy">
+</figure>
+<p>強健性參數包含：</p>
+<ul>
+<li><code>min_allowed_tar_mad</code> – 數值過大將導致良好的（具資訊量的）區塊被拒絕；數值過小則會使純雜訊區塊被視為具資訊量的區塊。</li>
+<li><code>max_allowed_sad</code> – 數值過大將導致局部運動被誤判為全域運動；數值過小則會導致具資訊量的區塊被拒絕。</li>
+<li><code>robustness_measure_dist_map</code> – 請將第一個項目設為 0。設定值過大將導致具資訊量的區塊（例如中或高資訊含量的區塊）被拒絕；設定值過小則會接受具歧義的區塊（例如孔徑問題 aperture issues）。</li>
+</ul>
+<p>轉換信心度（Transform confidence）計算參數包含：</p>
+<ul>
+<li><code>enable_transform_confidence</code> – 啟用或停用轉換信心度的使用。</li>
+<li><code>transform_confidence_mapping_base</code>、<code>transform_confidence_mapping_c1</code> 與 <code>transform_confidence_mapping_c2</code> – 映射函數（具飽和區間的線性函數），將自動計算出的轉換信心度映射為實際使用的轉換信心度。最終轉換信心度會直接影響時域混合（temporal blending），當信心度為零時將不進行時域混合。</li>
+<li><code>transform_confidence_thr_to_force_identity_transform</code> – 當（映射前的）轉換信心度低於此設定閾值時，轉換矩陣將被替換為單位轉換（identity transform）。此參數套用了遲滯機制（Hysteresis）以避免過度頻繁切換。</li>
+</ul>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/110_zuc1527187025741.png" alt="zuc1527187025741" loading="lazy">
+</figure>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./34_IPE_Video_MFNR_tuning.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">34. [IPE] Video 與 MFNR（錄影與多幀降噪整合流程）</span>
+    <span class="article-pager__desc">Video 與 MFNR（錄影與多幀降噪整合流程）</span>
+  </a>
+  <a href="./36_IPE_ANR_tuning.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">36. [IPE] ANR（自適應空間降噪 Adaptive Noise Reduction）</span>
+    <span class="article-pager__desc">ANR（自適應空間降噪）</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

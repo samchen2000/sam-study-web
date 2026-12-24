@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>22. [AEC] 雙鏡頭 AEC 同步（Dual Camera AEC）調校與驗證 — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">3A 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">22. [AEC] 雙鏡頭 AEC 同步（Dual Camera AEC）調校與驗證</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>22. [AEC] 雙鏡頭 AEC 同步（Dual Camera AEC）調校與驗證</h1>
+<ul>
+<li><strong>所屬模組</strong>：<code>AEC</code>（Qualcomm Camera 3A 7.0）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>雙鏡頭 AEC（Dual camera AEC）</li>
+<li>調校雙鏡頭 AEC（Tune dual camera AEC）</li>
+<li>調校雙鏡頭曝光補償乘數（Tune Dual Cam Exp Comp Multiplier）</li>
+<li>調校基於 CCT 的曝光補償（Tune CCT Based Exp Comp）</li>
+<li>驗證雙鏡頭 AEC（Verify dual camera AEC）</li>
+</ul>
+<hr />
+<h2>雙鏡頭 AEC（Dual camera AEC）</h2>
+<p>為了實現多顆鏡頭之間的無縫切換或無縫合成，最理想的狀態是各鏡頭呈現一致的影像亮度。對 AEC 而言，這代表對光線有一致的曝光量。然而，僅套用相同的曝光增益與曝光時間並不足以匹配曝光量（例如當鏡頭、感光元件、Bayer 濾色片等硬體不同時）。濾色片的靈敏度在不同環境光色溫下會產生分歧，在各種光源（如 A 光、D65 等）下靈敏度差異也會不同，因此需要進行基於 CCT 的微調（CCT-based fine adjustments）。</p>
+<p><strong>圖：（上）雙鏡頭 AEC 調校前；（下）雙鏡頭 AEC 調校後</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/237_nlk1517429653852.png" alt="nlk1517429653852" loading="lazy">
+</figure>
+<p>校正作業由模組供應商執行，模組供應商同時會將校正資料燒錄至相機模組的 OTP 資料中。若有校正 OTP 資料，相機軟體會自動載入。此校正會取代 <code>Dual Cam Exp Comp Multiplier</code> 的調校；由於基於 CCT 的調整並未包含在校正範圍內，因此其調校值會維持不變。</p>
+<p>比較 JPEG 影像時，亮度仍可能存在些許差異，這是因為每顆鏡頭各自獨立計算亮度索引（lux index），而許多 ISP 區塊（包括會影響亮度的色調重現區塊 tone reproduction blocks）皆以 lux 作為觸發條件。</p>
+<hr />
+<h2>調校雙鏡頭 AEC（Tune dual camera AEC）</h2>
+<h3>前置條件（Prerequisites）</h3>
+<p>請確認下列事項：</p>
+<ul>
+<li>雙鏡頭同步功能正常運作：</li>
+<li>透過覆寫設定（override settings）– 啟用雙鏡頭框架（dual camera framework）與 Qualcomm 3A 同步來開啟雙鏡頭同步。在 W/T 模式下遮住另一顆感光元件，若預覽畫面變暗，表示雙鏡頭同步運作正常。</li>
+<li>透過調校設定 – 啟用 <strong>enableDualCamExpComp</strong> 來開啟雙鏡頭 AEC 同步。這是使用預設曝光補償設定拍攝測試影像的必要條件。</li>
+<li>已完成 AEC 與 AWB 基礎調校。</li>
+<li>已啟用 JPEG EXIF 中的 3A 除錯資料（3A debug data）。</li>
+<li>已停用下列 AEC 測光功能：</li>
+<li><code>enableExtrmClr</code> – False</li>
+<li><code>enableHistMetering</code> – False</li>
+<li><code>enableBrightRgnAdj</code> – False</li>
+<li><code>enableDarkRgnAdj</code> – False</li>
+<li><code>luxLumaTarget</code> 設為 <code>50</code>。</li>
+<li><code>Dual Cam Exp Comp Multiplier</code> 設為 <code>1.0</code>。</li>
+<li><strong>CCT Based Exp Comp</strong> 底下的所有 <code>Compensation Ratio</code> 數值皆設為 <code>1.0</code>。</li>
+</ul>
+<p>在調校前，請先比較鏡頭 1 與鏡頭 2 之間的差異：</p>
+<ol>
+<li>每顆鏡頭各拍攝一張 RAW 影像。</li>
+<li>使用平坦均勻的灰卡（gray chart），並使相機光軸垂直於灰卡；確認兩顆鏡頭的灰卡皆佔滿 100% FOV。</li>
+<li>在 Chromatix 7 中開啟影像，並量測某個 ROI 內的平均亮度（average luma）。</li>
+<li>透過量測每張影像的平均亮度來客觀比較差異。在尚未進行任何 AEC 同步調校的情況下，預期兩者曝光不會一致，且會產生不同的亮度值。此調校程序的目標，即是縮減兩顆鏡頭之間因曝光差異所造成的亮度落差。</li>
+</ol>
+<hr />
+<h2>調校雙鏡頭曝光補償乘數（Tune Dual Cam Exp Comp Multiplier）</h2>
+<p>調校補償係數 <code>Dual Cam Exp Comp Multiplier</code> 有助於對齊多顆鏡頭的曝光量。</p>
+<h3>拍攝雙鏡頭曝光補償測試影像（Capture Dual Cam Exp Comp test images）</h3>
+<ol>
+<li>將燈箱設定為 D50 光源，並為每顆鏡頭各拍攝一張影像。</li>
+<li>使用平坦均勻的灰卡，並使相機光軸垂直於灰卡；確認兩顆鏡頭的灰卡皆佔滿 100% FOV。</li>
+<li>在 Chromatix 7 中開啟影像，並在 AEC 除錯資訊中確認 <strong>Average Luma</strong>。
+每張影像的平均亮度值應介於 45 至 55 之間。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/238_mgc1518715285362.png" alt="mgc1518715285362" loading="lazy">
+</figure>
+<p>若數值未落於建議範圍內，請檢查測光調校設定，並確認沒有使用者介面設定（例如手動曝光、EV 等）干擾影像。</p>
+<h3>調校 Dual Cam Exp Comp Multiplier</h3>
+<ol>
+<li>從每個模組各開啟一張 D50 影像，並檢視下列 EXIF 除錯資訊：</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>鏡頭 1（Camera 1）</th>
+<th>鏡頭 2（Camera 2）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Exposure index – <em>E</em><em>1</em></td>
+<td>Exposure index – <em>E</em><em>2</em></td>
+</tr>
+<tr>
+<td>Average Luma – <em>L</em><em>1</em></td>
+<td>Average Luma – <em>L</em><em>2</em></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="2">
+<li>計算鏡頭 1 的 Dual Cam Exp Comp 乘數：</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/239_btv1518729588141.png" alt="btv1518729588141" loading="lazy">
+</figure>
+<ol start="3">
+<li>計算鏡頭 2 的 Dual Cam Exp Comp 乘數：</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/240_skw1518729585910.png" alt="skw1518729585910" loading="lazy">
+</figure>
+<p>接著請調校 <strong>CCT Based Exp Comp</strong>。</p>
+<hr />
+<h2>調校基於 CCT 的曝光補償（Tune CCT Based Exp Comp）</h2>
+<p><code>CCT Based Exp Comp</code> 調校可改善跨多種光源條件下的曝光匹配表現。</p>
+<p><code>CCT Based Exp Comp</code> 是一個由門檻-數值配對（threshold-value pairs）組成的陣列：</p>
+<ul>
+<li><strong>CCT</strong> – 套用對應補償比例的色溫門檻。</li>
+<li><strong>Compensation Ratio</strong> – 疊加於 <code>Dual Cam Exp Comp Multiplier</code> 之上的調整係數，用於依據 CCT 微調 <code>Dual Cam Exp Comp Multiplier</code>。</li>
+</ul>
+<p>此陣列支援針對多種光源進行調校，並以 D50 作為參考光源。預設調校陣列大小為 6，但陣列大小不受限制，可視需要新增配對。</p>
+<h3>拍攝雙鏡頭曝光補償測試影像（Capture Dual Cam Exp Comp test images）</h3>
+<ol>
+<li>設定包含六種光源（D65、D50、CWF、TL84、A 與 Horizon）的燈箱，並為每顆鏡頭在每種光源下各拍攝一張影像。</li>
+<li>使用平坦均勻的灰卡，並使相機光軸垂直於灰卡；確認兩顆鏡頭的灰卡皆佔滿 100% FOV。</li>
+</ol>
+<h3>調校 CCTBased Exp Comp</h3>
+<ol>
+<li>在 Chromatix 7 中開啟拍攝的影像，並在 3A 除錯資訊中確認每張影像的 <strong>AWB CurFrameDecision</strong> CCT 數值。</li>
+<li>針對每顆鏡頭與每個 CCT 計算乘數（M），其中光源分別標記為 M_1,D50_、M_1,D65_ 等。</li>
+<li>依下表計算所有光源的補償比例（Compensation Ratio，CR）：</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>光源（Illuminant）</th>
+<th>鏡頭 1 M（Camera 1 M）</th>
+<th>鏡頭 2 M（Camera 2 M）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D65</td>
+<td>CR_1,D65_ = M_1,D65_/M_1_</td>
+<td>CR_2,D65_ = M_2,D65_/M_2_</td>
+</tr>
+<tr>
+<td>D50</td>
+<td>CR_1,D50_ = 1.0</td>
+<td>CR_2,D50_ = 1.0</td>
+</tr>
+<tr>
+<td>CWF</td>
+<td>CR_1,CWF_ = M_1,CWF_/M_1_</td>
+<td>CR_2,CWF_ = M_2,CWF_/M_2_</td>
+</tr>
+<tr>
+<td>TL84</td>
+<td>CR_1,TL84_ = M_1,TL84_/M_1_</td>
+<td>CR_2,TL84_ = M_2,TL84_/M_2_</td>
+</tr>
+<tr>
+<td>A</td>
+<td>CR_1,A_ = M_1,A_/M_1_</td>
+<td>CR_2,A_ = M_2,A_/M_2_</td>
+</tr>
+<tr>
+<td>Horizon</td>
+<td>CR_1,HZ_ = M_1,TL84_/M_1_</td>
+<td>CR_2,HZ_ = M_2,TL84_/M_2_</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>合理的數值範圍大約落在 <code>[0.5, 1.5]</code>。若數值超出此範圍，計算過程可能存在錯誤。</p>
+<ol start="4">
+<li>記錄鏡頭 1 的調校資料，其中 CCT 值取自鏡頭 2，而 CR_1,illuminant_ 值取自鏡頭 1。</li>
+<li>記錄鏡頭 2 的調校資料，其中 CCT 值取自鏡頭 1，而 CR_2,illuminant_ 值取自鏡頭 2。</li>
+<li>將 CCT 數值依遞增順序排序（亦即 <code>CCT[N] &lt; CCT[N+1]</code>）。補償比例不應出現劇烈變化。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/241_kmn1520021795794.png" alt="kmn1520021795794" loading="lazy">
+</figure>
+<hr />
+<h2>驗證雙鏡頭 AEC（Verify dual camera AEC）</h2>
+<p>完成雙鏡頭 AEC 調校後，請驗證改善效果。</p>
+<ol>
+<li>調校完成後，測試 <strong>Dual Cam Exp Comp Multiplier</strong>：</li>
+<li>前往 <strong>Parameter Editor</strong> &gt; <strong>3A</strong> &gt; <strong>AEC</strong> &gt; <strong>Extension</strong> &gt; <strong>Dual Cam</strong> &gt; <strong>Dual Cam Exp Comp Multiplier</strong>，並將 <strong>Dual Cam Exp Comp Multiplier</strong> 更新為調校後的數值。</li>
+<li>將所有 <strong>CCT Based Comp</strong> 設為 <code>1.0</code>，以暫不套用基於 CCT 的調整。前往 <strong>Parameter Editor</strong> &gt; <strong>3A</strong> &gt; <strong>AEC</strong> &gt; <strong>Extension</strong> &gt; <strong>Dual Cam</strong> &gt; <strong>CCT Based Exp Comp</strong>，並將陣列中每個項目的 Compensation Ratio 設為 <code>1.0</code>。</li>
+<li>每顆鏡頭各拍攝一張 RAW 影像，並在 Chromatix 7 中開啟以量測平均亮度。
+   與調校前相比，兩者的亮度差異應有所改善（亦即更加接近）。</li>
+<li>測試 <strong>CCT Based Comp</strong>：</li>
+<li>前往 <strong>Utilities</strong> &gt; <strong>Parameter Editor</strong> &gt; <strong>3A</strong> &gt; <strong>AEC</strong> &gt; <strong>Extension</strong> &gt; <strong>Dual Cam</strong> &gt; <strong>CCTBased Exp Comp</strong>，並填入 CCT 與 Compensation Ratio 數值的完整調校陣列。</li>
+<li>每顆鏡頭各拍攝一張 RAW 影像，並在 Chromatix 7 中開啟以量測平均亮度。</li>
+</ol>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./21_AEC_LED_Measurement_and_Dual_LED.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">21. [AEC] LED 量測與雙 LED 校正（Dual LED Calibration）</span>
+    <span class="article-pager__desc">LED 量測與雙 LED 校正（Dual LED Calibration）</span>
+  </a>
+  <a href="./23_AWB_Process_Overview.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">23. [AWB] AWB 處理流程總覽、觸發系統與 Bayer Grid 統計檢視</span>
+    <span class="article-pager__desc">AWB 處理流程總覽、觸發系統與 Bayer Grid 統計檢視</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>05. Distance to Lens Mapping Test（物距與鏡頭位置對應測試） — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">CAF Scan 測試</a>
+          <span>/</span>
+          <span class="breadcrumb__current">05. Distance to Lens Mapping Test（物距與鏡頭位置對應測試）</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>05. Distance to Lens Mapping Test（物距與鏡頭位置對應測試）</h1>
+<hr />
+<h2>一、測試目的</h2>
+<p>驗證 <strong><code>AF Tuning</code> 分頁</strong>（以及 3A header 中 <code>single_optic_t</code> 結構）計算出的 Lens Position 調校值，與實際 <strong>Full-sweep 測試</strong> 測得的峰值位置是否一致。若兩者偏差過大，須重新檢查並調整 Lens Position 對應表（Step Table）。</p>
+<hr />
+<h2>二、測試環境架設</h2>
+<ul>
+<li><strong>圖卡</strong>：ISO 12233 解析度圖卡</li>
+<li><strong>距離</strong>：依序在 <strong>14 cm、20 cm、60 cm 與 200 cm</strong> 四個距離各執行一次測試（使用腳架固定，裝置橫放）</li>
+<li><strong>照度</strong>：<strong>500+ lux</strong></li>
+</ul>
+<hr />
+<h2>三、操作步驟</h2>
+<ol>
+<li>確認裝置透過 USB 連接至電腦並停留在主畫面。</li>
+<li>於 Chromatix 7 點選 <strong><code>Tools &gt; CAF Scan Test &gt; Run CAF Scan</code></strong>。</li>
+<li>選擇 <strong>Distance to lens mapping</strong> 測試項目。</li>
+<li>依序將圖卡置於 <strong>14 cm、20 cm、60 cm、200 cm</strong>（照度 500+ lux）並分別點選 <strong><code>Run Test</code></strong>。</li>
+<li>對焦穩定並點選 <strong><code>OK</code></strong> 後，檢視 <strong>Results</strong> 窗格中的兩條垂直線位置差距。</li>
+</ol>
+<hr />
+<h2>四、結果判讀範例圖</h2>
+<ul>
+<li><strong>紫線</strong>：實際 Full-sweep 測得的 Lens Position</li>
+<li><strong>綠線</strong>：Tuning Header 計算出的 Lens Position</li>
+</ul>
+<h3>理想結果（Pass）</h3>
+<p>兩者數值非常接近（範例：Full-sweep = <code>272</code> vs Tuning Header = <code>278</code>），代表 Step Table 設定正確。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/502_DistanceToLensMappingIdealImage01.png" alt="Distance to Lens Mapping 理想曲線（Pass）" loading="lazy">
+</figure>
+<h3>異常結果（Fail）</h3>
+<p>兩者數值差距過大（範例：Full-sweep = <code>320</code> vs Tuning Header = <code>265</code>），測試未通過。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/503_DistanceToLensMappingBadImage01.png" alt="Distance to Lens Mapping 異常曲線（Fail）" loading="lazy">
+</figure>
+<hr />
+<h2>五、異常分析與修正動作</h2>
+<ol>
+<li>若偏差過大，請回到 <strong><code>AF Tuning</code></strong> 分頁檢查各項 <strong>Input</strong> 數值。</li>
+<li>若有更新 Input 數值，請點選 <strong><code>Calculate</code></strong> 重新計算 Lens Position 調校值後，重新執行測試。</li>
+<li>若確認 Input 數值均正確無誤，則直接微調對應距離的 Lens Position 調校值，並再次執行測試驗證。</li>
+</ol>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./04_Focus_Curve_Contrast_and_Tail_Test.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">04. Focus Curve Contrast and Tail Test（對焦曲線對比度與尾部測試）</span>
+    <span class="article-pager__desc">499 – 501</span>
+  </a>
+  <a href="./06_HAF_PDAF_Test.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">06. HAF PDAF Test（混合自動對焦 — 相位對焦驗證）</span>
+    <span class="article-pager__desc">504 – 505</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

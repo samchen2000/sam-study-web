@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>46. [Simulation] 於 Simulation 分頁執行 AWB 與管線模擬 — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">ISP 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">46. [Simulation] 於 Simulation 分頁執行 AWB 與管線模擬</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>46. [Simulation] 於 Simulation 分頁執行 AWB 與管線模擬</h1>
+<ul>
+<li><strong>所屬階段</strong>：<code>Simulation</code>（Qualcomm Spectra™ 2xx ISP）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>操作步驟 — 於 Simulation 分頁執行 AWB 與管線模擬</li>
+</ul>
+<hr />
+<h2>操作步驟 — 於 Simulation 分頁執行 AWB 與管線模擬</h2>
+<p>請使用此程序執行 AWB 模擬、管線模擬，或同時執行兩者。此工具產生的管線模擬需要使用 Raw 影像。</p>
+<h3>前置條件（Prerequisites）</h3>
+<p>若要執行 AWB 模擬，請從目標裝置取得以下兩個 DLL 檔案，並將它們放在同一個本機資料夾中：</p>
+<ul>
+<li><code>com.qti.stats.awb.dll</code></li>
+<li><code>com.qti.stats.awbsimulationwrapper.dll</code></li>
+</ul>
+<p>當系統提示選擇 DLL 檔案時，請指定 <code>com.qti.stats.awb.dll</code> 的路徑。模擬器會自動在相同資料夾中找到另一個 DLL 檔案。</p>
+<ol>
+<li>在 Chromatix 工具中開啟正確的調校專案。</li>
+<li>點擊 <strong>Simulation</strong> 分頁以開啟模擬視窗。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/188_cbh1517608586133.png" alt="cbh1517608586133" loading="lazy">
+</figure>
+<p><strong>在管線模擬之前執行 AWB 模擬</strong></p>
+<ol>
+<li>點擊 <strong>AWB DLL</strong> 旁的</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/003_jbw1531257886288.png" alt="jbw1531257886288" loading="lazy">
+</figure>
+<p>瀏覽並選取 <code>com.qti.stats.awb.dll</code>，然後點擊 <strong>Open</strong>。
+2. 點擊 <strong>Tuning Data</strong> 旁的</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/003_jbw1531257886288.png" alt="jbw1531257886288" loading="lazy">
+</figure>
+<p>瀏覽並選取來自目標裝置的已調校 <code>.bin</code> 資料檔，然後點擊 <strong>Open</strong>。<strong>注意：</strong> 進行後續模擬時，若對任何調校參數做了修改，務必更新 <code>.bin</code> 檔案。
+3. 點擊 <strong>JPEG Image</strong> 旁的</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/003_jbw1531257886288.png" alt="jbw1531257886288" loading="lazy">
+</figure>
+<p>瀏覽並選取包含 3A 除錯資訊的 <code>.jpg</code> 檔案，選取該影像檔後點擊 <strong>Open</strong>。
+4. 執行模擬器，根據與該 JPEG 檔案關聯的 AWB 資訊產生模擬影像。點擊 <strong>Simulate</strong> 並等待模擬視窗顯示 <strong>Simulation finished</strong>。
+   產生的輸出增益（gains）與色溫（CCT）將用於後續的管線模擬。</p>
+<p><strong>使用 Raw 影像輸入執行管線模擬</strong></p>
+<ol>
+<li>（選用）若要重複使用專案模擬子資料夾中既有的 XML 檔案，請點擊 <strong>Load XMLs</strong>，瀏覽至既有的 XML 檔案並點擊 <strong>Open</strong>。若未執行此步驟，模擬過程將會覆寫專案模擬子資料夾中的 XML 檔案。</li>
+<li>勾選要執行模擬的調校模式核取方塊。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/189_fyw1545250258305.png" alt="fyw1545250258305" loading="lazy">
+</figure>
+<ol start="3">
+<li>視需要輸入或調整設定值：</li>
+<li>使用 <strong>ISPConfig</strong> 調整管線相關數值。</li>
+<li>使用 <strong>Meta Config</strong> 調整 CCT 與增益（gains）等數值。</li>
+<li>使用 <strong>Spectra Cam Sim Config</strong> 調整模擬組態設定。</li>
+<li>使用 <strong>Stream Config</strong> 調整感測器相關數值。</li>
+<li>點擊 <strong>Load Image</strong>，瀏覽並選取用於模擬的 Raw 影像，然後點擊 <strong>Open</strong>。</li>
+<li>（選用）若要提供手動模擬輸入，請點擊 <strong>Load manual_input</strong>。例如，手動輸入可包含 LSC/GTM 或 Gamma 輸入的實際硬體數值。</li>
+<li>（選用）若對應的專案資料夾中尚未存在模擬子資料夾，請點擊 <strong>Generate XML</strong> 以建立子資料夾。這通常只需在特定專案首次執行模擬時進行一次。</li>
+<li>執行模擬器，根據您調校後的管線設定產生模擬影像。點擊 <strong>Simulate</strong> 並等待模擬視窗顯示 <strong>Simulation finished</strong>。
+   模擬後的影像將顯示於影像窗格中，供您評估結果。</li>
+</ol>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./45_IPE_MCTF_tuning.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">45. [IPE] MCTF（運動補償時域濾波 Motion Compensated Temporal Filter）</span>
+    <span class="article-pager__desc">MCTF（運動補償時域濾波）</span>
+  </a>
+  <a href="./47_Sim_Pipeline_JPEG_GUI.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">47. [Simulation] 使用 JPEG 輸入執行管線模擬（JPG Simulator）</span>
+    <span class="article-pager__desc">使用 JPEG 輸入執行管線模擬（JPG Simulator）</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

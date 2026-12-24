@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>35. [AWB] AWB LED 閃光燈白平衡調校 — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">3A 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">35. [AWB] AWB LED 閃光燈白平衡調校</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>35. [AWB] AWB LED 閃光燈白平衡調校</h1>
+<ul>
+<li><strong>所屬模組</strong>：<code>AWB</code>（Qualcomm Camera 3A 7.0）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>LED 閃光燈概念</li>
+<li>LED 閃光燈參數</li>
+<li>取得預閃與主閃的 K2 與 MWB 目標點</li>
+<li>調校 LED 閃光燈參考點</li>
+<li>調校 LED 閃光燈權重向量</li>
+<li>調校 LED 閃光燈決策</li>
+<li>調校 LED 閃光燈增益調整</li>
+</ul>
+<hr />
+<h2>LED 閃光燈概念</h2>
+<p>LED 閃光燈處理可在下列光源條件下改善 AWB 決策：</p>
+<ul>
+<li>純閃光燈光源條件（極暗環境）</li>
+<li>混合光源條件：閃光燈 + 其他光源（微暗及／或一般光照條件）</li>
+</ul>
+<p>在混合光源條件下，特定場景的輸入統計資料會分布在灰色區域（Gray Zone）的不同位置。LED 閃光燈處理會考量閃光燈光線的影響。閃光燈對場景的光照影響程度稱為閃光靈敏度（Flash Sensitivity 或 K2），由 AEC 處理流程計算得出。</p>
+<p><strong>圖：此範例展示下列統計資料：（左）在 A 光源 50 lux 下關閉閃光燈。（中）混合光源（A 光源 50 lux + 預閃）；統計資料受閃光燈光線影響，朝向預閃灰色區域移動。（右）全暗環境下的預閃。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/388_woo1508447709325.svg" alt="woo1508447709325" loading="lazy">
+</figure>
+<p>統計資料濾波器（Stat Filters）中的調校參數通常是針對一般場景進行最佳化。當出現搭配閃光燈的混合光源條件時，LED 閃光燈處理會依據閃光靈敏度（Flash Sensitivity）調整統計資料濾波器的調校參數，包括混合不同的 AWB 決策。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/389_hxx1508786572889.svg" alt="hxx1508786572889" loading="lazy">
+</figure>
+<p>LED 閃光燈處理包含四個子模組，以支援所有光照條件：</p>
+<ul>
+<li><strong>Flash Reference Point（閃光燈參考點）</strong> – 依據閃光燈光線影響程度更新灰色區域</li>
+<li><strong>Flash Weight Vector（閃光燈權重向量）</strong> – 依據閃光燈光線影響程度更新統計資料權重</li>
+<li><strong>Flash Decision（閃光燈決策）</strong> – 依據閃光燈光線影響程度合併 AWB 決策與特定增益</li>
+<li><strong>Flash Gain Adjust（閃光燈增益調整）</strong> – 補償不同色溫環境光所造成之閃光燈影響差異</li>
+</ul>
+<h3>閃光燈參考點子模組（Flash reference point submodule）</h3>
+<p>由於 LED 光源屬於額外的照明來源，LED 光線強度會影響一般灰色區域的配置，尤其是灰色區域的位置。閃光靈敏度的效果是將一般灰色區域朝向 LED 光源的 R/G 與 B/G 點偏移，如下圖所示：</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/390_mxi1508787900539.svg" alt="mxi1508787900539" loading="lazy">
+</figure>
+<p>為了提高閃光燈 AWB 決策的準確度，AWB 閃光燈流程需要建立三種灰色區域配置：</p>
+<ul>
+<li><strong>閃光燈灰色區域（Flash gray zone）</strong> – 全暗環境下的 LED 光源；位於 LED 光源的 R/G 與 B/G 點周圍</li>
+<li><strong>一般灰色區域（Normal gray zone）</strong> – 明亮環境下的 LED 光源</li>
+<li><strong>偏移灰色區域（Shifted gray zone）</strong> – 微暗環境下的 LED 光源；介於閃光燈灰色區域與一般灰色區域之間</li>
+</ul>
+<p>請使用 Chromatix 使用者介面，透過設定使用者自訂的閃光靈敏度觸發區域，來定義原始 AWB 參考點朝向 <strong>LED target point</strong> 的偏移量（<strong>Ref Points Shift Ratio</strong>），如下方範例所示：</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/391_nsl1509396820141.png" alt="nsl1509396820141" loading="lazy">
+</figure>
+<h3>閃光燈權重向量子模組（Flash weight vector submodule）</h3>
+<p>如下圖所示，LED 閃光燈流程會建構上述三種灰色區域，使其能在所有條件下有效剔除非灰色統計資料：包含全暗環境、LED 光源與環境光混合的微暗環境，以及明亮環境。微暗灰色區域示範了如何透過 CCT 限制來縮小灰色區域的範圍。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/392_cqa1508788908893.svg" alt="cqa1508788908893" loading="lazy">
+</figure>
+<p>若要定義全暗條件的灰色區域，請指定當閃光燈光源佔主導地位（Flash Sensitivity = 0）時的灰色區域距離（<strong>Valid Distance</strong>）。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/393_sks1508776045861.svg" alt="sks1508776045861" loading="lazy">
+</figure>
+<p>閃光燈權重向量子模組會利用使用者提供的權重向量調整與 CCT 範圍，重新塑形重建後的微暗條件灰色區域。針對輸入的統計資料，閃光燈權重向量內插比例會進一步調整由光源權重向量與距離權重向量統計濾波器所指派的權重。此外，CCT 起始／結束範圍會限制重建後的灰色區域；若輸入統計資料的 CCT 超出範圍，該統計資料的權重將設為零。</p>
+<p>請使用 Chromatix 7 使用者介面，為每個使用者自訂的閃光靈敏度觸發區域定義權重向量內插比例（<strong>Red</strong>）以及 CCT 起始值（<strong>Green</strong>）與 CCT 結束值（<strong>Blue</strong>），如下方範例所示。圖中以黃色陰影標示超出 CCT 範圍的區域作為範例說明。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/394_tsw1509396751638.png" alt="tsw1509396751638" loading="lazy">
+</figure>
+<h3>閃光燈決策子模組（Flash decision submodule）</h3>
+<p>閃光燈 AWB 決策會合併三種不同的 AWB 決策：</p>
+<ol>
+<li>預閃 AWB 決策（Preflash AWB decision）。</li>
+<li>主閃 MWB 決策（<code>Main Flash Pt</code>）。</li>
+<li>環境 AWB 決策（開啟預閃前的 AWB 決策）。</li>
+</ol>
+<p>閃光燈 AWB 決策估算會考量以下資訊：</p>
+<ul>
+<li>閃光靈敏度（K2）：</li>
+<li>若 K2 接近 100（明亮條件），由於閃光燈光線幾乎無影響，預閃 AWB 決策會被忽略。</li>
+<li>若 K2 接近 100，環境 AWB 決策比 MWB 決策更可靠。</li>
+<li>若 K2 接近 0（閃光燈光源影響強烈），MWB 決策比環境 AWB 決策更可靠。</li>
+<li>預閃 AWB 決策估算中有效灰色統計資料的百分比：</li>
+<li>此百分比決定了預閃 AWB 決策估算的信心水準。</li>
+<li>若預閃期間的有效灰色統計資料百分比偏低，表示對預閃 AWB 決策的信心較低，因此 MWB 決策是較佳的估算選擇。</li>
+<li>若預閃期間的有效灰色統計資料百分比偏高，表示對預閃 AWB 決策的信心較高。</li>
+</ul>
+<p>閃光燈 AWB 決策的計算包含以下步驟：</p>
+<ol>
+<li>使用以下公式對環境 AWB 決策與 MWB 決策進行內插：<code>[Interp Ratio LED Pt * Main Flash Pt] + [(1 - Interp Ratio LED Pt) * ambient AWB decision point]</code>。</li>
+<li>使用以下公式對預閃 AWB 決策與步驟 1 的結果進行內插：<code>[Interp Ratio Preflash * 步驟 1 決策點] + [(1 - Interp Ratio Preflash) * preflash AWB decision point]</code>。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/395_miz1508778756828.svg" alt="miz1508778756828" loading="lazy">
+</figure>
+<p>如下方範例所示，請使用 Chromatix 7 使用者介面，在 <strong>Flash WB Point</strong> 區域中指定主閃 MWB 的 rg 與 bg 增益（<strong>Flash WB Point</strong>）以及 <strong>LED Type</strong>（單燈或雙燈）。使用 <strong>LED WB Point Interpolation</strong> 區域為每個使用者自訂的閃光靈敏度觸發區域定義 LED 點內插比例。使用 <strong>Pre-flash LED WB Interpolation</strong> 面板，依據亮度指數（Lux Index，第一欄）與有效統計資料數量比例（Valid Stats Cnt Ratio，第二欄），為每個二階層觸發區域定義預閃內插比例。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/396_lmd1508716466185.svg" alt="lmd1508716466185" loading="lazy">
+</figure>
+<h3>閃光燈增益調整子模組（Flash gain adjust submodule）</h3>
+<p>由於主閃期間時間不足以估算 AWB 決策，閃光燈 AWB 決策是透過預閃 AWB 決策計算而來。然而，為了降低功耗，預閃期間的光線強度低於主閃期間。因此，必須調整由預閃 AWB 決策估算出的閃光燈 AWB 決策，以補償其他光線強度帶來的影響。</p>
+<p><code>Flash Gain Adjust</code> 用於補償在相同閃光靈敏度下，由不同色溫環境光所造成之閃光燈光線影響差異。如下圖所示，第一種情境的環境光色溫（紅線）距離閃光燈灰色區域（黃點）比第二種情境（藍線）更遠。因此，環境 AWB 決策的色溫是設定增益調整值時的重要觸發條件。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/397_dpe1508781193969.svg" alt="dpe1508781193969" loading="lazy">
+</figure>
+<p>如下方範例所示，請使用 Chromatix 7 使用者介面，針對以亮度指數（Lux Index，第一欄）、CCT（第二欄）及閃光靈敏度（Flash Sensitivity，第三欄）構成的三階層觸發條件指派 Flash Gain Adjust 的 rg 與 bg 數值。如有需要，利用此三層觸發條件，您可以設定一般戶外條件僅使用閃光靈敏度觸發，而室內條件則同時使用 CCT 與閃光靈敏度觸發的情境。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/398_dci1508733938723.png" alt="dci1508733938723" loading="lazy">
+</figure>
+<h3>MLC 誤導色區調整</h3>
+<p>由於灰色區域會隨閃光靈敏度而變化，某些誤導色區（MLC Zones）可能需要隨著移動的灰色區域一併調整，此外也可能需要新增 MLC 區域。若要評估需要進行哪些 MLC 變更，請參閱誤導色區概念章節，使用 Flash Sensitivity 作為觸發條件進行評估。</p>
+<p><strong>圖：此 MLC 區域原本設定用來在 TL84 環境下移除黃色桌面統計資料。然而如圖所示，此 MLC 區域會產生副作用，在 20 lux A 光源下拍攝閃光燈影像時將灰色統計資料一併移除。為解決此問題，請利用第 3 層 Flash Sensitivity 觸發條件移除該 MLC 區域。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/399_hkx1508782200711.png" alt="hkx1508782200711" loading="lazy">
+</figure>
+<hr />
+<h2>LED 閃光燈參數</h2>
+<p><strong>表：閃光燈參考點（Flash reference points）調校參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱</th>
+<th>說明</th>
+<th>調校建議</th>
+<th>出廠預設值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Enable Flag</td>
+<td>啟用／停用閃光燈參考點模組</td>
+<td>設為 1 以使用 LED 閃光燈調校。啟用 = 1，停用 = 0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>LEDTarget Pt: Rg/Bg</td>
+<td>指定 100% 全暗條件下的光源參考點座標（r/g, b/g）</td>
+<td>在 RG 與 BG 欄位中輸入適當數值。有效範圍 <code>[0.0, 15000.0]</code></td>
+<td>(0.5, 0.4)</td>
+</tr>
+<tr>
+<td>Ref Points Shift Ratio: K2 Trigger</td>
+<td>定義以起始／結束閃光靈敏度值為邊界的觸發區域結構。</td>
+<td>設定一個或多個可指派 Ref Points Shift Ratio 的閃光靈敏度觸發區域。有效範圍 <code>[-100.0, 15000.0]</code></td>
+<td>(0.0, 0.2) (0.4, 0.6) (0.7, 1.0)</td>
+</tr>
+<tr>
+<td>Ref Points Shift Ratio: Data</td>
+<td>指定預閃模式下，參考點朝向 LED 光源點偏移的比例。</td>
+<td>為每個閃光靈敏度觸發區域指派一個數值。有效範圍 <code>[0.0, 9999.9]</code></td>
+<td>1 0.5 0.2</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：閃光燈權重向量（Flash weight vector）調校參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱</th>
+<th>說明</th>
+<th>調校建議</th>
+<th>出廠預設值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Valid Distance</td>
+<td>指定 LED 光源點周圍的灰色區域距離。此為 100% 全暗條件下的灰色區域。</td>
+<td>輸入適當數值。</td>
+<td>0.3</td>
+</tr>
+<tr>
+<td>Weight Vector for Flash: K2 Trigger</td>
+<td>定義以起始／結束閃光靈敏度值為邊界的觸發區域結構。</td>
+<td>設定一個或多個可指派內插比例的閃光靈敏度觸發區域。有效範圍 <code>[-100.0, 15000.0]</code></td>
+<td>(0.0, 0.2) (0.5, 0.7) (0.9, 1.0)</td>
+</tr>
+<tr>
+<td>Weight Vector for Flash: Data: Red</td>
+<td>指定依據閃光靈敏度調整一般光源／距離權重所使用的內插比例。</td>
+<td>為每個閃光靈敏度觸發區域指派一個數值。有效範圍 <code>[0.0, 9999.9]</code></td>
+<td>0 0.5 1</td>
+</tr>
+<tr>
+<td>Weight Vector for Flash: Data: Blue/Green</td>
+<td>指定在每個閃光靈敏度觸發區域中，用來限制重建灰色區域的 CCT 範圍。</td>
+<td>為每個閃光靈敏度觸發區域指派起始／結束 CCT 值。有效範圍 <code>[0.0, 9999.9]</code></td>
+<td>(4000, 5000) (3000, 6000) (2000, 10000)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：閃光燈決策（Flash decision）調校參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱</th>
+<th>說明</th>
+<th>調校建議</th>
+<th>出廠預設值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LED Type</td>
+<td>相機上主閃光燈的 LED 類型。</td>
+<td>輸入適當值。有效值為 <code>SingleLED</code> 與 <code>DualLED</code>。</td>
+<td>SingleLED</td>
+</tr>
+<tr>
+<td>LED WB Point: RG/BG</td>
+<td>指定主閃光燈決策點的 rg/bg 座標（稱為 MWB）。</td>
+<td>輸入 100% 全暗條件下閃光燈的 rg 與 bg 座標。有效範圍 <code>[0.0, 15000.0]</code></td>
+<td>(0.500, 0.540)</td>
+</tr>
+<tr>
+<td>LED WB Point Interpolation: K2 Trigger</td>
+<td>定義以起始／結束閃光靈敏度值為邊界的觸發區域結構。</td>
+<td>設定一個或多個可指派內插比例的閃光靈敏度觸發區域。有效範圍 <code>[-100.0, 15000.0]</code></td>
+<td>(0.0, 0.03) (0.1, 0.15) (0.25, 1.0)</td>
+</tr>
+<tr>
+<td>LED WB Point Interpolation: Data</td>
+<td>指定依據閃光靈敏度對環境 AWB 決策與 MWB 決策進行內插所使用的比例。</td>
+<td>為每個閃光靈敏度觸發區域指派一個數值。有效範圍 <code>[0.0, 9999.9]</code></td>
+<td>1 0.85 0</td>
+</tr>
+<tr>
+<td>Pre-flash LED WB Interpolation: 1st level Trigger (Lux Index)</td>
+<td>定義以起始／結束亮度指數值為邊界的第一層觸發區域結構。</td>
+<td>設定一個或多個可指派內插比例的亮度指數觸發區域。有效範圍 <code>[-100.0, 15000.0]</code></td>
+<td>(0, 220) (250, 999)</td>
+</tr>
+<tr>
+<td>Pre-flash LED WB Interpolation: 2nd level Trigger (Valid Stat Cnt Ratio)</td>
+<td>定義以起始／結束有效統計資料數量比例值為邊界的第二層觸發區域結構。</td>
+<td>設定一個或多個可指派內插比例的統計資料數量比例觸發區域。有效範圍 <code>[-100.0, 15000.0]</code></td>
+<td>請參閱 Chromatix UI</td>
+</tr>
+<tr>
+<td>Pre-flash LED WB Interpolation: Data</td>
+<td>指定依據亮度指數與有效統計資料數量比例，對預閃 AWB 決策進行內插所使用的比例。</td>
+<td>為每個觸發區域指派一個數值。有效範圍 <code>[0.0, 9999.9]</code></td>
+<td>請參閱 Chromatix UI</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：閃光燈增益調整（Flash gain adjust）調校參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱</th>
+<th>說明</th>
+<th>調校建議</th>
+<th>出廠預設值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flash Gain Adjust: 1st Trigger (Lux Index)</td>
+<td>定義以起始／結束亮度指數值為邊界的第一層觸發區域結構。</td>
+<td>設定一個或多個可指派增益調整值的亮度指數觸發區域。有效範圍 <code>[-100.0, 15000.0]</code></td>
+<td>(0, 220) (250, 999)</td>
+</tr>
+<tr>
+<td>Flash Gain Adjust: 2nd Trigger (CCT)</td>
+<td>定義以起始／結束 CCT 值為邊界的第二層觸發區域結構。</td>
+<td>設定一個或多個可指派增益調整值的 CCT 觸發區域。有效範圍 <code>[-100.0, 15000.0]</code></td>
+<td>請參閱 Chromatix UI</td>
+</tr>
+<tr>
+<td>Flash Gain Adjust: 3rd Trigger (K2 Flash Sensitivity)</td>
+<td>定義以起始／結束閃光靈敏度值為邊界的第三層觸發區域結構。</td>
+<td>設定一個或多個可指派增益調整值的閃光靈敏度觸發區域。有效範圍 <code>[-100.0, 15000.0]</code></td>
+<td>請參閱 Chromatix UI</td>
+</tr>
+<tr>
+<td>Flash Gain Adjust: Data</td>
+<td>指定用來補償不同色溫環境光所造成之閃光燈光線影響差異的 rg 與 bg 增益調整值。</td>
+<td>為每個觸發區域指派 rg、bg 增益值。有效範圍 <code>[0.0, 15000.0]</code></td>
+<td>請參閱 Chromatix UI</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
+<h2>取得預閃與主閃的 K2 與 MWB 目標點</h2>
+<p>取得閃光靈敏度（K2）數值以用於設定觸發條件，並取得調校 AWB 閃光燈模組所需的 MWB 目標點。</p>
+<h3>前置條件（Prerequisites）</h3>
+<p>開啟詳細（verbose）AWB 日誌訊息（AWB log message）。</p>
+<p><strong>取得預閃與主閃的 K2 數值</strong></p>
+<ol>
+<li>從 AWB 日誌中，找出包含關鍵字 <code>FlashInfo::</code> 的日誌項目以檢視閃光燈處理流程。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/400_hkb1522036487141.png" alt="hkb1522036487141" loading="lazy">
+</figure>
+<ol start="2">
+<li>搜尋字串 <code>K2 in preflash</code>，並記錄日誌中找到的 K2 數值。
+請保存此預閃數值，以供微調 Reference Point Shift Ratio 與 Flash Weight Vector 的 K2 觸發條件。</li>
+<li>搜尋字串 <code>mainFlashK2</code>，並記錄日誌中找到的 K2 數值。
+請保存此主閃數值，以供微調 Flash Decision 與 Flash Gain Adjust 模組的 K2 觸發條件。</li>
+</ol>
+<p><strong>取得預閃的 MWB 目標點</strong></p>
+<ol>
+<li>拍攝一張涵蓋 100% 視角（FOV）灰卡的 RAW 閃光燈快照。</li>
+<li>從 AWB 日誌中，找出包含字串 <code>FlashInfo:: prevFlashState:1, curFlashState:4</code> 的日誌項目。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/401_gfx1522036554628.svg" alt="gfx1522036554628" loading="lazy">
+</figure>
+<ol start="3">
+<li>接著，找出位於該字串之前最近一筆 <code>SAAGW_Target point =</code> 的數值。
+請保存此目標點，以便記錄至 Flash Reference Points 模組中。</li>
+</ol>
+<p><strong>取得主閃的 MWB 目標點</strong></p>
+<ol>
+<li>拍攝一張涵蓋 100% 視角（FOV）灰卡的 RAW 閃光燈快照。</li>
+<li>量測影像中央 20–30% 區域的平均 R/G 與 B/G 值。
+請保存主閃 MWB 目標點，以便記錄至 Flash Decision 模組中。</li>
+</ol>
+<hr />
+<h2>調校 LED 閃光燈參考點</h2>
+<p>請使用此程序記錄預閃參考點，並定義原始 AWB 參考點朝向 LED 目標點的偏移量。</p>
+<h3>前置條件（Prerequisites）</h3>
+<p>依「取得預閃的 MWB 目標點」所述步驟找出預閃參考點。</p>
+<ol>
+<li>在左側窗格中，按一下 <strong>AWB</strong> 分頁，然後在清單中按一下 <strong>LED flash</strong>。</li>
+<li>在 LED Flash 視窗中，按一下 Tuning Module 面板中的 <strong>Flash Reference Points</strong>。</li>
+<li>針對單顆 LED（不含校正因子），於 <strong>RG:</strong> 與 <strong>BG:</strong> 欄位中輸入預閃（PRE-FLASH）參考點，以設定 <strong>LED Target Point</strong>。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/402_zih1522091790799.png" alt="zih1522091790799" loading="lazy">
+</figure>
+<ol start="4">
+<li>在 <strong>K2</strong> 欄位中，連按兩下 <code>{0, 0}</code> 項目以開啟編輯對話方塊。更新預閃（PRE-FLASH）K2 的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/403_yfc1522091793092.png" alt="yfc1522091793092" loading="lazy">
+</figure>
+<p>請使用從 AWB 日誌收集到的資訊來決定如何微調 K2 觸發條件。請參閱「取得預閃與主閃的 K2 數值」。
+5. 在 <strong>Data</strong> 欄位中，連按兩下 <code>(0)</code> 項目以開啟編輯對話方塊。更新此觸發區域的參考點偏移比例（Reference point shift ratio）數值，然後在方塊外按一下以儲存變更。
+6. 若要新增更多觸發條件，請使用 <strong>Add above</strong> 或 <strong>Add below</strong> 按鈕新增空白觸發列。重複前兩個步驟以設定觸發範圍與對應的偏移比例。
+7. 若要調整觸發範圍或偏移比例，請連按兩下對應項目以開啟編輯對話方塊。更新數值並在方塊外按一下以儲存變更。
+8. 按一下 <strong>File</strong> &gt; <strong>Save To Project</strong>。</p>
+<hr />
+<h2>調校 LED 閃光燈權重向量</h2>
+<p>請使用此程序，透過使用者提供的權重向量調整與 CCT 範圍來重新塑形重建後的微暗條件灰色區域。</p>
+<ol>
+<li>在左側窗格中，按一下 <strong>AWB</strong> 分頁，然後在清單中按一下 <strong>LED flash</strong>。</li>
+<li>在 LED Flash 視窗中，按一下 Tuning Module 面板中的 <strong>Flash Weight Vector</strong>。</li>
+<li>在 <strong>K2</strong> 欄位中，連按兩下 <code>{0, 0}</code> 項目以開啟編輯對話方塊。更新預閃（PRE-FLASH）K2 的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/404_uym1522100487362.png" alt="uym1522100487362" loading="lazy">
+</figure>
+<p>請使用從 AWB 日誌收集到的資訊來決定如何微調 K2 觸發條件。請參閱「取得預閃與主閃的 K2 數值」。
+4. 在 <strong>Data</strong> 欄位中，連按兩下 <code>(0, 0, 0)</code> 項目以開啟編輯對話方塊。更新此觸發區域的數值（權重向量內插比例與 CCT 範圍），然後在方塊外按一下以儲存變更：
+   1. 在 <strong>Red</strong> 欄位中，輸入此 K2 觸發區域的權重向量內插比例，然後在方塊外按一下以儲存變更。
+   2. 在 <strong>Blue</strong> 欄位中，輸入此 K2 觸發區域的起始 CCT 值，然後在方塊外按一下以儲存變更。
+   3. 在 <strong>Green</strong> 欄位中，輸入此 K2 觸發區域的結束 CCT 值，然後在方塊外按一下以儲存變更。
+5. 若要新增更多觸發條件，請使用 <strong>Add above</strong> 或 <strong>Add below</strong> 按鈕新增空白觸發列。重複前兩個步驟以設定另一組 K2 觸發範圍及其對應的內插比例與 CCT 限制。
+6. 若要調整觸發範圍、CCT 限制或內插比例，請連按兩下對應項目以開啟編輯對話方塊。更新數值並在方塊外按一下以儲存變更。
+7. 按一下 <strong>File</strong> &gt; <strong>Save To Project</strong>。</p>
+<hr />
+<h2>調校 LED 閃光燈決策</h2>
+<p>請使用此程序輸入主閃 MWB 增益以及合併多個 AWB 決策為最終決策所需的內插資訊。</p>
+<h3>前置條件（Prerequisites）</h3>
+<p>請參閱「取得主閃的 MWB 目標點」。</p>
+<ol>
+<li>在左側窗格中，按一下 <strong>AWB</strong> 分頁，然後在清單中按一下 <strong>LED flash</strong>。</li>
+<li>在 LED Flash 視窗中，按一下 Tuning Module 面板中的 <strong>Flash Decision</strong>。</li>
+<li>在 <strong>Flash WB Point</strong> 面板中，選取適當的 <strong>LED Type</strong>。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/405_cll1522095652520.png" alt="cll1522095652520" loading="lazy">
+</figure>
+<blockquote>
+<p>注意：若對單顆 LED 套用校正因子（Calibration factor），請將 <strong>LED Type</strong> 選取為 <code>DualLED</code>。
+4. 針對單顆 LED（不含校正因子），在 <strong>RG:</strong> 與 <strong>BG:</strong> 欄位中輸入主閃（MAIN FLASH）增益，以設定 <strong>Flash WB Point</strong>。
+5. 在 <strong>LED WB Point Interpolation</strong> 面板中，執行以下步驟以指定依據 K2 對環境 AWB 決策與 MWB 決策進行內插的比例：
+   1. 在 <strong>K2</strong> 欄位中，連按兩下 <code>{0, 0}</code> 項目以開啟編輯對話方塊。更新主閃（MAIN FLASH）K2 的起始與結束值，然後在方塊外按一下以儲存變更。</p>
+</blockquote>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/406_izb1522095622411.svg" alt="izb1522095622411" loading="lazy">
+</figure>
+<p>請使用從 AWB 日誌收集到的資訊來決定如何微調 K2 觸發條件。請參閱「取得預閃與主閃的 K2 數值」。
+   2. 在 <strong>Data</strong> 欄位中，連按兩下 <code>(0)</code> 項目以開啟編輯對話方塊。更新此觸發區域的 LED 點內插比例數值，然後在方塊外按一下以儲存變更。
+   3. 若要新增更多觸發條件，請使用 <strong>Add above</strong> 或 <strong>Add below</strong> 按鈕新增空白閃光靈敏度觸發列。重複前兩個步驟以設定觸發範圍與對應的內插比例。
+6. 在 <strong>Pre-flash LED WB Interpolation</strong> 面板中，執行以下步驟以指定依據亮度指數與有效統計資料數量比例對預閃 AWB 決策進行內插的比例：
+   1. 在第一層觸發（1st Trigger）欄位中，連按兩下 <code>{0, 0}</code> 項目以開啟編輯對話方塊。更新亮度指數的起始與結束值，然後在方塊外按一下以儲存變更。
+   2. 在第二層觸發（2nd Trigger）欄位中，連按兩下 <code>{0, 0}</code> 項目以開啟編輯對話方塊。更新有效統計資料數量比例的起始與結束值，然後在方塊外按一下以儲存變更。
+   3. 在資料（data）欄位中，連按兩下 <code>(0)</code> 項目以開啟編輯對話方塊。更新此觸發區域的預閃 LED 內插比例數值，然後在方塊外按一下以儲存變更。
+   4. 若要新增更多觸發條件，請使用 <strong>Add above</strong> 或 <strong>Add below</strong> 按鈕新增空白亮度指數或統計資料數量比例觸發列。重複前兩個步驟以設定觸發範圍與對應的內插比例。
+7. 若要調整觸發範圍或資料值，請連按兩下對應項目以開啟編輯對話方塊。更新數值並在方塊外按一下以儲存變更。
+8. 按一下 <strong>File</strong> &gt; <strong>Save To Project</strong>。</p>
+<hr />
+<h2>調校 LED 閃光燈增益調整</h2>
+<p>請使用此程序調整估算出的閃光燈 AWB 決策，以補償其他光線強度造成的影響。</p>
+<ol>
+<li>在左側窗格中，按一下 <strong>AWB</strong> 分頁，然後在清單中按一下 <strong>LED flash</strong>。</li>
+<li>在 LED Flash 視窗中，按一下 Tuning Module 面板中的 <strong>Flash Gain Adjust</strong>。</li>
+<li>在第一層觸發欄位（亮度指數 Lux Index）中，連按兩下 <code>{0, 0}</code> 項目以開啟編輯對話方塊。更新亮度指數的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/398_dci1508733938723.png" alt="dci1508733938723" loading="lazy">
+</figure>
+<ol start="4">
+<li>在第二層觸發欄位（CCT）中，連按兩下 <code>{0, 0}</code> 項目以開啟編輯對話方塊。更新 CCT 的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+<li>在第三層觸發欄位（閃光靈敏度 Flash Sensitivity）中，連按兩下 <code>{0, 0}</code> 項目以開啟編輯對話方塊。更新主閃（MAIN FLASH）K2 的起始與結束值，然後在方塊外按一下以儲存變更。
+請使用從 AWB 日誌收集到的資訊來決定如何微調 K2 觸發條件。請參閱「取得預閃與主閃的 K2 數值」。</li>
+<li>在資料（data）欄位中，連按兩下 <code>(0)</code> 項目以開啟編輯對話方塊。更新此觸發區域的閃光燈增益調整 rg/bg 數值，然後在方塊外按一下以儲存變更。</li>
+<li>若要新增更多觸發條件，請使用 <strong>Add above</strong> 或 <strong>Add below</strong> 按鈕新增空白觸發列，並依需求設定觸發範圍與對應的增益調整值。</li>
+<li>若要調整觸發範圍或資料值，請連按兩下對應項目以開啟編輯對話方塊。更新數值並在方塊外按一下以儲存變更。</li>
+<li>按一下 <strong>File</strong> &gt; <strong>Save To Project</strong>。</li>
+</ol>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./34_AWB_SA_Face_Assist.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">34. [AWB] AWB 人臉輔助場景分析器（Face-Assist SA）調校</span>
+    <span class="article-pager__desc">AWB 人臉輔助場景分析器（Face-Assist SA）調校</span>
+  </a>
+  <a href="./36_AWB_Torch_Flash.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">36. [AWB] AWB 手電筒補光（Torch Flash）白平衡調校</span>
+    <span class="article-pager__desc">AWB 手電筒補光（Torch Flash）白平衡調校</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

@@ -29,12 +29,12 @@ flowchart TD
     Home --> Contact["contact.html<br/>聯絡我 (Google Sheets 同步)"]
 
     Pillars --> P1["study_notes.html<br/>影像光學說明 (IQ 影像教學)"]
-    Pillars --> P2["isp_tunning.html<br/>影像調整 (ISP 影像調整)"]
+    Pillars --> P2["isp_tuning.html<br/>影像調整 (ISP 影像調整)"]
     Pillars --> P3["image_lab.html<br/>色彩理論實驗室 (互動演示)"]
     Pillars --> P4["ai_interactive.html<br/>AI 學習 (AI 互動學習)"]
 
     P1 --> D1["study_notes/ (25 篇)"]
-    P2 --> D2["isp_tunning/ (10 篇)"]
+    P2 --> D2["isp_tuning/ (11 篇 + qualcomm 114 篇)"]
     P3 --> D3["image_lab/ (15 支互動頁)"]
     P4 --> D4["ai_interactive/ + Coming_soon.html"]
 ```
@@ -47,7 +47,7 @@ flowchart TD
 sam-study-web/
 ├── index.html                  # 網站首頁（7 大區塊：Header、Hero、最新影片、主題分類、精選筆記、關於我、Footer）
 ├── study_notes.html            # 分類頁：IQ 影像教學（四欄卡片，對應 study_notes/）
-├── isp_tunning.html            # 分類頁：ISP 影像調整（四欄卡片，對應 isp_tunning/）
+├── isp_tuning.html            # 分類頁：ISP 影像調整（四欄卡片，對應 isp_tuning/）
 ├── image_lab.html              # 分類頁：色彩理論實驗室（四欄卡片，對應 image_lab/）
 ├── ai_interactive.html         # 分類頁：AI 互動學習（四欄卡片，對應 ai_interactive/）
 ├── contact.html                # 聯絡我（支援 Google 試算表同步、localStorage 本機備份與 CSV 匯出）
@@ -64,7 +64,7 @@ sam-study-web/
 │   └── contact.js              # 聯絡表單 Google 試算表同步、本機備份與 CSV 下載邏輯
 │
 ├── study_notes/                # IQ 影像教學文章頁面（25 篇編號 HTML：01 ~ 25）
-├── isp_tunning/                # 各平台 ISP IQ Tuning 教學與參數說明（10 篇編號 HTML：01 ~ 10）
+├── isp_tuning/                 # 各平台 ISP IQ Tuning 教學與參數說明（11 篇主頁 + qualcomm/ 114 篇子頁）
 ├── image_lab/                  # 光學與色彩互動模擬器（15 支編號 HTML：01 ~ 15）
 ├── ai_interactive/             # AI 互動學習課程與實作資料夾（study_class/）
 │
@@ -94,13 +94,14 @@ sam-study-web/
 * **色彩、降噪、幾何與動態範圍（12–19）**：`12-ccm_study.html`、`13-3D_2D_NR.html`、`14-MTF與SFR的差異與說明.html`、`15-WDR與HDR差異與說明.html`、`16-LDC計算與說明.html`、`17-CPROC影像處理與說明.html`、`18-gamma_explanation.html`、`19-gamma_study_page.html`
 * **測試標準與專題應用（20–25）**：`20-gary_step_chart_study.html`、`21-imatest_introduction.html`、`22-Teams_IQ_test_flow.html`、`23-Focus_distance_explanation.html`、`24-Digital_Intraoral_Camera_IQ_test_flow.html`、`25-SNR參數原理.html`
 
-### 模組 02｜影像調整 (`isp_tunning/` · 共 10 篇)
+### 模組 02｜影像調整 (`isp_tuning/` · 共 11 篇主頁 + `qualcomm/` 114 篇子頁)
 整理各主流嵌入式 SoC 平台的 IQ Tuning Tool 操作流程與參數定義：
 * **ESP32-P4（01–03）**：`01-esp_32_p4_IQ_tune_flow.html`、`02-esp_IQ_param_instructions.html`、`03-esp_isp_tuning_tool_flow.html`
 * **RockChip（04–05）**：`04-Rockchip_IQ_tool_flow.html`、`05-RockChip_IQ_tune_flow.html`
 * **SigmaStar（06）**：`06-sigmastar_iq_tune_flow.html`
 * **STM32（07–08）**：`07-STM-32_IQ_參數說明.html`、`08-STM-32_IQ_tune_flow.html`
 * **Infinite-ISP（09–10）**：`09-infinite_isp_調整工作計畫.html`、`10-infinite_isp_tool.html`
+* **Qualcomm Chromatix 7（11）**：`11-qualcomm_IQ_tuning_flow.html`（串連 `qualcomm/ISP_option_flow/`、`qualcomm/3A_adjust_flow/`、`qualcomm/CAFscan_flow/` 共 114 篇含上下篇導覽之繁體中文手冊）
 
 ### 模組 03｜色彩理論實驗室 (`image_lab/` · 共 15 支互動工具)
 以原生 HTML5 / CSS3 / Canvas 打造的即時光學與色彩模擬演示：
@@ -156,23 +157,26 @@ sam-study-web/
 
 1. **直接預覽**：無需安裝套件或執行建置指令，直接以現代瀏覽器開啟 `index.html`（或搭配 VS Code Live Server 開啟以利 YouTube 嵌入與本地 API 測試）。
 2. **新增文章或互動頁面**：
-   * 將編號 `.html` 檔案放入對應主題資料夾（`study_notes/`、`isp_tunning/`、`image_lab/` 或 `ai_interactive/`）。
+   * 將編號 `.html` 檔案放入對應主題資料夾（`study_notes/`、`isp_tuning/`、`image_lab/` 或 `ai_interactive/`）。
    * 圖片請放置於對應的 `image/` 子資料夾；若尚未製作封面圖，卡片縮圖請統一使用 `image/index_image/coming_soon.png`。
-   * 在對應的分類入口頁（`study_notes.html`、`isp_tunning.html`、`image_lab.html`、`ai_interactive.html`）新增一張 `.catalog-card` 卡片。
+   * 在對應的分類入口頁（`study_notes.html`、`isp_tuning.html`、`image_lab.html`、`ai_interactive.html`）新增一張 `.catalog-card` 卡片。
 3. **檔案搬移注意事項**：若在資料夾間搬移子頁面，請同步確認頁面內相對路徑（如 `../image/...` 或跨資料夾超連結）與分類入口頁卡片連結是否更新。
 
 ---
 
 ## 7. 版本更新紀錄 (Changelog)
 
+* **v2.3.0（2026-12-24）**
+  * 將 `isp_tunning/` 與 `isp_tunning.html` 全面更正拼字為 `isp_tuning/` 與 `isp_tuning.html`，並同步更新全站所有超連結與規範文件。
+  * 新增 Qualcomm Chromatix 7 主頁 `isp_tuning/11-qualcomm_IQ_tuning_flow.html`（`ISP-11`）並轉換 `qualcomm/` 下 114 篇繁體中文 ISP / 3A / CAF Scan 調校子頁（全面內建暗房風格「上一篇 / 下一篇」含摘要導覽按鈕）。
 * **v2.2.0（2026-12-21）**
   * 新增暗房風格教學文章 `study_notes/25-SNR參數原理.html`（`IQ-25`），搭配 5 張編號說明圖表（`image/Study_note_image/SNR/01~05`），並同步更新 `study_notes.html` 分類卡片與 `README.md`。
 * **v2.1.0（2026-12-18）**
-  * 同步 `README.md` 與實際專案目錄架構：更新根目錄名稱（`sam-study-web/`）、新增 `css/article.css` 與 `js/article.js`，並全面校對四大模組實際篇數與編號檔名（`study_notes` 24 篇、`isp_tunning` 10 篇、`image_lab` 15 支）。
+  * 同步 `README.md` 與實際專案目錄架構：更新根目錄名稱（`sam-study-web/`）、新增 `css/article.css` 與 `js/article.js`，並全面校對四大模組實際篇數與編號檔名（`study_notes` 24 篇、`isp_tuning` 10 篇、`image_lab` 15 支）。
   * 升級 `contact.html` 與 `js/contact.js`，支援透過 Google Apps Script Web App 將聯絡表單即時同步寫入 Google 試算表，並動態顯示 `SHEETS SYNC` / `LOCAL LOG` 狀態燈號與保留本機備份／CSV 匯出。
 * **v2.0.0（2026-12-16）**
   * 全站全面改版為 **Darkroom & Digital Grading Suite** 暗房無彩色設計系統，抽離共用 `css/variables.css`、`css/site.css` 與 `js/main.js`、`js/contact.js`。
-  * 重構網站架構為四大核心模組：`study_notes`（IQ 影像教學）、`isp_tunning`（ISP 影像調整）、`image_lab`（色彩理論實驗室）、`ai_interactive`（AI 互動學習）。
+  * 重構網站架構為四大核心模組：`study_notes`（IQ 影像教學）、`isp_tuning`（ISP 影像調整）、`image_lab`（色彩理論實驗室）、`ai_interactive`（AI 互動學習）。
   * 修復所有搬移後的 ISP 圖片路徑（`image/isp_tuning_image/`）與跨資料夾連結，並建立新版 `README.md` 與 `AGENTS.md` 開發規範。
 * **v1.0.0（2025）**
   * 網站初版上線，包含個人生活紀錄、旅遊筆記與初期影像光學學習筆記。

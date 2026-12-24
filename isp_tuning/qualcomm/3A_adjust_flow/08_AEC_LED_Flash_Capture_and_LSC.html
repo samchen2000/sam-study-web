@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>08. [AEC] LED 閃光燈影像拍攝與 LSC 暗角調校 — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">3A 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">08. [AEC] LED 閃光燈影像拍攝與 LSC 暗角調校</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>08. [AEC] LED 閃光燈影像拍攝與 LSC 暗角調校</h1>
+<ul>
+<li><strong>所屬模組</strong>：<code>AEC</code>（Qualcomm Camera 3A 7.0）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>拍攝 LED 閃光燈調校用影像（Capture images for LED flash tuning）</li>
+<li>調校 LED 閃光燈的 LSC（Tune LSC for LED flash）</li>
+</ul>
+<hr />
+<h2>拍攝 LED 閃光燈調校用影像（Capture images for LED flash tuning）</h2>
+<p>在針對鏡頭暗角（lens rolloff）調校 LED 閃光燈之前，請使用兩台裝置拍攝 RAW 影像。在本範例中，兩台裝置分別稱為裝置 A（device A）與裝置 B（device B），由裝置 A 拍攝由裝置 B 照明的影像。</p>
+<p>拍攝鏡頭暗角 LED1 與 LED2 影像之步驟：</p>
+<ol>
+<li>關閉所有外部光源（例如天花板燈光）。</li>
+<li>將裝置 A 正面朝下放置，並在鏡頭上覆蓋擴散片濾鏡（diffuser filter）。</li>
+<li>將裝置 B 放置於裝置 A 上方約 6 英吋處。</li>
+<li>為每顆 LED 拍攝一張 RAW 影像（單 LED 拍一張，雙 LED 拍兩張）：</li>
+<li>使用黑色膠帶遮住裝置 B 的 LED2，以裝置 A 拍攝一張僅由裝置 B 的 LED1 照明的影像。</li>
+<li>使用黑色膠帶遮住裝置 B 的 LED1（原文誤植為 LED2），以裝置 A 拍攝一張僅由裝置 B 的 LED2 照明的影像。</li>
+</ol>
+<p><strong>圖：裝置 A（下方）拍攝由裝置 B（上方）照明的影像</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/214_loj1495660923224.png" alt="loj1495660923224" loading="lazy">
+</figure>
+<hr />
+<h2>調校 LED 閃光燈的 LSC（Tune LSC for LED flash）</h2>
+<p>在進行 LED 閃光燈調校之前，請先針對 LED 1 與 LED 2 調校鏡頭暗角（lens rolloff）。</p>
+<h3>前置條件（Prerequisites）</h3>
+<p>拍攝調校用的 RAW 影像（請參閱「拍攝 LED 閃光燈調校用影像（Capture images for LED flash tuning）」）。</p>
+<ol>
+<li>在 <strong>Pipeline</strong> 頁籤中，點擊 <strong>LSC</strong>，接著在 Regions 群組中點擊一個區域。<blockquote>
+<p>注意：Tintless 校正預設為啟用。若要停用 tintless 校正，請前往 Parameter Editor 並依序導覽至 <strong>SW_CONTROL</strong> &gt; <strong>Tintless 20 Sw</strong> &gt; <strong>Enable Section</strong> &gt; <strong>Tintless En</strong>，輸入數值 <code>0</code> 以停用此參數。低光源與正常光源條件使用同一組影像，系統會對這兩種光照條件套用不同的校正百分比以產生 LSC 補償表。</p>
+</blockquote>
+</li>
+<li>在 <strong>LSC</strong> 區段中，點擊 <strong>Load Image</strong> 並選取一張暗角 RAW 影像（請參閱「拍攝 LED 閃光燈調校用影像」），然後點擊 <strong>Open</strong>。</li>
+<li>使用 <strong>Radius</strong> 百分比滑桿調整要校正的區域（從影像中心向外計算），並使用 <strong>Correction</strong> 百分比滑桿調整套用的校正幅度，接著點擊 <strong>Optimize</strong>。</li>
+<li>持續套用不同的半徑百分比與校正百分比設定，直到更新後的暗角曲線（rolloff curve）呈現更平坦的外觀。</li>
+<li>（僅限雙 LED 裝置）針對 LED 2 重複此程序。</li>
+</ol>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./07_AEC_ISO_Value.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">07. [AEC] ISO 值與 Preview ISO 100 Gain 校正</span>
+    <span class="article-pager__desc">ISO 值與 Preview ISO 100 Gain 校正</span>
+  </a>
+  <a href="./09_AEC_Flux_and_Color_Ratios.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">09. [AEC] LED 光通量與色比（Flux and Color Ratios）調校</span>
+    <span class="article-pager__desc">LED 光通量與色比（Flux and Color Ratios）調校</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

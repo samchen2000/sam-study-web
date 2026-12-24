@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>16. [AEC] LED Smart ROI 閃光燈估算調校 — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">3A 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">16. [AEC] LED Smart ROI 閃光燈估算調校</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>16. [AEC] LED Smart ROI 閃光燈估算調校</h1>
+<ul>
+<li><strong>所屬模組</strong>：<code>AEC</code>（Qualcomm Camera 3A 7.0）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>LED Smart ROI 閃光燈估算</li>
+<li>LED Smart ROI 閃光燈估算參數</li>
+</ul>
+<hr />
+<h2>LED Smart ROI 閃光燈估算（LED smart ROI flash estimation）</h2>
+<p>在 AEC 閃光燈估算中，提供智慧型 ROI 估算（smart ROI estimation）功能，可用於偵測場景中的近距離物體並防止過曝飽和。</p>
+<p>Smart ROI 估算能偵測場景中的近距離物體，藉此避免前景出現飽和現象。相同的估算機制亦可套用於閃光燈 AWB（flash AWB），使 AWB 能透過 ROI 估算演算法更著重於前景物體的白平衡。舉例來說，在下方這組對照影像中，未啟用 smart ROI 估算時（左圖），AEC 會導致前景物體過曝；而啟用 smart ROI 估算後（右圖），前景物體則獲得適當曝光。</p>
+<p><strong>圖：（左）未啟用 Smart ROI 估算；（右）已啟用 Smart ROI 估算</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/232_cbu1495660917920.png" alt="cbu1495660917920" loading="lazy">
+</figure>
+<p>若要測試智慧閃光燈（smart flash），請佈置一個同時包含背景與前景物體的場景。前景物體體積應較小，約佔 30% FOV，且能接收並反射來自閃光燈的光線；背景物體則應位於較遠處，反射較少閃光燈光線。測試前，請先停用 smart flash 並拍攝一張參考影像，確認前景物體呈現飽和狀態；接著啟用 smart flash 並將新拍攝的影像與參考影像進行比較。</p>
+<hr />
+<h2>LED Smart ROI 閃光燈估算參數（LED smart ROI flash estimation parameters）</h2>
+<p>在 AEC 閃光燈估算中，smart ROI 估算演算法可偵測場景中的近距離物體。</p>
+<p>若要調校相關參數，請在 <strong>Parameter Editor</strong> 中導覽至 <strong>3A</strong> &gt; <strong>AEC</strong> &gt; <strong>Flash</strong> &gt; <strong>Flash Mtr</strong> &gt; <strong>Smart Flash</strong>。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數（Parameter）</th>
+<th>說明（Description）</th>
+<th>調校範圍（Tuning）</th>
+<th>預設值（Default）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>smart_flash_est_enable</td>
+<td>使用此旗標啟用 AEC 的 smart ROI 估算演算法。啟用 smart ROI 估算可為近距離前景物體提供更佳的防飽和效果。</td>
+<td>0（停用）<br>1（啟用）</td>
+<td>1（啟用）</td>
+</tr>
+<tr>
+<td>smart_flash_est_strength</td>
+<td>此值控制 AEC ROI 估算著重於前景物體的程度，適合用於微調特定場景。設為 0.0 實質上等同於停用 AEC 的 smart ROI 估算。</td>
+<td>範圍：[0.0, 2.0]<br>較高值 = 更著重於前景<br>較低值 = 更著重於背景亮度</td>
+<td>1.0</td>
+</tr>
+<tr>
+<td>minOffStats</td>
+<td>若影像感光元件在暗景中雜訊較多，導致每次拍攝之間的曝光差異過大，請提高此值。</td>
+<td>範圍：[2, 5]</td>
+<td>3</td>
+</tr>
+<tr>
+<td>kFloorPct</td>
+<td>提高此值以強調小型反光物體並防止過曝飽和。</td>
+<td>範圍：[0.0, 0.95]</td>
+<td>0.8</td>
+</tr>
+<tr>
+<td>satPreventStrength</td>
+<td>提高此值以進一步減少過曝飽和。</td>
+<td>範圍：[0.0, 1.0]</td>
+<td>0.0</td>
+</tr>
+<tr>
+<td>enableSpeckleHandling</td>
+<td>啟用此功能以偵測光斑極端案例（speckle corner cases），例如反光表面（如鏡子）產生飽和光斑而導致整張影像欠曝的情況。此功能與防飽和機制略微相反，因為它允許光斑區域飽和。</td>
+<td>0（停用）<br>1（啟用）</td>
+<td>1</td>
+</tr>
+<tr>
+<td>speckleSaPctRange</td>
+<td>降低此範圍可讓光斑偵測（speckle detection）更容易介入。</td>
+<td>範圍：[0.01, 1.0]</td>
+<td>[0.05, 0.35]</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./15_AEC_EV_Manual_Subsampling_Snapshot.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">15. [AEC] EV 增益上限／補償、手動曝光、子取樣與拍照參數調校</span>
+    <span class="article-pager__desc">EV 增益上限／補償、手動曝光、子取樣與拍照參數調校</span>
+  </a>
+  <a href="./17_AEC_Dynamic_Metering_Bright_Dark.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">17. [AEC] 亮區與暗區動態測光（Dynamic Metering）調校</span>
+    <span class="article-pager__desc">亮區與暗區動態測光（Dynamic Metering）調校</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

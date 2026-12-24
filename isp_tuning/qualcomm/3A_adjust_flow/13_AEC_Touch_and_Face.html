@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>13. [AEC] 觸控測光（Touch AEC）與人臉測光（Face AEC）調校 — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">3A 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">13. [AEC] 觸控測光（Touch AEC）與人臉測光（Face AEC）調校</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>13. [AEC] 觸控測光（Touch AEC）與人臉測光（Face AEC）調校</h1>
+<ul>
+<li><strong>所屬模組</strong>：<code>AEC</code>（Qualcomm Camera 3A 7.0）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>觸控測光（Touch AEC）</li>
+<li>調校觸控測光（Tune touch AEC）</li>
+<li>調校人臉測光（Tune face AEC）</li>
+<li>主導人臉測光（Dominant face AEC）</li>
+</ul>
+<hr />
+<h2>觸控測光（Touch AEC）</h2>
+<p>觸控測光（Touch AEC）會依據畫面上被觸控的特定區域來修改亮度測光權重。<code>ROI Weight</code> 參數可調整觸控 ROI 區域與背景之間的權重比例。</p>
+<p>AEC 畫面亮度（frame luma）採用下列公式計算：</p>
+<p><em>Luma_Metered_ = Luma_Touch_ * Wt_Touch_ + Luma_Frame_ * (1 - Wt_Touch_)</em></p>
+<h3>動態 ROI（Dynamic ROI）</h3>
+<p>當觸控區域過亮或過暗，且調校的 ROI 權重偏高時，影像可能會發生過曝或欠曝。點選暗處區域後，雖然觸控 ROI 區域的曝光正確了，但 ROI 周圍的所有其他區域可能會變得過暗而無法辨識。在動態 ROI 測光（dynamic ROI metering）功能中，系統會積極調整直方圖 AEC（histogram AEC）調校參數，以防止這類過曝／欠曝情境。當觸控生效時，直方圖調校參數會依據亮區與暗區亮度參考值，以及最小／最大調整比例進行調整；調整幅度取決於觸控 ROI 與整張畫面之間的亮度比值。</p>
+<hr />
+<h2>調校觸控測光（Tune touch AEC）</h2>
+<p>觸控測光（Touch AEC）會根據預覽顯示螢幕上所觸控的特定區域來修改亮度測光權重。</p>
+<ol>
+<li>在 <strong>Parameter Editor</strong> 中，導覽至 <strong>3A</strong> &gt; <strong>AEC</strong> &gt; <strong>Touch</strong> &gt; <strong>Touch Mtr</strong>。</li>
+<li>若要啟用 Touch ROI，請勾選 <strong>Enable Touch ROI</strong> 旁的 <strong>Value</strong> 核取方塊。</li>
+<li>針對 <strong>Weight Touch ROI</strong>，輸入介於 0 與 1 之間的權重值。測光權重決定了觸控區域對整體畫面亮度的影響程度。輸入較高的數值會對觸控區域套用較高的權重：
+   - <code>0</code> − 所選觸控 UI 區域沒有任何影響
+   - <code>1</code> − 對所選 UI 區域進行點測光（Spot meter）
+   - <code>0.5</code> − 所選觸控區域與全畫面 FOV 採等權重平均
+   - 觸控權重（touch Weight）的預設值為 <code>0.8</code>。</li>
+<li>將相機對準類似下圖的測試圖卡並輕觸觸控螢幕，以驗證觸控測光（touch AEC）調校結果。請針對四個角落以及中央矩形區域重複測試。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/227_nfw1495660919370.png" alt="nfw1495660919370" loading="lazy">
+</figure>
+<ol start="5">
+<li>若要啟用動態 ROI AEC 調校，請勾選 <strong>Enable Touch ROI Hist Adj</strong> 旁的 <strong>Value</strong> 核取方塊。
+   - 暗區 ROI 直方圖調整（Dark ROI hist adjustments）
+   - 亮區 ROI 直方圖調整（Bright ROI hist adjustments）</li>
+<li>若要讓較亮的 ROI 變暗，請提高 <code>darkLumaRatioRange</code> 的結束值（end value）；若要讓暗區 ROI 保持較暗，請降低 <code>darkLumaRatioRange</code> 的起始值（start value）。</li>
+<li>若要讓較亮的 ROI 保持明亮，請提高 <code>brightLumaRatioRange</code> 的結束值（end value）；若要讓較暗的 ROI 變亮，請降低 <code>brightLumaRatioRange</code> 的數值。</li>
+</ol>
+<hr />
+<h2>調校人臉測光（Tune face AEC）</h2>
+<p>人臉辨識功能可讓相機感光元件偵測影像中是否存在人臉。系統會在人臉 UI 偵測區域與背景之間調整亮度測光權重，以確保人臉膚色正確且自然。</p>
+<ol>
+<li>在 <strong>Parameter Editor</strong> 中，導覽至 <strong>3A</strong> &gt; <strong>AEC</strong> &gt; <strong>Face</strong> &gt; <strong>Face Mtr</strong>。</li>
+<li>若要啟用 Face ROI，請勾選 <strong>Enable Face ROI</strong> 旁的 <strong>Value</strong> 核取方塊。</li>
+<li>在 <strong>Face Size</strong> 旁，點選</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/223_yir1498763075953.png" alt="yir1498763075953" loading="lazy">
+</figure>
+<p>並設定適用的數值以指定人臉區域大小。<strong>Start</strong> 值設定最小尺寸，而 <strong>End</strong> 值設定最大尺寸。
+4. 在 <strong>Face Weight</strong> 旁，點選</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/223_yir1498763075953.png" alt="yir1498763075953" loading="lazy">
+</figure>
+<p>並設定適用的數值以指定以人臉區域為基準的亮度測光程度。<strong>Start</strong> 值設定最小權重，而 <strong>End</strong> 值設定最大權重。
+5. 驗證人臉測光（face AEC）調校結果：在啟用 <strong>Face ROI</strong> 的情況下拍攝一組佔比 50% FOV 的影像，並與停用 <strong>Face ROI</strong> 的相同影像進行比較。
+比較兩張影像的亮度差異。兩者之間應呈現明顯的亮度差異，且啟用 <strong>Face ROI</strong> 的影像膚色應更為理想。左圖為未啟用人臉測光（face AEC），右圖為已啟用人臉測光（face AEC）。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/228_pvt1495661119910.png" alt="pvt1495661119910" loading="lazy">
+</figure>
+<hr />
+<h2>主導人臉測光（Dominant face AEC）</h2>
+<p>人臉 ROI 調校（Face ROI tuning）是針對人臉亮度與整張畫面亮度進行測光混合（luma metering blending）。</p>
+<p>舊版人臉測光（Legacy face AEC）僅允許在人臉 ROI 與整張畫面之間使用單一權重來指定兩者的亮度混合比例。當人臉亮度選用過強的權重時，即使人臉僅佔畫面的一小部分，整張畫面仍可能因過度補償人臉亮度而過曝。主導人臉測光（Dominant face AEC）會依據人臉大小對人臉權重進行內插，以選出更合適的權重，避免過度補償。一般而言，對應最小人臉尺寸（start）的最小人臉權重（start）調校值應設為較小的值，以產生溫和的補償；至於最大人臉權重（end），則應設為較高（較強）的值，以確保當人臉成為 FOV 中的主導顯著物體時，人臉亮度能夠維持穩定。</p>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./12_AEC_Camera_Startup.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">12. [AEC] AEC 相機啟動參數（Startup / Fast / Warm Startup）調校</span>
+    <span class="article-pager__desc">AEC 相機啟動參數（Startup / Fast / Warm Startup）調校</span>
+  </a>
+  <a href="./14_AEC_ISO_Quantization_and_Antibanding.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">14. [AEC] ISO 量化與抗閃爍（Anti-banding）調校</span>
+    <span class="article-pager__desc">ISO 量化與抗閃爍（Anti-banding）調校</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

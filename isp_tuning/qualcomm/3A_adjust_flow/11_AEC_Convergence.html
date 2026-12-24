@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>11. [AEC] AEC 快速與慢速收斂（Fast / Slow Convergence）調校 — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">3A 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">11. [AEC] AEC 快速與慢速收斂（Fast / Slow Convergence）調校</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>11. [AEC] AEC 快速與慢速收斂（Fast / Slow Convergence）調校</h1>
+<ul>
+<li><strong>所屬模組</strong>：<code>AEC</code>（Qualcomm Camera 3A 7.0）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>單位步長、容許誤差與穩定狀態（Unit step size, tolerance, and settled）</li>
+<li>快速收斂（Fast convergence）</li>
+<li>慢速收斂（Slow convergence）</li>
+</ul>
+<hr />
+<h2>單位步長、容許誤差與穩定狀態（Unit step size, tolerance, and settled）</h2>
+<p>單位步長（unit step size）是允許的最小曝光調整幅度，以 1.03 為底的對數（log base 1.03）來衡量。較小的數值可進行更細微的調整；然而，在進一步調低單位步長之前，必須考量影像感光元件本身所能支援的最小感光度調整精細度（例如增益顆粒度、曝光列數顆粒度等）。AEC 單位步長的基本單位為 log base 1.03。</p>
+<p>下表為 log 1.03 與調整倍率之間的換算範例：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>單位步長 [log base 1.03]（Unit step size）</th>
+<th>對應調整倍率（Corresponding adjustment factor）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.337</td>
+<td>1.010</td>
+</tr>
+<tr>
+<td>0.5</td>
+<td>1.015</td>
+</tr>
+<tr>
+<td>0.667</td>
+<td>1.020</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1.030</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>下表顯示當目標亮度為 45 時的最小／最大亮度容許誤差範圍範例，藉此說明單位步長如何影響亮度容許誤差範圍：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>單位步長 [log base 1.03]</th>
+<th>對應調整倍率</th>
+<th><code>tolMultUnitStepSize</code></th>
+<th>目標亮度（Luma target）</th>
+<th>最小亮度（Min luma）</th>
+<th>最大亮度（Max luma）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.337</td>
+<td>1.010</td>
+<td>2</td>
+<td>45</td>
+<td>44.1</td>
+<td>45.9</td>
+</tr>
+<tr>
+<td>0.5</td>
+<td>1.015</td>
+<td>2</td>
+<td>45</td>
+<td>43.7</td>
+<td>46.4</td>
+</tr>
+<tr>
+<td>0.667</td>
+<td>1.020</td>
+<td>2</td>
+<td>45</td>
+<td>43.3</td>
+<td>46.8</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1.030</td>
+<td>2</td>
+<td>45</td>
+<td>42.4</td>
+<td>47.7</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>除非觀察到亮度震盪（oscillations）或收斂不一致的現象，否則不建議調校容許誤差（tolerance）。將容許誤差設得過大，會導致多次對同一場景收斂時產生亮度落差；將容許誤差設得過窄，則會導致 AEC 持續震盪。考量容許誤差時，應以絕對亮度值為基準。</p>
+<p>讓 AEC 適時停止調整曝光非常重要，因為其他處理程序必須等待 AEC 停止調整後才會進行自身調整。當 AEC 收斂至目標後，會先等待一段時間才宣告進入<em>穩定狀態（settled）</em>。這段等待時間包含從設定曝光到調整結果反映在統計資料（stats）中之間的系統延遲。部分收斂流程（例如預閃期間）基於同步考量，必須額外等待一定數量的影格（可進行調校）。當 AEC 達到曝光表的上下限（即場景過暗或過亮而無法達到預期目標亮度）時，同樣可進入穩定狀態。</p>
+<hr />
+<h2>快速收斂（Fast convergence）</h2>
+<p>預覽收斂調校用於修改預覽 AE 變動時的影像調整速度與穩定度。預覽模式建議使用快速收斂（Fast convergence）。</p>
+<p>快速收斂調校步驟：</p>
+<ol>
+<li>在 <strong>Parameter Editor</strong> 頁籤中，依序導覽至 <strong>3A</strong> &gt; <strong>AEC</strong> &gt; <strong>Convergence</strong> &gt; <strong>Fast Conv</strong>。</li>
+<li>為 <strong>Tol Mult Unit Step Size</strong>、<strong>Frame Skip Method</strong> 與 <strong>Aggressiveness</strong> 輸入適當數值。</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱（Parameter name）</th>
+<th>說明（Description）</th>
+<th>調校方向（Tuning）</th>
+<th>預設值（Default）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tolMultUnitStepSize</code></td>
+<td>曝光索引容許誤差為 <code>tolMultUnitStepSize * unitStepSize</code>；在此曝光索引範圍內 AEC 不會進行調整。</td>
+<td>數值越低 = 收斂越精確</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>frameSkipMethod</code></td>
+<td>指定偏好的跳幀（frame skip）方式：<code>SmoothNoSkip</code> 用於平滑收斂；<code>SkipOne</code> 用於存在同步疑慮時；<code>SkipSystemLatency</code> 用於優先追求速度而非平滑度時。</td>
+<td><code>SmoothNoSkip</code>：用於連續平滑的逐幀調整；<code>SkipOne</code>：僅用於感光元件與統計資料之間存在同步問題時；<code>SkipSystemLatency</code>：使下一次曝光調整僅在統計資料已更新反映前一次調整後才執行，若收斂速度至關重要時請使用此選項。</td>
+<td>Smooth No Skip</td>
+</tr>
+<tr>
+<td><code>aggressiveness</code></td>
+<td>控制收斂速度。</td>
+<td>數值越高 = 收斂越快</td>
+<td>0.8</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
+<h2>慢速收斂（Slow convergence）</h2>
+<p>需要穩定曝光與平滑調整的錄影擷取模式建議使用慢速收斂（Slow convergence）。</p>
+<p>在 <strong>Parameter Editor</strong> 中，依序導覽至 <strong>3A</strong> &gt; <strong>AEC</strong> &gt; <strong>Convergence</strong> &gt; <strong>Slow Conv</strong>。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱（Parameter name）</th>
+<th>說明（Description）</th>
+<th>調校方向（Tuning）</th>
+<th>預設值（Default）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>基礎調校（Basic tuning）</strong></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>tolMultUnitStepSize</code></td>
+<td>曝光索引容許誤差為 <code>tolMultUnitStepSize * unitStepSize</code>；在此曝光索引範圍內 AEC 不會進行調整。</td>
+<td>數值越低 = 收斂越精確</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>frameSkipMethod</code></td>
+<td>指定偏好的跳幀方式：<code>SmoothNoSkip</code> 用於平滑收斂；<code>SkipOne</code> 用於存在同步疑慮時。</td>
+<td><code>SmoothNoSkip</code>：用於連續平滑的逐幀調整；<code>SkipOne</code>：僅用於感光元件與統計資料之間存在同步問題時。</td>
+<td>Smooth No Skip</td>
+</tr>
+<tr>
+<td><code>convSpeed</code></td>
+<td>控制收斂速度。</td>
+<td>數值越高 = 收斂越快</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>stepFactorWhenFrameSkipEnabled</code></td>
+<td>當 <code>frameSkipMethod</code> 設為 <code>SkipOne</code> 時啟用，以加快收斂速度。</td>
+<td>數值越高 = 收斂越快</td>
+<td>0.8</td>
+</tr>
+<tr>
+<td><code>refFrameRate</code></td>
+<td>建議使用單一參考影格率（通常為 30 fps）調校慢速收斂。輸入參考影格率作為參考參數，以便其他影格率模式的調校可依比例縮放。</td>
+<td></td>
+<td>30</td>
+</tr>
+<tr>
+<td><strong>保持時間（Holding time）– 當存在晃動（由陀螺儀量測）或場景干擾（由亮度變化量測）時，暫緩進行曝光調整的時間長度</strong></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>enableHoldTime</code></td>
+<td>啟用後，當晃動與曝光變化幅度較小時，暫緩進行曝光調整。</td>
+<td>啟用以開啟功能</td>
+<td>Disabled</td>
+</tr>
+<tr>
+<td><code>maxHoldTime</code></td>
+<td>當量測到較大干擾時，AEC 暫緩曝光調整的最長時間。</td>
+<td>數值越大 = 保持時間越長</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>enableGyroBasedHT</code></td>
+<td>啟用使用陀螺儀（gyro）判斷干擾程度。</td>
+<td>啟用以開啟功能</td>
+<td>Disabled</td>
+</tr>
+<tr>
+<td><code>holdTimeEnterDelay</code></td>
+<td>啟動保持時間前，AEC 所需維持穩定的時間長度。</td>
+<td>數值越低 = 提高保持時間的觸發頻率</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>tolAdjFactor</code></td>
+<td>若曝光索引與目標的絕對差值大於容許誤差乘以此門檻值，則不允許啟用保持時間。</td>
+<td>數值越高 = 保持時間觸發越頻繁</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>thresAbsExpDelta</code></td>
+<td>依據與目標的曝光偏差來調整保持時間的範圍。</td>
+<td>數值越低 = 保持時間越短</td>
+<td><code>[13.7, 18]</code></td>
+</tr>
+<tr>
+<td><code>expDeltaBasedHTAdjFactor</code></td>
+<td>基於曝光偏差的保持時間調整係數範圍，起始值須大於結束值。</td>
+<td>數值越低 = 保持時間越短</td>
+<td><code>[1.0, 0.7]</code></td>
+</tr>
+<tr>
+<td><code>thresGyroMagnitude</code></td>
+<td>依據陀螺儀幅度（gyro magnitude）來調整保持時間的範圍。</td>
+<td>數值越低 = 保持時間越短</td>
+<td><code>[0.5, 4]</code></td>
+</tr>
+<tr>
+<td><code>gyroBasedHTAdjFactor</code></td>
+<td>基於陀螺儀的保持時間調整係數範圍，起始值須大於結束值。</td>
+<td>數值越低 = 保持時間越短</td>
+<td><code>[1, 0.4]</code></td>
+</tr>
+<tr>
+<td><strong>進階調校（Advanced tuning）– 微調收斂速度（不建議調校）</strong></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>stepRegular</code></td>
+<td>無暗區或亮區時的慢速收斂步長範圍。最終步長會依據 <code>convSpeed</code> 參數進行內插計算。</td>
+<td></td>
+<td><code>[3, 5]</code></td>
+</tr>
+<tr>
+<td><code>stepDark</code></td>
+<td>曝光過暗且存在暗區時的慢速收斂步長範圍。最終步長會依據 <code>convSpeed</code> 參數進行內插計算。</td>
+<td></td>
+<td><code>[10, 22]</code></td>
+</tr>
+<tr>
+<td><code>stepBright</code></td>
+<td>曝光過亮且存在亮區時的慢速收斂步長範圍。最終步長會依據 <code>convSpeed</code> 參數進行內插計算。</td>
+<td></td>
+<td><code>[8, 16]</code></td>
+</tr>
+<tr>
+<td><code>thresSlowDownAbsExpIndexDeltaDark</code></td>
+<td>與目標的絕對曝光差值範圍；進入此範圍後，演算法步長將縮減以平滑收斂至目標。最終步長會依據 <code>convSpeed</code> 參數進行內插計算。</td>
+<td>數值越大 = 趨近越慢</td>
+<td><code>[17.3, 7.55]</code></td>
+</tr>
+<tr>
+<td><code>thresSlowDownAbsExpIndexDeltaBright</code></td>
+<td>與目標的絕對曝光差值範圍；進入此範圍後，演算法步長將縮減以平滑收斂至目標。最終步長會依據 <code>convSpeed</code> 參數進行內插計算。</td>
+<td>數值越大 = 趨近越慢</td>
+<td><code>[7.55, 4.73]</code></td>
+</tr>
+<tr>
+<td><code>maxRawStepAdj</code></td>
+<td>依據跳幀與影格率調整步長（以倍率進行調整）。當影格率快於／慢於參考影格率時，可分別調低／調高此參數以加快收斂速度。</td>
+<td>數值越大 = 收斂越快</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>thresNumBrightRgn</code></td>
+<td>收斂期間啟用亮區步長所需的最低亮區比例。</td>
+<td>數值越低 = 提高靈敏度</td>
+<td>0.05</td>
+</tr>
+<tr>
+<td><code>thresNumDarkRgn</code></td>
+<td>收斂期間啟用暗區步長所需的最低暗區比例。</td>
+<td>數值越低 = 提高靈敏度</td>
+<td>0.05</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./10_AEC_Bias_Weight_and_AWB_Luma.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">10. [AEC] AE 權重表（Bias Weight）與 AWB 亮度補償調校</span>
+    <span class="article-pager__desc">AE 權重表（Bias Weight）與 AWB 亮度補償調校</span>
+  </a>
+  <a href="./12_AEC_Camera_Startup.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">12. [AEC] AEC 相機啟動參數（Startup / Fast / Warm Startup）調校</span>
+    <span class="article-pager__desc">AEC 相機啟動參數（Startup / Fast / Warm Startup）調校</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

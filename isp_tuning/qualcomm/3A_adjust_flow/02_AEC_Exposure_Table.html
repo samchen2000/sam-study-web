@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>02. [AEC] 曝光表（Exposure Table）與基本曝光概念調校 — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">3A 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">02. [AEC] 曝光表（Exposure Table）與基本曝光概念調校</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>02. [AEC] 曝光表（Exposure Table）與基本曝光概念調校</h1>
+<ul>
+<li><strong>所屬模組</strong>：<code>AEC</code>（Qualcomm Camera 3A 7.0）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>曝光表（Exposure table）</li>
+<li>最小消隱時間計算（Minimum blanking time calculation）</li>
+<li>感光度校正係數（Sensitivity correction factor）</li>
+<li>調校曝光表（Tune the exposure table）</li>
+</ul>
+<hr />
+<h2>曝光表（Exposure table）</h2>
+<p>相機影像感光元件會利用類比放大器放大像素資訊以產生感光元件增益（sensor gain）。影像感光元件也可透過較長的曝光時間接收光線，讓每個像素收集更多光線。隨後，曝光演算法會控制感光元件增益與像素曝光時間，使畫面、物體或場景相對於目標值維持穩定的亮度。</p>
+<p>使用較長的曝光時間（較低的增益）能讓影像獲得更佳的訊雜比（SNR），但會導致影格率（frame rate）下降，並因物體移動與手震而產生模糊。使用較高的增益則可維持較高的影格率，但影像會有較多雜訊。</p>
+<p>若影像曝光不足（under-exposed），畫面會過暗；若影像曝光過度（overexposed），畫面會過亮，且色彩可能會飽和並顯得泛白失真。</p>
+<p><strong>圖：(1) 原始影像；(2) 曝光不足；(3) 曝光過度；(4) 目標曝光</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/196_zqs1495661070176.png" alt="zqs1495661070176" loading="lazy">
+</figure>
+<p>建立曝光表的目的在於定義曝光權衡的最佳選擇。曝光表由多個曝光轉折點（exposure knee points）組成，每個轉折點包含以下數值：</p>
+<ul>
+<li>曝光索引（Exposure Index）– 指定特定轉折點的曝光感光度</li>
+<li>增益（Gain）– 指定特定曝光所使用的放大倍率</li>
+<li>曝光時間（Exposure Time）– 指定特定曝光感光度下的感光元件積分時間（integration time）</li>
+<li>遞增優先權（Increment Priority）– 指定兩個曝光轉折點之間曝光設定的內插方式；可選擇優先遞增增益或優先遞增曝光時間</li>
+</ul>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/197_ctw1501782127575.png" alt="ctw1501782127575" loading="lazy">
+</figure>
+<p>一般做法是盡可能維持較高的影格率，以保持影像清晰並減少雜訊。遞增方式通常傾向維持曝光時間不變，而優先遞增增益。然而在較暗的環境下，當雜訊成為影響影像品質的主要問題時，則傾向維持增益並透過拉長曝光時間來提高曝光感光度。</p>
+<p><strong>表：曝光表參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數（Parameter）</th>
+<th>說明（Description）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>expIndex</code></td>
+<td>定義曝光轉折點的曝光索引；根據增益與曝光時間計數自動產生</td>
+</tr>
+<tr>
+<td><code>gain</code></td>
+<td>定義曝光轉折點的線性曝光增益</td>
+</tr>
+<tr>
+<td><code>expTime</code></td>
+<td>定義曝光轉折點的曝光時間（單位：奈秒，nanoseconds）</td>
+</tr>
+<tr>
+<td><code>incrementPriority</code></td>
+<td>定義從該轉折點起的曝光遞增優先順序（例如增益、曝光時間）；預設值為 <strong>Exp Time</strong></td>
+</tr>
+<tr>
+<td><code>sensitivityCorrectionFactor</code></td>
+<td>定義用於在不同曝光表之間正規化曝光感光度的像素合併（binning）係數</td>
+</tr>
+<tr>
+<td><code>minPreviewVertBlankTime</code></td>
+<td>定義預覽模式（preview mode）的最小感光元件垂直消隱時間（vertical blanking time）</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
+<h2>最小消隱時間計算（Minimum blanking time calculation）</h2>
+<p>感光元件通常是逐列進行曝光積分，每一列皆略有延遲。在畫面讀出結束時，快門會重設回頂端，這會耗費一小段時間（稱為垂直消隱時間，Vertical Blanking）。此時間與曝光時間相加即構成實際的影格時間（frame time），因此在進行與影格時間或曝光時間相關的計算時，必須將其排除。感光元件驅動程式（Sensor Driver）會以列時間（line time）為單位提供垂直偏移量（vertical offset），其中列時間是以單一列的時脈週期數表示的時間單位。</p>
+<p>若要計算最小消隱時間，請從感光元件驅動程式中找出預覽解析度對應的下列數值：每列像素時脈數（<code>line_length_pclk</code>）、像素時脈（<code>pixel clock = Maximum FPS * lines per frame</code>），以及垂直偏移量（<code>vert_offset</code>）。</p>
+<p>預覽模式的最小消隱時間（單位：奈秒）可由以下公式計算：<code>minPreviewBlankingtime = (pixel clock per line / pixel clock) * vertOffset * (10^9)</code>。注意：<code>10^9</code> 為秒轉換至奈秒的倍率。</p>
+<hr />
+<h2>感光度校正係數（Sensitivity correction factor）</h2>
+<p>為了在不同曝光表之間維持一致的曝光感光度，必須依據感光元件積分感光度進行正規化；各曝光表的積分感光度可能因像素讀出方式（例如像素合併，binning）而有所不同。若僅使用單一曝光表，則無需計算此數值。</p>
+<p>全解析度感光元件模式因不含 binning 加總係數，屬於標準感光度，因此其感光度校正係數為 1。</p>
+<p>對於四分之一尺寸（quarter size）或其他感光元件解析度，感光度校正係數（SCF）與 binning 係數相關，且取決於像素值的讀出方式。若要取得 SCF，請參閱感光元件規格書，或聯繫感光元件供應商以確認所使用之感光元件模式曝光表的 binning 加總係數。</p>
+<hr />
+<h2>調校曝光表（Tune the exposure table）</h2>
+<p>AEC 曝光表透過感光元件曝光時間與感光元件類比增益的組合來控制影像亮度。建立新的調校專案時，系統會使用感光元件驅動程式資訊檔，並依據感光元件供應商提供的數值自動建立曝光表。然而，您仍可透過本程序修改這些數值。</p>
+<p><strong>Per Scenario</strong> 的數值係取自 Chromatix 提供的 3A 預設值。</p>
+<p><strong>Max Analog Gain</strong> 的數值來自感光元件資料，無法變更。</p>
+<blockquote>
+<p>注意：在不同模式之間切換時（例如 Snapshot 與 Video），必須重新調校曝光表。</p>
+</blockquote>
+<ol>
+<li>在 <strong>AEC</strong> 頁籤中，於 <strong>List View</strong> 下點擊 <strong>Exposure Table</strong>。
+   畫面上顯示的第一張曝光表是根據 Chromatix 內的預設值所建立。</li>
+</ol>
+<blockquote>
+<p>注意：<strong>Tree View</strong> 僅供進階使用者使用。
+2. 若要新增另一張曝光表，請點擊 <strong>Add Table</strong>。
+   1. 點擊 <strong>Add</strong>，依需求新增足夠數量的曝光表列（轉折點）。
+   2. 調整 <strong>Gain</strong> 與 <strong>Exp Time (ms)</strong> 以調整曝光索引。
+   3. 在 <strong>IncrementPriority</strong> 欄位下，為每個轉折點選擇遞增優先權。最後一個轉折點一律設為 <strong>Gain</strong>。
+   4. 在 <strong>Table Usage</strong> 群組中，為 <strong>Snapshot</strong>、<strong>Pre Flash</strong>、<strong>Main Flash</strong>、<strong>Flash Measurement</strong>、<strong>Aggresive</strong> 與 <strong>Fast AEC</strong> 選擇適用的曝光表編號。
+      例如，Snapshot 可使用表 0，而 Pre Flash 可使用表 1。
+3. 在 Exposure Plot 中檢視增益與曝光時間數值。
+   此圖表為雙軸圖。讀取增益請看左軸（<strong>Gain</strong>）；讀取曝光時間請看右軸（<strong>Exposure Time (ms)</strong>）。</p>
+</blockquote>
+<p>圖表上的遞增趨勢會依據所選的遞增優先權而調整。
+4. 調整 <strong>Histogram</strong> 數值。
+   <strong>Enable Hist Metering</strong>、<strong>Enable ADRC</strong> 與 <strong>Enable Dark Boost</strong> 的選項與觸發條件（triggers）皆以 Chromatix 的預設值為基礎。
+   1. 連按兩下某個觸發條件以編輯其起始值與結束值。
+   2. 點擊</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/198_qyc1524864673441.png" alt="qyc1524864673441" loading="lazy">
+</figure>
+<pre><code>  或
+</code></pre>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/199_gwq1524864675309.png" alt="gwq1524864675309" loading="lazy">
+</figure>
+<pre><code>  分別在目前選取的觸發條件上方或下方新增觸發條件。
+</code></pre>
+<ol start="3">
+<li>若要刪除觸發條件，請選取該觸發條件並點擊</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/200_ias1524864842996.png" alt="ias1524864842996" loading="lazy">
+</figure>
+<pre><code>  。
+</code></pre>
+<ol start="4">
+<li>若要將某個觸發條件的數值複製到另一個觸發條件，請選取來源觸發條件並點擊</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/201_baq1524864843423.png" alt="baq1524864843423" loading="lazy">
+</figure>
+<pre><code>  。接著選取目標觸發條件並點擊
+</code></pre>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/202_wkl1524864841980.png" alt="wkl1524864841980" loading="lazy">
+</figure>
+<pre><code>  以貼上。
+</code></pre>
+<ol start="5">
+<li>連按兩下 <strong>Data</strong> 欄位中的任一參數以編輯其數值。
+   直方圖繪圖區中顯示的參數包括 <strong>Sat Ref Low</strong>、<strong>Sat Ref High</strong>、<strong>Dark Ref Low</strong> 與 <strong>Dark Ref High</strong>。這些參數的數值範圍為 <code>[0,255]</code>。</li>
+<li>選擇圖表資料來源。</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>選項（Choice）</th>
+<th>說明（Description）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project</td>
+<td>僅繪製來自專案的資料。</td>
+</tr>
+<tr>
+<td>Image</td>
+<td>僅繪製來自已載入之 JPEG 影像的資料。</td>
+</tr>
+<tr>
+<td>Both</td>
+<td>同時繪製來自專案與已載入之 JPEG 影像的資料。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>圖表上顯示的黑色資料點取自已載入的影像，無法調整；紅色資料點則取自目前專案，可進行調整。</p>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./01_AEC_Prerequisites_and_Images.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">01. [AEC] AEC 調校前置作業與必備影像</span>
+    <span class="article-pager__desc">AEC 調校前置作業與必備影像</span>
+  </a>
+  <a href="./03_AEC_Lux_Index_Normalization.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">03. [AEC] Lux Index 正規化調校</span>
+    <span class="article-pager__desc">Lux Index 正規化調校</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

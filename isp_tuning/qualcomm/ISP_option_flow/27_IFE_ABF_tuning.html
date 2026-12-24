@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>27. [IFE] ABF（自適應拜耳濾波 Adaptive Bayer Filter） — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">ISP 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">27. [IFE] ABF（自適應拜耳濾波 Adaptive Bayer Filter）</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>27. [IFE] ABF（自適應拜耳濾波 Adaptive Bayer Filter）</h1>
+<ul>
+<li><strong>所屬階段</strong>：<code>IFE</code>（Qualcomm Spectra™ 2xx ISP）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>概念說明（Concepts） — ABF 調校概念</li>
+<li>參數說明（Parameters） — ABF 參數</li>
+<li>參數效果範例（Examples） — ABF 參數效果範例</li>
+<li>操作流程（Tuning Procedure） — ABF 調校流程</li>
+</ul>
+<hr />
+<h2>概念說明（Concepts） — ABF 調校概念</h2>
+<p>自適應拜耳濾波（Adaptive Bayer Filter，ABF）調校模組負責在 Bayer 域進行降噪。傳統的 2D 卷積濾波會降低影像品質，尤其在套用於 Bayer 像素時更為明顯。ABF 可依據鄰近像素值自適應調整其濾波核心（kernel），在不模糊銳利邊緣的情況下降低雜訊。ABF 包含一個低通濾波器（low pass filter），接著進行軟閾值處理（soft thresholding）。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/091_mmz1500329961552.svg" alt="mmz1500329961552" loading="lazy">
+</figure>
+<p>在 Qualcomm Spectra 2xx 中，ABF 並非主要的降噪模組。雜訊調校主要透過以下模組完成：</p>
+<ul>
+<li>預覽／錄影模式（preview/view mode）：進階降噪（Advanced Noise Reduction，ANR）+ 時域雜訊濾波（Temporal Noise Filtering，TF）</li>
+<li>拍照模式（snapshot mode）：混合降噪（Hybrid Noise Reduction，HNR）+ ANR</li>
+</ul>
+<h3>與其他模組的協作</h3>
+<p>一般而言，ABF 參數的出廠預設值即已足夠，因為 ABF 並非主要的降噪模組。建議對 ABF 雙邊濾波（bilateral filtering）強度採用溫和的設定，以保留更多細節與紋理，並交由 ANR、HNR 與 TF 模組來控制雜訊。</p>
+<p>ABF 在線性域（linear domain）處理像素，而其他降噪模組則在非線性 YUV 域處理。因此，在線性域保留一定程度的降噪是有益的，特別是對於取得高品質的拍照影像。</p>
+<p>ABF 與其他調校模組的協作方式如下：</p>
+<ul>
+<li>ABF 的濾波核心大小與 GIC、HNR 以及 ANR 第一階段（first pass）相近：</li>
+<li>拍照模式（snapshot）：在 GIC、HNR 與 ABF 之間取得平衡</li>
+<li>錄影模式（video）：在 GIC、ABF 與 ANR 第一階段之間取得平衡</li>
+<li>若使用特殊的 RCCB 或 RGBW 感光元件，ABF 可協助在管線早期階段降低雜訊</li>
+<li>進行初始空間域調校時，請依賴 ASF 中的邊緣對齊（edge alignment），並停用 ABF 中的方向性平滑（directional smoothing）功能</li>
+<li>進行初始空間域調校時，請依賴 HNR，並停用 ABF 中基於活躍度的強度調整（activity-based strength adjustment）功能</li>
+<li>在一般調校期間，請關閉完整 BPC（full BPC），並改用以下具相同功能的模組：</li>
+<li>BPC/BCC/PDPC（單點壞點校正 single BPC）</li>
+<li>GIC 中的峰值雜訊抑制（Peak Noise Reduction，PNR）</li>
+</ul>
+<h3>預覽／錄影模式的關鍵 ABF 參數</h3>
+<p>雜訊分佈曲線（noise profile）是一個包含 65 個項目的查找表（LUT），代表特定感光元件的雜訊統計特性。從第一個到最後一個項目分別對應強度等級 0–255 下的雜訊值（以標準差表示）。系統會以局部平均強度作為索引來查詢雜訊分佈曲線項目。<code>Noise Stdlut Level</code> 數值越大，代表降噪越強。請使用 Chromatix 工具為每個感光元件校準雜訊分佈曲線；通常計算出的雜訊分佈曲線不需要手動調整。</p>
+<p><code>Edge Softness</code> 參數與雜訊分佈曲線共同控制雙邊濾波器的強度。<code>Edge Softness</code> 數值越大，降噪效果越強；雜訊減少會使均勻區域更平坦、細節減少，並使邊緣變得較柔和。</p>
+<p>雜訊保留（Noise preservation）決定在軟閾值處理步驟中要保留多少雜訊。這些設定有助於移除暗部偽影（尤其是交叉網格紋 crosshatch patterns），但會影響暗部細節。影響雜訊保留的四個參數如下：<code>Noise Prsv Lo</code> 與 <code>Noise Prsv Hi</code> 設定雜訊保留量的最小值與最大值；<code>Noise Prsv Anchor Lo</code> 與 <code>Noise Prsv Anchor Hi</code> 設定局部強度的最小與最大閾值。</p>
+<p>雜訊保留量依局部強度決定如下：</p>
+<ul>
+<li>若局部強度 ≤ <code>Noise Prsv Anchor Lo</code>，則雜訊保留量 = <code>Noise Prsv Lo</code></li>
+<li>若局部強度 ≥ <code>Noise Prsv Anchor Hi</code>，則雜訊保留量 = <code>Noise Prsv Hi</code></li>
+<li>其餘情況則採用線性內插計算雜訊保留值，如下圖所示</li>
+</ul>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/092_xzl1499972738323.svg" alt="xzl1499972738323" loading="lazy">
+</figure>
+<p>雙邊濾波器係數會根據像素位置進行調整。像素分為三類：中心像素（p0）、近鄰像素（p1）與遠鄰像素（p2）。每個像素的係數會向左位移 <code>(n-1)</code> 位元，其中 <code>n = Distance Kernel</code>。</p>
+<p>距離核心陣列（distance kernel array）的格式如下圖所示：</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/093_bzh1500074399319.svg" alt="bzh1500074399319" loading="lazy">
+</figure>
+<p>通常不需要調校距離核心陣列，建議使用預設值 <code>{3,2,2,3,2,2}</code>，改由調整 <code>Edge Softness</code> 及其他參數來控制效果。</p>
+<p><code>Curve Offset</code> 參數會增加相似像素的濾波程度，使影像更平滑。曲線偏移表中的四個項目分別對應 RGGB 四個通道。較大的數值會平滑掉細節與雜訊，產生非常柔和的影像。除非感光元件雜訊極為嚴重，否則請使用預設值。</p>
+<p>雙邊濾波器的一個關鍵步驟，是依據區塊比對（block matching）與像素比對（pixel matching）的加權平均進行更新。像素比對傾向產生較多雜訊與細節的結果；然而，對於某些感光元件在極低光源條件下，像素比對反而能產生比區塊比對更均勻的雜訊紋理。可透過設定 <code>Blk Pix Matching RB</code> 與 <code>Blk Pix Matching G</code> 分別調整 RB 與 GrGb 通道。</p>
+<p>大多數 ABF 參數屬於「區域性（regional）」參數，意即必須針對不同光照條件分別調校。每個 ABF 區域由三層特定巢狀觸發器（nested triggers）定義：DRC Gain Triggers、HDR AEC Triggers 與 AEC Triggers。您可以依照所需的調校精細度定義任意數量的區域。開始調校前，請務必先定義 ABF 的區域。範例與操作說明請參閱「在參數編輯器中新增與編輯觸發器（Add and edit triggers in the parameter editor）」。</p>
+<h3>RNR 參數</h3>
+<p>影像視場（FOV）中的雜訊並非均勻分佈。由於鏡頭暗角補償（rolloff correction）的影響，影像角落通常具有較多雜訊。徑向降噪（Radial Noise Reduction，RNR）用於讓雜訊在整個 FOV 內分佈更均勻。由於 ABF 位於管線早期階段，因此可利用管線後段的 LSC 資訊來調整降噪強度。</p>
+<p>RNR 處理會透過五個控制點將影像劃分為四個區域，如下圖所示。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/064_kll1500335071992.svg" alt="kll1500335071992" loading="lazy">
+</figure>
+<p>位於 ABF Reserve 參數中的 <code>Radial Anchor Table</code> 指定了五個徑向控制點，各點以距離中心點的半徑百分比定義。第一點與第五點固定為影像中心（0.0）與角落（1.0）。請使用 Chromatix 工具調校第二個點，工具會自動產生其餘控制點。</p>
+<p><code>Edge Softness</code> 與雜訊保留量可依徑向距離進行調整。請使用 <code>Radial Base Table</code> 定義徑向調整：徑向增益項目 <code>[0] - [4]</code> 調整各控制點的 <code>Edge Softness</code>，項目 <code>[5] - [9]</code> 則調整各控制點的雜訊保留量。</p>
+<ul>
+<li>在各控制點 <code>[i]</code>：<code>edgeSoftness'[i] = edgeSoftness / ((base_table[i] + 1) / 256)</code>，其中 <code>i = 0-4</code></li>
+<li>雜訊保留量先由局部強度決定，再依半徑調整：<code>noise preservation'[i] = noise preservation * (base_table[i] + 1) / 256</code>，其中 <code>i = 5-9</code></li>
+</ul>
+<p>較小的徑向增益會產生較大的 <code>Edge Softness</code> 或較小的雜訊保留量，進而帶來更強的降噪效果。若要在影像角落套用更強的 ABF，請在 base table 中填入遞減的數值。</p>
+<p>關於如何調整各參數數值的詳細資訊，請參閱 <em>ABF 參數（ABF Parameters）</em> 章節。</p>
+<hr />
+<h2>參數說明（Parameters） — ABF 參數</h2>
+<p>下表列出用於預覽／錄影模式（Preview/Video mode）ABF 模組調校的參數。這些參數的預設值適用於大多數情況，但在部分使用情境下可能需要調整，以達成您的特定影像目標。</p>
+<p><strong>表：基本 ABF 參數（預覽／錄影模式）</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱</th>
+<th>說明</th>
+<th>調校建議</th>
+<th>出廠預設值</th>
+<th>是否必須調校？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ABF34 Enable (Enable Section)</td>
+<td>ABF34 的啟用旗標。</td>
+<td>設為 1 以使用 ABF 模組。</td>
+<td>1</td>
+<td>採用預設值</td>
+</tr>
+<tr>
+<td>SBPC Enable (Enable Section)</td>
+<td>啟用單點 BPC（single BPC）並關閉完整 BPC（full BPC）的旗標，適用於低功耗模式。</td>
+<td>低功耗模式時設為 1；否則使用預設值 0。</td>
+<td>0</td>
+<td>除低功耗模式外，採用預設值</td>
+</tr>
+<tr>
+<td>AEC Exposure Control (Control Method section)</td>
+<td>設定曝光控制觸發條件依據 Gain（增益）或 Lux Index（照度指數）。</td>
+<td>選擇適當的觸發類型。</td>
+<td>Gain</td>
+<td>是，必須設定</td>
+</tr>
+<tr>
+<td>Cross Plane Enable (Chromatix ABF34 Reserve)</td>
+<td>GrGb 通道跨通道處理（cross channel processing）的啟用旗標，會影響像素鄰域定義。</td>
+<td>一律設為 1，以協助修正 GrGb 不一致（mismatch）。</td>
+<td>1</td>
+<td>採用預設值</td>
+</tr>
+<tr>
+<td>Noise Stdlut Level Table (ABF34 Rgn Data)</td>
+<td>繪製影像上 65 個點之雜訊強度（以標準差表示）的查找表，稱為雜訊分佈曲線（Noise Profile）。同時影響 ABF 的雙邊濾波器與軟閾值處理步驟，所有通道共用同一條曲線。</td>
+<td>此表由 Chromatix 工具計算產生。一般而言不需手動調校，請針對每個感光元件重新計算。雜訊值越大 = 降噪越強。</td>
+<td>由 Chromatix 工具依據上傳的影像計算。強度值範圍 = [0, 256]</td>
+<td>採用計算結果</td>
+</tr>
+<tr>
+<td>Edge Softness (ABF34 Rgn Data)</td>
+<td>搭配雜訊分佈曲線控制雙邊濾波強度。單一數值控制全部四個通道。</td>
+<td>以影像中心品質為主要觀察重點。數值越大 = 降噪越強（例如均勻區域更平坦、細節減少、邊緣柔化）（詳見 ABF 範例）。</td>
+<td>3.000000 範圍 = [0, 15.996]</td>
+<td>是</td>
+</tr>
+<tr>
+<td>Noise Prsv Lo / Noise Prsv Hi (ABF34 Rgn Data)</td>
+<td>雜訊保留量的最小值與最大值。有助於移除暗部偽影（尤其是交叉網格紋），但會影響暗部細節。<code>Noise Prsv Lo[0]</code> 與 <code>Noise Prsv Hi[0]</code> 調整 RB 通道；<code>Noise Prsv Lo[1]</code> 與 <code>Noise Prsv Hi[1]</code> 調整 GrGb 通道。</td>
+<td>數值越大 = 降噪越弱。將 <code>Noise Prsv Lo</code> 設為小於 <code>Noise Prsv Hi</code>，使暗部像素獲得更強的降噪。</td>
+<td>{0,0} 範圍 = [0.0, 1.0]</td>
+<td>是</td>
+</tr>
+<tr>
+<td>Noise Prsv Anchor Lo / Noise Prsv Anchor Hi (ABF34 Rgn Data)</td>
+<td>局部強度的最小與最大閾值。</td>
+<td>若強度 ≤ <code>Noise Prsv Anchor Lo</code>，雜訊保留量 = <code>Noise Prsv Lo</code>；若強度 ≥ <code>Noise Prsv Anchor Hi</code>，雜訊保留量 = <code>Noise Prsv Hi</code>。內插範圍對應於 8u 數值的強度 40–56。</td>
+<td>{160,224} 範圍 = [0, 1023]</td>
+<td>是</td>
+</tr>
+<tr>
+<td>Blk Pix Matching Rb / Blk Pix Matching G (ABF34 Rgn Data)</td>
+<td>控制雙邊濾波更新中區塊比對與像素比對的加權平均。設定 <code>blk_pix_matching_rb</code> 調整 RB 通道；設定 <code>blk_pix_matching_g</code> 調整 G 通道。</td>
+<td>數值越大 = 像素比對比例越高、區塊比對比例越低。像素比對通常會保留較多雜訊與細節。0 = 純區塊比對，4 = 純像素比對，1–3 為區塊與像素比對的混合（詳見 ABF 範例）。</td>
+<td>{0,0} 範圍 = [1, 4]</td>
+<td>是</td>
+</tr>
+<tr>
+<td>Distance Ker (ABF34 Rgn Data)</td>
+<td>對應距離權重的位元位移值。雙邊濾波係數依像素位置調整（p0 為中心像素、p1 為相鄰像素、p2 為對角像素）。每組（p0、p1、p2）的係數向左位移 <code>(n-1)</code> 位元（<code>n = Distance Ker</code> 值）。<code>Distance Ker</code> 表格項目 <code>[0] - [2]</code> 控制 RB 通道，項目 <code>[3] - [5]</code> 控制 GrGb 通道。</td>
+<td>建議採用預設值，改由調整 <code>Edge Softness</code>。中心像素數值越大 = 降噪越弱；p1/p2 群組數值越大 = 降噪越強。非零值 <code>n</code> 代表左移 <code>(n-1)</code> 位元（詳見 ABF 範例）。</td>
+<td>{3,2,2,3,2,2} 範圍 = [1, 4]</td>
+<td>採用預設值</td>
+</tr>
+<tr>
+<td>Curve Offset (ABF34 Rgn Data)</td>
+<td>增加相似像素濾波程度的偏移值，使影像更平滑。表中四個 <code>Curve Offset</code> 項目分別對應 RGGB 通道。</td>
+<td>除非感光元件雜訊極為嚴重，否則建議採用預設值。數值越大 = 降噪越強，會平滑掉細節與雜訊，產生非常柔和的影像（詳見 ABF 範例）。</td>
+<td>{0,0,0,0} 範圍 = [1, 127]</td>
+<td>採用預設值</td>
+</tr>
+<tr>
+<td>Radial anchor table (ABF34 Reserve)</td>
+<td>指定五個徑向控制點的表格，將影像劃分為 4 個區域。每個控制點以距離中心點的半徑百分比定義。</td>
+<td>第一個與第五個項目固定為影像中心（0.0）與角落（1.0）。使用 Chromatix 工具調校第 2 個點，工具會自動產生第 3 與第 4 個點。</td>
+<td>{0,0.4,0.6,0.8} 範圍 = [0, 1]</td>
+<td>是，使用 Sigma LUT RNR 對話框 &gt; Radial Control Points 分頁</td>
+</tr>
+<tr>
+<td>Radial gain table (ABF34 Rgn Data)</td>
+<td>對應五個 RNR 控制點的增益調整表格。徑向增益項目 <code>[0] - [4]</code> 調整 <code>Edge Softness</code>；項目 <code>[5] - [9]</code> 調整雜訊保留量。</td>
+<td>預設為各控制點皆不調整。較小的徑向增益會產生較大的 <code>Edge Softness</code> 或較小的雜訊保留量，從而增強降噪。項目 <code>[0]</code> 與 <code>[5]</code> 固定為 255，因此無法對中心點進行調整。</td>
+<td>{255, 255, 255, 255, 255, 255, 255, 255, 255, 255} 範圍 = [0.0, 1.0]</td>
+<td>是</td>
+</tr>
+<tr>
+<td>BPC FMax (ABF34 Rgn Data)</td>
+<td>單點 BPC 中套用於中心像素的上限偏移係數。</td>
+<td></td>
+<td>16 範圍 = [0, 63]</td>
+<td>僅低功耗模式需要</td>
+</tr>
+<tr>
+<td>BPC FMin (ABF34 Rgn Data)</td>
+<td>單點 BPC 中套用於中心像素的下限偏移係數。</td>
+<td></td>
+<td>16 範圍 = [0, 63]</td>
+<td>僅低功耗模式需要</td>
+</tr>
+<tr>
+<td>BPC MaxShft (ABF34 Rgn Data)</td>
+<td>單點 BPC 中套用於鄰近像素的上限偏移（以右移表示）。</td>
+<td></td>
+<td>4 範圍 = [0, 16]</td>
+<td>僅低功耗模式需要</td>
+</tr>
+<tr>
+<td>BPC MinShft (ABF34 Rgn Data)</td>
+<td>單點 BPC 中套用於鄰近像素的下限偏移（以右移表示）。</td>
+<td></td>
+<td>4 範圍 = [0, 16]</td>
+<td>僅低功耗模式需要</td>
+</tr>
+<tr>
+<td>BPC Offset (ABF34 Rgn Data)</td>
+<td>單點 BPC 中同時套用於中心像素與鄰近像素的共用絕對偏移值。</td>
+<td></td>
+<td>64 範圍 = [0, 4095]</td>
+<td>僅低功耗模式需要</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
+<h2>參數效果範例（Examples） — ABF 參數效果範例</h2>
+<p>以下範例說明在預覽或錄影專案中，調整特定 ABF 參數值的視覺效果。</p>
+<h3><code>Edge Softness</code> 參數的效果</h3>
+<p><strong>圖：（左）<code>edge_softness=3</code>、（中）<code>edge_softness=8</code>、（右）<code>edge_softness=12</code>。數值越大會使邊緣更柔和、雜訊更少，但細節也隨之減少。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/065_tcc1499896026816.png" alt="tcc1499896026816" loading="lazy">
+</figure>
+<h3><code>Distance Kernel</code> 參數的效果</h3>
+<p><strong>圖：（左）<code>distance_ker={{3,2,1} {3.2.1}}</code>、（右）<code>distance_ker={{4,2,1} {4.2.1}}</code>。右欄影像雜訊較多且有許多偽影；左欄採用預設值，在多數情況下能在雜訊與細節間取得良好平衡。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/094_sjq1499899046742.png" alt="sjq1499899046742" loading="lazy">
+</figure>
+<h3><code>Curve Offset</code> 參數的效果</h3>
+<p><strong>圖：（左）<code>curve_offset={20, 20, 20, 20}</code>、（右）<code>curve_offset={0,0,0,0}</code>。較高的 <code>curve_offset</code> 會將細節平滑掉。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/095_nkh1499903079990.png" alt="nkh1499903079990" loading="lazy">
+</figure>
+<h3>Block/Pixel Matching 參數的效果</h3>
+<p><strong>圖：（左）純像素比對（Pure pixel matching）、（右）純區塊比對（Pure block matching）。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/096_oem1499904848016.png" alt="oem1499904848016" loading="lazy">
+</figure>
+<h3>雜訊保留強度參數的效果</h3>
+<p><strong>圖：（左）<code>noise_prsv_lo = {0.2, 0.2}</code>、<code>noise_prsv_hi = {0.2, 0.2}</code>；（右）<code>noise_prsv_lo = {0.0, 0.0}</code>、<code>noise_prsv_hi = {0.2, 0.2}</code>。右側影像的設定能減少偽影，但會損失部分細節。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/097_qll1499972836915.png" alt="qll1499972836915" loading="lazy">
+</figure>
+<h3>RNR <code>Radial Gain Table</code> 的效果</h3>
+<p><strong>圖：（左）ABF 中關閉 RNR：<code>Radial_gain_table = {255, 255, 255, 255, 255} {255, 255, 255, 255, 255}</code>；（右）<code>Radial_gain_table = {255, 255, 114, 67, 43} {255, 255, 114, 67, 43}</code>。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/098_wuk1500061998221.png" alt="wuk1500061998221" loading="lazy">
+</figure>
+<ul>
+<li>有效降低影像角落雜訊（上方一列為影像角落裁切圖）</li>
+<li>不影響影像中心細節（下方一列為影像中心裁切圖）</li>
+<li>使用預設控制點時，中心 50% FOV 不會套用 RNR 調整</li>
+</ul>
+<p><strong>圖：（左）<code>Radial_gain_table = {255, 255, 213, 117, 142} {255, 255, 213, 117, 142}</code>；（右）<code>Radial_gain_table = {255, 255, 183, 135, 98} {255, 255, 225, 225, 225}</code>。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/099_dva1500062010701.png" alt="dva1500062010701" loading="lazy">
+</figure>
+<ul>
+<li>所有影像皆為影像角落裁切圖。</li>
+<li>左側設定同時對 <code>Edge Softness</code> 與雜訊保留量進行 RNR 調整；右側設定僅調整 <code>Edge Softness</code>。可觀察到兩者效果相近。</li>
+<li>在大多數情況下，僅調整 <code>Edge Softness</code> 即可達到理想的 RNR 效果。</li>
+</ul>
+<hr />
+<h2>操作流程（Tuning Procedure） — ABF 調校流程</h2>
+<h3>前置條件（Prerequisites）</h3>
+<p>在開始調校 ABF 模組之前，請先決定要定義多少個光照區域，並在參數編輯器（Parameter Editor）中建立這些區域。</p>
+<p>傳統的 2D 卷積濾波會降低影像品質，尤其套用於 Bayer 像素時更為明顯。為了在不模糊銳利邊緣的前提下降低雜訊，請使用自適應拜耳濾波（ABF），它可依據鄰近像素值自適應調整濾波核心。</p>
+<ol>
+<li>在 <strong>Pipeline</strong> 分頁中，點擊 <strong>IFE</strong> &gt; <strong>ABF</strong>。</li>
+<li>依以下步驟校準雜訊分佈曲線（noise profile）：</li>
+<li>點擊某個區域，然後點擊 <strong>Load Image</strong> 按鈕。</li>
+<li>選擇在該區域對應光照條件下拍攝的 MCC 色卡 RAW 影像。</li>
+<li>設定 MCC 標記點：將左上角 MCC 網格標記拖曳至左上角色塊的中心，並將右下角 MCC 網格標記拖曳至右下角色塊的中心，使所有網格標記皆對齊至各色塊內。<strong>注意</strong>：若影像為魚眼鏡頭（fisheye lens）拍攝，請在移動標記點時按住 <code>Ctrl</code> 鍵（或 <code>Shift</code> 鍵）以設定調校用 MCC 標記。</li>
+<li>點擊 <strong>Calculate</strong> 計算雜訊分佈曲線，並於 <strong>Noise Profile</strong> 分頁檢視產生的雜訊分佈曲線圖。</li>
+<li>校準徑向降噪（RNR）：點擊 <strong>Sigma LUT RNR</strong> 按鈕並執行以下步驟：</li>
+<li>點擊 <strong>Sigma LUT</strong> 分頁，開啟對應光照區域的灰卡（gray chart）RAW 影像。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/061_epi1500401874056.png" alt="epi1500401874056" loading="lazy">
+</figure>
+<ol start="2">
+<li>點擊 <strong>Calculate</strong> 以產生 Sigma LUT 曲線圖。</li>
+<li>點擊 <strong>RNR Control Points</strong> 分頁，調整 <strong>Radial Percentage</strong> 滑桿以設定第二個控制點，工具會自動計算其餘控制點。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/062_vpm1500402152533.png" alt="vpm1500402152533" loading="lazy">
+</figure>
+<ol start="4">
+<li>點擊 <strong>Close</strong>。</li>
+<li>（選用）ABF 處理預設為啟用。若要停用 ABF 處理，請開啟 Parameter Editor，瀏覽至 <strong>ABF 34 IFE</strong> &gt; <strong>Enable Section</strong> &gt; <strong>ABF Enable</strong>，將數值從 <code>1</code> 改為 <code>0</code>。</li>
+<li>（選用）單點 BPC（Single BPC）預設為停用（完整 BPC 為開啟）。若要關閉完整 BPC，請開啟 Parameter Editor，瀏覽至 <strong>ABF 34 IFE</strong> &gt; <strong>Enable Section</strong> &gt; <strong>Sbpc Enable</strong>，將數值從 <code>0</code> 改為 <code>1</code>。</li>
+<li>（選用）Gr/Gb 跨通道處理預設為啟用。若要停用跨通道處理，請開啟 Parameter Editor，瀏覽至 <strong>ABF 34 IFE</strong> &gt; <strong>ABF 34 Reserve</strong> &gt; <strong>Cross Plane En</strong>，將數值從 <code>1</code> 改為 <code>0</code>。</li>
+<li>視需要點擊 <strong>Region Data</strong> 分頁，並調校以下 ABF 參數：</li>
+</ol>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Edge Softness</td>
+<td>搭配雜訊分佈曲線控制雙邊濾波強度。單一數值控制全部四個通道。</td>
+</tr>
+<tr>
+<td>Noise Prsv Lo 與 Noise Prsv Hi</td>
+<td>雜訊保留量的最小值與最大值，有助於移除暗部偽影。</td>
+</tr>
+<tr>
+<td>Noise Prsv Anchor Lo 與 Noise Prsv Anchor Hi</td>
+<td>控制局部強度的最小與最大閾值。</td>
+</tr>
+<tr>
+<td>Blk Pix Matching Rb 與 Blk Pix Matching G</td>
+<td>控制區塊比對與像素比對的加權平均。</td>
+</tr>
+<tr>
+<td>Distance Kernel</td>
+<td>項目 <code>[0] - [2]</code> 控制 RB 通道的距離權重；項目 <code>[3] - [5]</code> 控制 GrGb 通道的距離權重。</td>
+</tr>
+<tr>
+<td>Curve Offset</td>
+<td>平滑各通道的細節與雜訊。</td>
+</tr>
+<tr>
+<td>Radial Gain parameters</td>
+<td>項目 <code>[0] - [4]</code> 調整 <code>Edge Softness</code>；項目 <code>[5] - [9]</code> 調整雜訊保留量。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ol start="8">
+<li>針對您設定的每個光照區域重複上述所有步驟。</li>
+<li>（選用）若要檢視調校結果，請點擊 <strong>Simulate</strong>；或者可待整個管線調校完成後再一併模擬。</li>
+<li>若要儲存變更，請點擊 <strong>File</strong> &gt; <strong>Save To Project</strong>。</li>
+</ol>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./26_BPS_ADRC_tuning.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">26. [BPS] ADRC（自適應動態範圍控制 LTM / Gamma / GTM）</span>
+    <span class="article-pager__desc">ADRC（LTM / Gamma / GTM 自適應動態範圍控制）</span>
+  </a>
+  <a href="./28_IFE_Linearization_tuning.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">28. [IFE] Linearization（黑階線性化）</span>
+    <span class="article-pager__desc">Linearization（黑階線性化）</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

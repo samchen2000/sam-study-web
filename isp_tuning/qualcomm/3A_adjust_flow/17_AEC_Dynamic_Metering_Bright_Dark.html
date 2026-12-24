@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>17. [AEC] 亮區與暗區動態測光（Dynamic Metering）調校 — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">3A 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">17. [AEC] 亮區與暗區動態測光（Dynamic Metering）調校</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>17. [AEC] 亮區與暗區動態測光（Dynamic Metering）調校</h1>
+<ul>
+<li><strong>所屬模組</strong>：<code>AEC</code>（Qualcomm Camera 3A 7.0）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>進階 AEC 調校程序</li>
+<li>亮區（Bright region）</li>
+<li>暗區（Dark region）</li>
+<li>調校亮區與暗區動態測光（Tune dynamic metering for bright and dark regions）</li>
+</ul>
+<hr />
+<h2>進階 AEC 調校程序（Advanced AEC tuning procedures）</h2>
+<p>進階相機調校是基於真實生活場景的調校流程，可將相機 AEC 效能最佳化。進階相機調校為選用項目，但建議執行以獲得最佳相機表現。</p>
+<p>不建議調校預閃（preflash）。</p>
+<hr />
+<h2>亮區（Bright region）</h2>
+<p>在亮度差異極大的場景中，決定最佳積分時間（integration time）與 Gamma 曲線相當困難。這在戶外場景中特別明顯，因為明亮的天空可能導致 AEC 降低感光元件增益，使影像其餘部分過度變暗（欠曝）。</p>
+<p>每張待拍攝的影像都會被劃分為 64 x 48 的網格區域。一般情況下，系統會將所有網格區域取平均來決定曝光索引。啟用亮區補償（bright region compensation）後，在決定曝光索引時，亮度高於平均值達特定門檻的小區域會被忽略。</p>
+<p><strong>Parameter Editor</strong> 提供可調整的亮區參數，用於降低場景中極亮區域的測光權重，以防止影像欠曝。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數（Parameter）</th>
+<th>說明（Description）</th>
+<th>範圍（Range）</th>
+<th>預設值（Default）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>bright_region_enable</td>
+<td>使用此旗標啟用／停用亮區功能。</td>
+<td>0（停用）<br>1（啟用）</td>
+<td>1（啟用）</td>
+</tr>
+<tr>
+<td>bright_region_thres</td>
+<td>用於判定統計區域是否屬於亮區類別且需要補償的門檻值。支援多區間（Multi-zone enabled）；以 8-bit 為基準。</td>
+<td>0 至 255</td>
+<td>220（全部 3 個預設區間）</td>
+</tr>
+<tr>
+<td>bright_weight</td>
+<td>當統計區域歸類為亮區時所套用的調整權重。此參數用於調整對應於該統計區域的偏壓表權重（bias table weight）。數值 &gt; 1.0 會增加該區域的偏壓表權重，進而防止過曝飽和；數值 &lt; 1.0 則會執行亮區捨棄（bright region discard），亦即忽略亮區。建議不要使用過大的數值。支援多區間（Multi-zone enabled）。</td>
+<td>0.5 至 1.5</td>
+<td>1.2（全部 3 個預設區間）</td>
+</tr>
+<tr>
+<td>min_tweight</td>
+<td>偏壓表權重的最小門檻。任何權重值小於 <code>min_tweight</code> 的統計區域皆不會套用亮區效果。如有需要，可提高此值以防止亮區功能作用於畫面角落的飽和區域（角落的偏壓表權重較小）。</td>
+<td>TBD（待定）</td>
+<td>0.0</td>
+</tr>
+<tr>
+<td>max_bright_pct</td>
+<td>允許進行調整的亮區最大百分比。若亮區百分比超過此數值，其餘亮區將不會套用亮區效果。</td>
+<td>0.0 至 1.0</td>
+<td>0.25</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
+<h2>暗區（Dark region）</h2>
+<p>在包含大量暗區的場景中，僅依據畫面平均／加權亮度所做出的 AEC 決策，可能會導致亮處區域過曝。這類情境的目標通常是減少飽和並保留更多細節。雖然有亮區權重調降與直方圖 AEC（histogram AEC）等選項可達成此目的，但在暗區主導畫面面積的特定場景中，這些選項可能無法完全發揮作用。</p>
+<p>啟用此功能後，系統會降低亮度低於門檻之暗區的測光權重，並將加權後的暗區亮度值用於畫面平均亮度計算，以防止在包含許多暗色物體的場景中，較亮的物體出現過曝。</p>
+<p>暗區功能主要針對兩種特殊情境設計：</p>
+<ul>
+<li>帶有陰影的明亮戶外場景</li>
+<li>帶有光源的低光源場景</li>
+</ul>
+<p><strong>Parameter Editor</strong> 提供可調整的暗區參數，用於降低場景中極暗區域的測光權重，以防止影像過曝／欠曝失衡。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數（Parameter）</th>
+<th>說明（Description）</th>
+<th>範圍（Range）</th>
+<th>預設值（Default）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>dark_region_enable</td>
+<td>使用此旗標啟用／停用暗區功能。</td>
+<td>0（停用）<br>1（啟用）</td>
+<td>0（停用）</td>
+</tr>
+<tr>
+<td>dark_region_high_thres</td>
+<td>任何低於此亮度值的區域都會被視為暗區，並套用暗區調整權重以增加／降低該區域的影響力。系統會使用內插計算，使越暗的區域獲得越大的調整幅度。支援多區間（Multi-zone enabled）。</td>
+<td>0 至 100</td>
+<td>15（全部 3 個預設區間）</td>
+</tr>
+<tr>
+<td>dark_region_low_thres</td>
+<td>任何低於此亮度值的區域皆會套用最大幅度的暗區調整。此值必須小於 <code>dark_region_high_thres</code>。較低的值會減弱暗區功能的影響力。支援多區間（Multi-zone enabled）。</td>
+<td>0 至 100</td>
+<td>5（全部 3 個預設區間）</td>
+</tr>
+<tr>
+<td>dark_weight</td>
+<td>當統計區域歸類為暗區時所套用的調整權重。此參數用於調整對應於該統計區域的偏壓表權重（bias table weight）。低於 1.0 的數值會捨棄暗區，有助於在特定情況下防止過曝飽和。支援多區間（Multi-zone enabled）。</td>
+<td>0.5 至 1.2</td>
+<td>0.75（全部 3 個預設區間）</td>
+</tr>
+<tr>
+<td>min_tweight</td>
+<td>偏壓表權重的最小門檻。任何權重值小於 <code>min_tweight</code> 的統計區域皆不會套用暗區效果。</td>
+<td>0.0 至 1.0</td>
+<td>0.0</td>
+</tr>
+<tr>
+<td>max_dark_pct</td>
+<td>畫面中所有暗區允許進行調整的最大百分比。若暗區百分比超過此數值，其餘暗區將不會套用暗區效果。</td>
+<td>0.0 至 1.0</td>
+<td>0.25</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
+<h2>調校亮區與暗區動態測光（Tune dynamic metering for bright and dark regions）</h2>
+<p>影像亮度是透過測量整體畫面的平均亮度來決定。亮區調校可降低場景中極亮區域的測光權重，以防止影像欠曝；暗區判別（Dark region discrimination）則用於在拍攝包含暗區的影像時決定最佳曝光，透過降低較暗區域對整體亮度測光的影響，提供另一種防止過曝飽和的方法。</p>
+<p>亮區與暗區功能皆依據一般多區間調校準則（generic multi-zone tuning guidelines）進行調校。預設 AEC 觸發條件會先在共用步驟中完成調校，再複製到亮區與暗區設定中。</p>
+<p>請使用暗區動態測光功能來改善下列兩種情況：</p>
+<ul>
+<li>同時包含陰影與亮區的明亮戶外場景，其中亮區因過曝而缺乏足夠細節。</li>
+<li>包含路燈的夜景，其中燈光與鄰近區域呈現過曝。</li>
+</ul>
+<p><strong>圖：（左）停用暗區調校；（右）啟用暗區調校</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/233_kjr1495660880651.png" alt="kjr1495660880651" loading="lazy">
+</figure>
+<p><strong>圖：（左）停用暗區調校；（右）啟用暗區調校</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/234_xtl1495661032471.png" alt="xtl1495661032471" loading="lazy">
+</figure>
+<p>暗區調校僅應在需要修正上述兩種情境時啟用，且應於微調（fine-tuning）階段才進行。</p>
+<h3>調整亮區（Adjust bright regions）</h3>
+<ol>
+<li>在 <strong>Parameter Editor</strong> 中，導覽至 <strong>3A</strong> &gt; <strong>AEC</strong> &gt; <strong>Metering</strong> &gt; <strong>Mtr Luma Calc</strong> &gt; <strong>Luma Rgn Adj</strong>。</li>
+<li>若要啟用亮區調整，請點選 <strong>Enable Bright Rgn Adj</strong> 並勾選 <strong>Value</strong> 核取方塊。</li>
+<li>調整亮區參數：
+   - <strong>Minimum bias table weight (<code>minTableWeightForBright</code>)</strong>：在測光表中，每個統計區域被視為亮區所需的最小權重。
+   - <strong>Max Bright Region Percentage (<code>maxStatsPctForBright</code>)</strong>：被視為亮區的統計資料最大百分比。
+   - <strong>Bright/Dark Region Threshold (<code>thresBrightRgn</code> / <code>thresDarkRgn</code>)</strong>：用於判定亮區（高於此值）或暗區（低於此值）的門檻。每個門檻皆為一組起始值與結束值，介於兩者之間時會對對應的調整權重進行內插。
+   - <strong>Bright/Dark Region Weight (<code>weightBrightRgnAdj</code> / <code>weightDarkRgnAdj</code>)</strong>：亮區與暗區的對應調整權重。若某區域的亮度值介於門檻組的起始值與結束值之間，則會透過內插降低調整權重。</li>
+</ol>
+<h3>調整暗區（Adjust dark region）</h3>
+<ol>
+<li>在 <strong>Parameter Editor</strong> 中，導覽至 <strong>3A</strong> &gt; <strong>AEC</strong> &gt; <strong>Metering</strong> &gt; <strong>Mtr Luma Calc</strong> &gt; <strong>Luma Rgn Adj</strong>。</li>
+<li>若要啟用暗區調整，請點選 <strong>Enable Dark Rgn Adj</strong> 並勾選 <strong>Value</strong> 核取方塊。</li>
+<li>調整暗區參數：
+   - <strong>Minimum bias table weight (<code>minTableWeightForDark</code>)</strong>：在測光表中，每個統計區域被視為暗區所需的最小權重。
+   - <strong>Max Dark Region Percentage (<code>maxStatsPctForDark</code>)</strong>：被視為暗區的統計資料最大百分比。
+   - <strong>Bright/Dark Region Threshold (<code>thresBrightRgn</code> / <code>thresDarkRgn</code>)</strong>：用於判定亮區（高於此值）或暗區（低於此值）的門檻。每個門檻皆為一組起始值與結束值，介於兩者之間時會對對應的調整權重進行內插。
+   - <strong>Bright/Dark Region Weight (<code>weightBrightRgnAdj</code> / <code>weightDarkRgnAdj</code>)</strong>：亮區與暗區的對應調整權重。若某區域的亮度值介於門檻組的起始值與結束值之間，則會透過內插降低調整權重。</li>
+</ol>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./16_AEC_LED_Smart_ROI.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">16. [AEC] LED Smart ROI 閃光燈估算調校</span>
+    <span class="article-pager__desc">LED Smart ROI 閃光燈估算調校</span>
+  </a>
+  <a href="./18_AEC_Extreme_Color_Adjustment.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">18. [AEC] 極端色彩偵測與亮度調整（Extreme Color）調校</span>
+    <span class="article-pager__desc">極端色彩偵測與亮度調整（Extreme Color）調校</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

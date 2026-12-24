@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>23. [AWB] AWB 處理流程總覽、觸發系統與 Bayer Grid 統計檢視 — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">3A 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">23. [AWB] AWB 處理流程總覽、觸發系統與 Bayer Grid 統計檢視</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>23. [AWB] AWB 處理流程總覽、觸發系統與 Bayer Grid 統計檢視</h1>
+<ul>
+<li><strong>所屬模組</strong>：<code>AWB</code>（Qualcomm Camera 3A 7.0）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>AWB 處理流程總覽</li>
+<li>AWB 通用觸發資料系統</li>
+<li>檢視 Bayer Grid 統計圖表</li>
+</ul>
+<hr />
+<h2>AWB 處理流程總覽（AWB process overview）</h2>
+<p>自動白平衡（Automatic White Balance，AWB）調校是相機調校流程中的必要環節。AWB 處理會透過分析 Rg/Bg 空間中的灰色統計點（gray stats）位置來估測影像的光源。下圖說明 AWB 7.0 所執行的資訊流與處理階段。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/242_ghl1502562805299.svg" alt="ghl1502562805299" loading="lazy">
+</figure>
+<ol>
+<li>AWB 處理的第一階段由使用者上傳一組指定影像開始，並交由 AWB 初始調校（AWB initial tuning）模組進行分析。AWB 初始調校會從影像中收集基本資料，例如亮度索引（lux index）與 Bayer Grid（BG）統計值，並為所有 AWB 參數產生初始值。</li>
+<li>AWB 處理的第二階段包含一系列統計濾波器（stats filters），其功能涵蓋：子取樣（subsample）、統計篩選（stats screen）、統計決策（stat decision）、距離權重向量（distance weight vector）、光源權重向量（illuminant weight vector）以及誤導色區（misleading color zone）。這些濾波器會篩選 AWB 統計值，並產生資訊供其他統計濾波器與場景分析器（scene analyzers）使用。</li>
+<li>AWB 處理的第三階段包含一系列場景分析器（scene analyzers），用以計算 AWB 決策點（decision point）與信心水準（confidence level）。工具內建五個預定義的場景分析器，使用者可依偏好輕鬆自訂，亦可額外設定更多場景分析器，以因應各種場景與極端案例（corner cases）。其中一個特殊的場景分析器為進階灰世界（Advance Gray World，AGW）場景分析器，它會依據各個統計濾波器模組提供的資訊來計算決策點。</li>
+<li>在 AWB 處理的第四階段中，決策分析器（decision analyzer）會使用各場景分析器輸出的決策點與信心水準，計算出最終決策點。</li>
+<li>在 AWB 處理的最後階段中，使用者可透過三角形增益調整（triangle gain adjust）模組微調最終的 AWB 增益，以達到使用者偏好的色調。</li>
+</ol>
+<hr />
+<h2>AWB 通用觸發資料系統（AWB common trigger data system）</h2>
+<p>許多 AWB 功能都需要設定觸發區間（trigger regions），藉以指派對應的核心資料（core data）。因應此共同需求，Chromatix 使用者介面提供了一套通用觸發資料系統，不僅易於設定，且在各 AWB 功能之間具有一致的結構。此系統具備以下特性：</p>
+<ul>
+<li>一致的資料結構</li>
+<li>觸發控制類型（Trigger control type）：定義觸發因子，且可在每一層觸發中進行設定。</li>
+<li>觸發層數（Number of trigger levels）：結構上支援多層觸發，但每個模組的觸發層數為固定值。</li>
+<li>觸發區間（Trigger zone）：<ul>
+<li>觸發點（Trigger point）：觸發區間的起始值與結束值。</li>
+<li>核心資料（Core data）：當輸入值落於該觸發範圍內時所使用的資料。</li>
+</ul>
+</li>
+<li>可設定的觸發區間數量與觸發控制類型</li>
+<li>每一層觸發皆可新增或移除觸發區間。</li>
+<li>部分模組提供多種觸發控制類型選項。</li>
+<li>一致的內插運算（Consistent interpolation）</li>
+</ul>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/243_tza1503013264914.svg" alt="tza1503013264914" loading="lazy">
+</figure>
+<p>下圖說明 AWB 觸發資料系統的通用使用者介面。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/244_hfz1503013255492.svg" alt="hfz1503013255492" loading="lazy">
+</figure>
+<h3>AWB 通用觸發結構：使用案例 1</h3>
+<ul>
+<li>觸發層數（# of Trigger levels）：1</li>
+<li>觸發控制類型（Trigger control type）：lux index（亮度索引）</li>
+<li>核心資料（Core data）：閾值（threshold value）</li>
+</ul>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/245_pze1503013261358.svg" alt="pze1503013261358" loading="lazy">
+</figure>
+<ul>
+<li>若某場景的 lux index 為 280，則閾值為 0.8（不進行內插）。</li>
+<li>若某場景的 lux index 為 330，則閾值為 0.4（依據 lux index 在 0.8 與 0.0 之間進行線性內插）。</li>
+</ul>
+<h3>AWB 通用觸發結構：使用案例 2</h3>
+<ul>
+<li>觸發層數（# of Trigger levels）：2</li>
+<li>觸發控制類型（Trigger control type）：lux index（第 1 層）與 zone group 0 的統計計數比例（stats count ratio，第 2 層）</li>
+<li>核心資料（Core data）：目標點（target point，r/g, b/g）</li>
+</ul>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/246_fog1503013259423.svg" alt="fog1503013259423" loading="lazy">
+</figure>
+<ul>
+<li>若某場景的 lux index 為 150 且 stats count ratio 為 0.55，則目標點為「0.495, 0.642」（不進行內插）。</li>
+<li>若某場景的 lux index 為 270 且 stats count ratio 為 0.55，則目標點為「0.470, 0.673」（在 (3) 與 (4) 之間進行線性內插）。</li>
+<li>若某場景的 lux index 為 210 且 stats count ratio 為 0.40，則目標點為「0.488, 0.638」（雙線性內插，bilinear interpolation）。</li>
+</ul>
+<h3>AWB 通用觸發結構：使用案例 3</h3>
+<ul>
+<li>觸發層數（# of Trigger levels）：1</li>
+<li>觸發控制類型（Trigger control type）：lux index（亮度索引）</li>
+<li>核心資料（Core data）：由 3 個頂點定義的區域（zone）</li>
+</ul>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/247_nxn1503013262606.svg" alt="nxn1503013262606" loading="lazy">
+</figure>
+<ul>
+<li>若 lux index 為 140，則使用第一個觸發區間所定義的區域（左上：0.21, 1.05；右下：0.455, 0.86）；不進行內插。</li>
+<li>若 lux index 為 200，則使用內插後的區域（左上：0.225, 1.015；右下：0.47, 0.8）；由第一與第二個觸發區間內插而得。</li>
+</ul>
+<hr />
+<h2>檢視 Bayer Grid 統計圖表（View Bayer grid stats plot）</h2>
+<p>請依照下列步驟檢視 JPEG 影像的 Bayer Grid（BG）統計圖表。</p>
+<p><strong>前置條件</strong>：請先執行 AWB 初始調校（AWB initial tuning）。</p>
+<ol>
+<li>在 Chromatix 工具中，點擊 <strong>AWB</strong> 頁籤。</li>
+<li>點擊 <strong>AWB Plots</strong> 按鈕。</li>
+<li>在 <strong>Plot data source</strong> 區段中，使用下列任一方式選取一張 JPEG 影像：
+   - 點擊 <strong>Open</strong>，然後瀏覽並選取一張 JPEG 影像。
+   - 複製並貼上 JPEG 影像的路徑至 <strong>JPEG Image:</strong> 欄位中，然後點擊 <strong>Plot</strong>。</li>
+<li>在視窗頂端選取 <strong>Image</strong> 以檢視 BG 統計圖表，或選取 <strong>Both</strong> 以同時檢視 BG 統計圖表與三角形網格（triangle mesh）。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/248_too1502833447385.png" alt="too1502833447385" loading="lazy">
+</figure>
+<p><strong>圖：所選影像的 Bayer Grid 統計圖表與三角形網格</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/249_yah1502833448914.png" alt="yah1502833448914" loading="lazy">
+</figure>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./22_AEC_Dual_Camera.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">22. [AEC] 雙鏡頭 AEC 同步（Dual Camera AEC）調校與驗證</span>
+    <span class="article-pager__desc">雙鏡頭 AEC 同步（Dual Camera AEC）調校與驗證</span>
+  </a>
+  <a href="./24_AWB_Initial_Tuning.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">24. [AWB] AWB 初始調校（Initial Tuning）</span>
+    <span class="article-pager__desc">AWB 初始調校（Initial Tuning）</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>25. [BPS] HNR（高階降噪 High-order Noise Reduction） — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">ISP 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">25. [BPS] HNR（高階降噪 High-order Noise Reduction）</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>25. [BPS] HNR（高階降噪 High-order Noise Reduction）</h1>
+<ul>
+<li><strong>所屬階段</strong>：<code>BPS</code>（Qualcomm Spectra™ 2xx ISP）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>概念說明（Concepts） — HNR 調校概念</li>
+<li>參數說明（Parameters） — HNR 參數</li>
+<li>操作流程（Tuning Procedure） — 調校 HNR</li>
+</ul>
+<hr />
+<h2>概念說明（Concepts） — HNR 調校概念</h2>
+<p>HNR 區塊是一種混合式架構，旨在降低亮度（luminance）雜訊的同時保留紋理細節。此區塊位於拜耳處理區段（Bayer Processing Segment，BPS）的末端，因此僅適用於拍照模式（Snapshot）。它由基於 DCT 的頻域降噪、梯度平滑（gradient smoothing）以及空間域混合（spatial domain blending）組成。與傳統的空間域降噪不同，基於 DCT 的頻域處理能區分微弱紋理與雜訊，藉此讓 HNR 在降低雜訊的同時保留邊緣與紋理。</p>
+<p><strong>圖：（左）傳統空間域降噪；（右）基於 DCT 的頻域降噪</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/067_pwo1501192286036.png" alt="pwo1501192286036" loading="lazy">
+</figure>
+<p>HNR 特性：</p>
+<ul>
+<li>空間域與頻域降噪</li>
+<li>降噪控制維度：亮度階度（level）、徑向（radial）、色度（chroma）、膚色（skin）、平坦度（flatness）與頻率（frequency）</li>
+<li>透過權重係數與輸入影像進行混合</li>
+<li>混合控制維度：亮度階度（level）、色度（chroma）與膚色（skin）</li>
+<li>用於處理鋸齒邊緣（jaggy edge）的梯度平滑</li>
+<li>梯度平滑：百分比控制</li>
+<li>在降噪與混合兩個階段皆具備多重控制機制</li>
+<li>僅進行亮度（Luma）降噪</li>
+<li>10-bit 輸入與 10-bit 輸出</li>
+</ul>
+<h3>啟用控制參數</h3>
+<p>Enable 區段中的參數：</p>
+<ul>
+<li><code>Hnr nr enable</code>：降噪啟用</li>
+<li><code>Hnr blend enable</code>：雜訊混合啟用</li>
+</ul>
+<p>Reserve 區段中的參數：</p>
+<ul>
+<li><code>Lnr en</code>：基於亮度階度的降噪啟用</li>
+<li><code>Rnr en</code>：基於徑向距離的降噪啟用</li>
+<li><code>Cnr enable</code>：基於色度的降噪啟用</li>
+<li><code>Snr enable</code>：基於膚色的降噪啟用</li>
+<li><code>Fd snr enable</code>：人臉偵測輔助膚色降噪啟用</li>
+<li><code>Fnr enable</code>：平坦度控制啟用</li>
+<li><code>Lpf3 en</code>：梯度平滑啟用</li>
+<li><code>Blend cnr en</code>：基於色度的混合啟用</li>
+<li><code>Blend snr en</code>：基於膚色的混合啟用</li>
+</ul>
+<hr />
+<h2>參數說明（Parameters） — HNR 參數</h2>
+<p>下表列出用於調校 HNR 模組的參數。這些參數的預設值適用於大多數情境，但在部分情況下可能需要調整，以達成您的特定目標。</p>
+<p><strong>表：基本 HNR 調校參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱</th>
+<th>說明</th>
+<th>調校建議</th>
+<th>出廠預設值</th>
+<th>是否必須調校？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Filtering nr gain arr</code></td>
+<td>HNR 的整體降噪強度。長度：33</td>
+<td>數值越低 = 降噪越強。建議：分段平滑曲線（piece-wise smooth curve）</td>
+<td>Chromatix 工具以 raw MCC 色卡影像校正。全 128 陣列，最小：0，最大：128</td>
+<td>是，必要</td>
+</tr>
+<tr>
+<td><code>Lnr gain arr</code></td>
+<td>依據亮度階度調整降噪強度。長度：33</td>
+<td>數值越低 = 降噪越強。建議：分段平滑曲線</td>
+<td>全 32 陣列，最小：0，最大：32</td>
+<td>是，必要</td>
+</tr>
+<tr>
+<td><code>Radial noise prsv adj</code></td>
+<td>依據徑向距離調整降噪強度。長度：7</td>
+<td>數值越低 = 降噪越強。建議：單調遞減（monotonically decreasing）</td>
+<td>Chromatix 工具使用均勻平場影像（flat-field image）校正。全 1.0 陣列，最小：0，最大：1.0</td>
+<td>是，必要</td>
+</tr>
+<tr>
+<td><code>Blend lnr gain arr</code></td>
+<td>輸入亮度通道的混合權重。長度：17</td>
+<td>數值越高 = 輸入雜訊保留越多。建議：採用「U」型曲線，以在暗部與高光區域同時保留更多細節</td>
+<td>全 32 陣列，最小：0，最大：128</td>
+<td>是，必要</td>
+</tr>
+<tr>
+<td><code>Cnr gain arr</code></td>
+<td>將 UV 平面劃分為包含 25 個點的 4×4 網格。長度：25</td>
+<td>數值越低 = 降噪越強</td>
+<td>全 32 陣列（停用），最小：0，最大：32</td>
+<td>使用預設值</td>
+</tr>
+<tr>
+<td><code>Snr gain arr</code></td>
+<td>依據膚色調整降噪強度。長度：17</td>
+<td>數值越低 = 平坦區域越乾淨。建議：進行溫和調整</td>
+<td>全 32 陣列（停用），最小：0，最大：32</td>
+<td>使用預設值</td>
+</tr>
+<tr>
+<td><code>Fnr gain arr</code></td>
+<td>依據局部變化調整降噪強度。長度：17</td>
+<td>數值越低 = 平坦區域越乾淨。建議：進行溫和調整</td>
+<td>全 32 陣列（停用），最小：0，最大：32</td>
+<td>使用預設值</td>
+</tr>
+<tr>
+<td><code>Blend snr gain arr</code></td>
+<td>輸入亮度通道的混合權重。長度：17</td>
+<td>數值越低 = 膚色區域越平滑</td>
+<td>全 32 陣列（停用），最小：0，最大：32</td>
+<td>使用預設值</td>
+</tr>
+<tr>
+<td><code>Blend cnr adj gain</code></td>
+<td>依據定義區域調整輸入亮度通道的混合權重，與降噪階段共用區域定義。長度：1</td>
+<td>數值越低 = 所定義色度區域的輸出越平滑</td>
+<td>32，最小：0，最大：63</td>
+<td>使用預設值</td>
+</tr>
+<tr>
+<td><code>Lpf3 percent</code></td>
+<td>控制平滑處理的閾值。長度：1</td>
+<td>數值越高 = 邊緣越平滑</td>
+<td>16，最小：0，最大：255</td>
+<td>使用預設值</td>
+</tr>
+<tr>
+<td><code>Face boundary</code></td>
+<td>人臉偵測所偵測之人臉區域下界係數。長度：1</td>
+<td>數值越低 = 人臉區域越小</td>
+<td>1.2，最小：0，最大：8</td>
+<td>使用預設值</td>
+</tr>
+<tr>
+<td><code>Face transition</code></td>
+<td>人臉偵測所偵測之人臉過渡區域係數。長度：1</td>
+<td>數值越大 = 過渡區域越大</td>
+<td>2.0，最小：0，最大：8</td>
+<td>使用預設值</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
+<h2>操作流程（Tuning Procedure） — 調校 HNR</h2>
+<ol>
+<li>視需要在 Enable 與 Reserve 區段中啟用各項功能。於 Parameter Editor 中導覽至 <strong>BPS</strong> &gt; <strong>Hnr 10 BPS</strong> &gt; <strong>Enable Section</strong>（Enable 區段）以及 <strong>BPS</strong> &gt; <strong>Hnr 10 BPS</strong> &gt; <strong>Chromatix Hnr 10 Reserve</strong>（Reserve 區段）。</li>
+<li>先調校重要參數。在 Chromatix 7 中導覽至 <strong>Pipeline</strong> 分頁，點擊 <strong>BPS</strong> &gt; <strong>HNR</strong>，接著在 Regions 群組中點擊一個區域。使用參數下拉式選單視需要調整以下參數的數值：</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/068_ruu1501197923132.png" alt="ruu1501197923132" loading="lazy">
+</figure>
+<ul>
+<li><code>Filtering nr gain arr</code>：降噪強度</li>
+<li><code>Lnr gain arr</code>：基於亮度階度的降噪調整</li>
+<li><code>Blend lnr gain arr</code>：基於亮度階度的雜訊混合調整</li>
+<li><code>Radial noise prsv adj</code>：基於徑向距離的降噪調整</li>
+</ul>
+<blockquote>
+<p>注意：請點擊 <strong>Radial Anchor Data</strong> 按鈕並視需要調整數值，以調整 <code>Radial noise prsv adj</code>。此參數由所有區域共用。
+3. 針對不同偏好或特殊情境進行調校。使用參數下拉式選單視需要調整以下參數的數值：
+   - <code>Cnr gain arr</code>：基於色度的降噪強度調整
+   - <code>Snr gain arr</code>：基於膚色的降噪強度調整
+   - <code>Fnr gain arr</code>：調整平坦區域的降噪強度
+   - <code>Blend snr gain arr</code>：基於膚色的混合調整
+   - <code>Blend cnr adj gain</code>：基於色度的混合調整
+      - 導覽至 <strong>CNR Strength Adjustment</strong> 方塊並視需要調整 <code>blend cnr adj gain</code>。</p>
+</blockquote>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/069_vzr1501201489915.png" alt="vzr1501201489915" loading="lazy">
+</figure>
+<ul>
+<li><code>Lpf3 percent</code>：減少沿邊緣產生的鋸齒偽影<ul>
+<li>導覽至 <strong>LPF3 Percent</strong> 方塊並視需要調整數值。</li>
+</ul>
+</li>
+</ul>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/070_fmi1501201761140.png" alt="fmi1501201761140" loading="lazy">
+</figure>
+<ol start="4">
+<li>調校人臉區域的降噪強度：</li>
+<li>調整膚色定義。點擊 <strong>Region Data</strong> 按鈕並視需要調整以下參數：</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/071_yge1501200803631.png" alt="yge1501200803631" loading="lazy">
+</figure>
+<pre><code>  - `Skin hue min`
+  - `Skin hue max`
+  - `Skin y min`
+  - `Skin y max`
+  - `Skin saturation min y max`
+  - `Skin saturation max y max`
+  - `Skin saturation min y min`
+  - `Skin saturation max y min`
+  - `Skin boundary probability`
+  - `Skin percent`
+  - `Skin non skin to skin q ratio`
+</code></pre>
+<ol start="2">
+<li>調整人臉區域範圍。導覽至 <strong>Facial Area Adjustment</strong> 方塊並視需要調整 <strong>Face Boundary</strong> 與 <strong>Face Transition</strong>。請注意 <code>face boundary</code> 必須小於或等於 <code>face transition</code>。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/072_ffw1501200592639.png" alt="ffw1501200592639" loading="lazy">
+</figure>
+<ol start="5">
+<li>針對其餘區域重複上述流程。</li>
+<li>完成後，點擊 <strong>File</strong> &gt; <strong>Save To Project</strong> 以保存調校後的 HNR 設定。</li>
+</ol>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./24_BPS_Demosaic_tuning.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">24. [BPS] Demosaic（去馬賽克）</span>
+    <span class="article-pager__desc">Demosaic（去馬賽克）</span>
+  </a>
+  <a href="./26_BPS_ADRC_tuning.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">26. [BPS] ADRC（自適應動態範圍控制 LTM / Gamma / GTM）</span>
+    <span class="article-pager__desc">ADRC（LTM / Gamma / GTM 自適應動態範圍控制）</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

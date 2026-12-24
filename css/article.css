@@ -254,6 +254,13 @@
   background-color: var(--bg-elevated);
 }
 
+/* Visio / 技術向量圖多為透明底黑字，統一給予白底畫布確保暗房模式下清晰可讀 */
+.article-card-surface img[src$=".svg"],
+.article-card-surface img[src$=".SVG"] {
+  background-color: var(--accent-primary);
+  padding: 12px;
+}
+
 .center-img {
   display: block;
   margin: 20px auto;
@@ -688,6 +695,71 @@
   border: 0;
 }
 
+/* --- 上一篇 / 下一篇導覽元件 (Article Pager) --- */
+.article-pager {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.article-pager__btn {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: var(--transition-ui);
+}
+
+.article-pager__btn:hover {
+  border-color: var(--accent-primary);
+  background-color: var(--accent-active-bg);
+  transform: translateY(-2px);
+}
+
+.article-pager__btn--next {
+  text-align: right;
+  align-items: flex-end;
+}
+
+.article-pager__btn--empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.article-pager__dir {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.article-pager__title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.article-pager__desc {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 /* --- 返回頂部工業風按鈕 --- */
 #back-to-top-btn {
   position: fixed;
@@ -738,8 +810,18 @@
     padding: 22px 18px;
   }
 
-  .image-pair {
+  .image-pair,
+  .article-pager {
     grid-template-columns: 1fr;
+  }
+
+  .article-pager__btn--next {
+    text-align: left;
+    align-items: flex-start;
+  }
+
+  .article-pager__btn--empty {
+    display: none;
   }
 
   #back-to-top-btn {

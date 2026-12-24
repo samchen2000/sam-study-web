@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>36. [AWB] AWB 手電筒補光（Torch Flash）白平衡調校 — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">3A 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">36. [AWB] AWB 手電筒補光（Torch Flash）白平衡調校</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>36. [AWB] AWB 手電筒補光（Torch Flash）白平衡調校</h1>
+<ul>
+<li><strong>所屬模組</strong>：<code>AWB</code>（Qualcomm Camera 3A 7.0）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>手電筒補光概念</li>
+<li>手電筒補光參數</li>
+<li>調校手電筒補光</li>
+</ul>
+<hr />
+<h2>手電筒補光概念</h2>
+<p>手電筒模式（Torch Mode）是指閃光燈持續開啟的狀態；而傳統閃光燈模式（Conventional Flash Mode）則是閃光燈瞬時觸發開啟的狀態。因此，在預覽與錄影模式下，手電筒閃光燈是強力的光源。與 LCD 補光類似，手電筒補光屬於會影響 AWB 估算的額外光源。</p>
+<p>如果某個統計資料（Stat）位於 LED 光源點附近，該統計資料受 LED 光線的影響就會較大。因此，系統會對該統計資料指派額外的距離權重（Distance-based weight）。距離權重是依據下圖所示的同心圓來指派。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/407_ezo1524776785190.svg" alt="ezo1524776785190" loading="lazy">
+</figure>
+<p>依據 LED 光源點與同心圓指派距離權重後，系統會對兩種距離權重進行內插計算以得出最終距離權重：其一來自一般距離權重系統，另一則來自 LED 光源距離權重系統。</p>
+<p>對兩種不同距離權重進行內插，代表多重光源的混合情境。內插方式如下圖所示。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/408_ikw1524776788872.svg" alt="ikw1524776788872" loading="lazy">
+</figure>
+<hr />
+<h2>手電筒補光參數</h2>
+<p><strong>表：手電筒補光調校參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱</th>
+<th>說明</th>
+<th>調校建議</th>
+<th>出廠預設值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Enable Flag</td>
+<td>啟用／停用手電筒補光（Torch Flash）模組</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Camera Type</td>
+<td>指定目前正在設定的相機類型</td>
+<td>選取 <code>FRONT CAMERA</code>。</td>
+<td>FRONT CAMERA</td>
+</tr>
+<tr>
+<td>Illu Spec Ref Point: Rg/Bg</td>
+<td>指定 LED 光源點（rg, bg）的頂點座標</td>
+<td>輸入 LED 光源的 rg 與 bg 座標值。範圍 <code>[0.0, 15000.0]</code></td>
+<td>0.6/0.3</td>
+</tr>
+<tr>
+<td>Convergence Speed</td>
+<td>指定手電筒補光開啟時的收斂速度</td>
+<td>輸入適當的收斂速度。</td>
+<td>0.8</td>
+</tr>
+<tr>
+<td>Illu Spec Weight Vector (trigger start/end)</td>
+<td>定義用來指派權重值的距離區間結構。此距離為 LED 參考點與輸入統計資料之間的量測距離。</td>
+<td>透過為每個區間指定起始與結束距離來設定一個或多個距離區間（例如 Zone1 = 0.08 至 10.0）。範圍 <code>[-100.0, 15000.0]</code></td>
+<td>(0.0, 0.09)</td>
+</tr>
+<tr>
+<td>Illu Spec Weight Vector (data)</td>
+<td>定義指派給每個距離區間的權重值</td>
+<td>為每個距離區間指定要指派的權重值。範圍 <code>[0.0, 999.9]</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td>Illu Spec Weight Vector Interpolation (trigger start/end)</td>
+<td>定義用來指派內插比例的亮度指數（Lux Index）區間結構。亮度指數來自影像資料。</td>
+<td>透過為每個區間指定起始與結束值來設定一個或多個亮度指數區間（例如 Zone1 = 250 至 350）。範圍 <code>[-100.0, 15000.0]</code></td>
+<td>(0.0, 0.09)</td>
+</tr>
+<tr>
+<td>Illu Spec Weight Vector Interpolation (data)</td>
+<td>依據指定的亮度指數，指定一般距離權重與 LED 距離權重之間的內插比例</td>
+<td>為每個亮度指數區間指定要指派的內插比例。範圍 <code>[0.0, 999.9]</code></td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
+<h2>調校手電筒補光</h2>
+<ol>
+<li>按一下 <strong>AWB</strong> 分頁，然後按一下 <strong>Tree View</strong> 分頁。</li>
+<li>若要啟用／停用手電筒補光，請選取 <strong>LED Torch (V1)</strong> &gt; <strong>Enable</strong> 並依需求設定。</li>
+<li>若要修改相機類型，請選取 <strong>LED Torch (V1)</strong> &gt; <strong>Camera Type</strong> 並依需求設定。</li>
+<li>若要加入 LED 參考點座標，請選取 <strong>LED Torch (V1)</strong> &gt; <strong>Illu Spec Refpoint</strong>，並在 <strong>Rg</strong> 與 <strong>Bg</strong> 欄位中輸入數值。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/409_udq1524782297598.png" alt="udq1524782297598" loading="lazy">
+</figure>
+<ol start="5">
+<li>若要修改 LED 補光收斂速度，請選取 <strong>LED Torch (V1)</strong> &gt; <strong>Convergence Speed</strong> 並輸入適當數值。</li>
+<li>若要設定距離權重觸發條件，請執行以下步驟：</li>
+<li>選取 <strong>LED Torch (V1)</strong> &gt; <strong>Illu Spec WV</strong> &gt; <strong>Trigger</strong> &gt; <strong>[n]</strong> &gt; <strong>Trigger Pt</strong>，然後更新 <strong>Start</strong> 與 <strong>End</strong> 數值。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/410_rhs1524782298363.png" alt="rhs1524782298363" loading="lazy">
+</figure>
+<ol start="2">
+<li>選取 <strong>LED Torch (V1)</strong> &gt; <strong>Illu Spec WV</strong> &gt; <strong>Trigger</strong> &gt; <strong>[n]</strong> &gt; <strong>Trigger</strong> &gt; <strong>Data</strong>，然後更新此距離觸發條件的權重值。</li>
+<li>若要新增更多觸發條件，請選取 <strong>LED Torch (V1)</strong> &gt; <strong>Illu Spec WV</strong> &gt; <strong>Trigger</strong>，然後按一下綠色加號（+）以新增空白觸發列。重複前兩個子步驟以設定觸發範圍與對應的權重值。</li>
+<li>若要設定基於亮度指數（Lux Index）的權重調整，請執行以下步驟：</li>
+<li>選取 <strong>LED Torch (V1)</strong> &gt; <strong>Illu Spec WVInterp</strong> &gt; <strong>Trigger</strong> &gt; <strong>[n]</strong> &gt; <strong>Trigger Pt</strong>，然後更新 <strong>Start</strong> 與 <strong>End</strong> 數值。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/411_ang1524782295305.png" alt="ang1524782295305" loading="lazy">
+</figure>
+<ol start="2">
+<li>選取 <strong>LED Torch (V1)</strong> &gt; <strong>Illu Spec WVInterp</strong> &gt; <strong>Trigger</strong> &gt; <strong>[n]</strong> &gt; <strong>Trigger</strong> &gt; <strong>Data</strong>，然後更新此觸發條件的內插比例。</li>
+<li>若要新增更多觸發條件，請選取 <strong>LED Torch (V1)</strong> &gt; <strong>Illu Spec WVInterp</strong> &gt; <strong>Trigger</strong>，然後按一下綠色加號（+）以新增空白觸發列。重複前兩個子步驟以設定觸發範圍與對應的內插比例。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/412_xrj1524782299190.png" alt="xrj1524782299190" loading="lazy">
+</figure>
+<ol start="8">
+<li>按一下 <strong>File</strong> &gt; <strong>Save Project</strong>。</li>
+</ol>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./35_AWB_LED_Flash.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">35. [AWB] AWB LED 閃光燈白平衡調校</span>
+    <span class="article-pager__desc">AWB LED 閃光燈白平衡調校</span>
+  </a>
+  <a href="./37_AWB_Decision_Aggregator.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">37. [AWB] AWB 決策彙整器（Decision Aggregator）調校</span>
+    <span class="article-pager__desc">AWB 決策彙整器（Decision Aggregator）調校</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

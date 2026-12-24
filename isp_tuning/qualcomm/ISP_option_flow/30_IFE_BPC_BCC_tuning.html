@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>30. [IFE] BPC / BCC（壞點與叢集校正） — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">ISP 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">30. [IFE] BPC / BCC（壞點與叢集校正）</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>30. [IFE] BPC / BCC（壞點與叢集校正）</h1>
+<ul>
+<li><strong>所屬階段</strong>：<code>IFE</code>（Qualcomm Spectra™ 2xx ISP）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>概念說明（Concepts） — BPC/BCC 調校概念</li>
+<li>參數說明（Parameters） — BPC/BCC 參數</li>
+<li>參數效果範例（Examples） — BPC/BCC 參數效果範例</li>
+<li>操作流程（Tuning Procedure） — BPC/BCC 調校流程</li>
+</ul>
+<hr />
+<h2>概念說明（Concepts） — BPC/BCC 調校概念</h2>
+<p>異常像素（壞點）在影像上可能呈現為亮點（hot pixels）或暗點（cold pixels）。</p>
+<p><strong>圖：（左）原始影像，BPC/BCC 關閉；（右）BPC/BCC 開啟，異常像素已校正。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/023_ryf1506094423012.png" alt="ryf1506094423012" loading="lazy">
+</figure>
+<p>異常像素可能由以下原因造成：</p>
+<ul>
+<li>感光元件模組（CMOS 或 CCD）半導體製程瑕疵 —— 在製造過程中，井區漏電（leakage to or from the well）、像素靈敏度異常或電阻損耗皆可能導致壞點或壞點叢集。</li>
+<li>鏡頭組裝時落入灰塵 —— 組裝鏡頭時，灰塵微粒可能掉落至感光元件表面。</li>
+<li>感光元件模組老化 —— 隨著使用時間增加，感光元件模組會累積更多壞點。</li>
+</ul>
+<p>對於使用 Bayer 排列的感光元件，若亮點像素值顯著高於鄰近像素，或暗點像素值顯著低於鄰近像素，壞點校正（Bad Pixel Correction，BPC）與雙點壞點校正（Bad Couplet Correction，BCC）模組便會將其納入校正評估。下圖顯示位於中心的單一壞點（黑色方塊）及其同通道的八個鄰近像素（外框標示）。</p>
+<p><strong>圖：（左上）R 通道鄰近像素；（右上）Gr 通道鄰近像素；（左下）Gb 通道鄰近像素；（右下）B 通道鄰近像素。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/100_okw1506048230232.png" alt="okw1506048230232" loading="lazy">
+</figure>
+<p>兩個相鄰的異常像素稱為雙點壞點（couplets）。BCC 模組可校正同通道或跨通道的雙點壞點，如下圖所示。</p>
+<p><strong>圖：（左）跨通道雙點壞點，Gb 與 Gr 通道；（右）同通道雙點壞點，Gb 通道。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/101_xez1506055345929.png" alt="xez1506055345929" loading="lazy">
+</figure>
+<p>BPC/BCC 無法校正三個或三個以上相鄰壞點組成的叢集（clusters），如下圖所示。</p>
+<p><strong>圖：無法以 BPC/BCC 校正的三點以上壞點叢集範例。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/102_ung1506055349557.png" alt="ung1506055349557" loading="lazy">
+</figure>
+<p>校正亮點（hot pixels）時，模組會以下列公式評估中心像素值：<code>(Fmax * MP) + BPC Offset</code></p>
+<ul>
+<li><code>MP</code> 為同通道八個鄰近像素中的最大像素值</li>
+<li><code>Fmax</code> 為使用者定義的閾值係數，用於指定要校正哪些像素</li>
+<li><code>BPC Offset</code> 為使用者定義的調整值，用於進一步微調壞點判定閾值</li>
+<li>若中心像素值大於計算結果，則將中心像素替換為 <code>MP</code> 的值；若中心像素值小於或等於計算結果，則維持中心像素值不變。</li>
+</ul>
+<p>下圖為亮點（hot pixel）公式的示意曲線。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/029_ftn1524003930205.svg" alt="ftn1524003930205" loading="lazy">
+</figure>
+<p>同樣地，校正暗點（cold pixels）時，模組會以下列公式評估中心像素值：<code>(Fmax * mP) + BPC Offset</code>（註：原文此處係數印為 Fmax，實際參數說明對應下方的 Fmin）</p>
+<ul>
+<li><code>mP</code> 為同通道八個鄰近像素中的最小像素值</li>
+<li><code>Fmin</code> 為使用者定義的閾值係數，用於指定要校正哪些像素</li>
+<li><code>BPC Offset</code> 為使用者定義的調整值，用於進一步微調壞點判定閾值</li>
+<li>若中心像素值小於計算結果，則將中心像素替換為 <code>mP</code> 的值；若中心像素值大於或等於計算結果，則維持中心像素值不變。</li>
+</ul>
+<p>下圖為暗點（cold pixel）公式的示意曲線。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/030_uga1524003933341.svg" alt="uga1524003933341" loading="lazy">
+</figure>
+<p>關於 zzHDR 排列上類似的單點壞點校正功能，請參閱 PDPC 模組中的 DSBPC 子模組。</p>
+<h3>BPC/BCC 與其他 IFE 模組的協作</h3>
+<p>調校 IFE 模組時請留意以下事項：</p>
+<ul>
+<li>BPC/BCC 本身不依賴其他模組的調校，但若 BPC/BCC 模組未妥善調校，管線中其後的所有模組皆會受到影響。</li>
+<li>進行 BPC/BCC 調校時，僅需啟用產出最終 YUV 影像所需的基本模組即可。</li>
+<li>在調校其他模組期間，可考慮暫時停用 BPC/BCC，以避免尚未調校完成的壞點校正參數造成負面影響。</li>
+</ul>
+<hr />
+<h2>參數說明（Parameters） — BPC/BCC 參數</h2>
+<p>下表列出用於預覽／錄影模式（preview/video mode）BPC/BCC 模組調校的參數。這些參數的預設值適用於大多數情況，但在部分使用情境下可能需要調整，以達成您的特定影像目標。</p>
+<p><strong>表：BPC/BCC 參數（預覽／錄影模式）</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱</th>
+<th>說明</th>
+<th>調校建議</th>
+<th>出廠預設值</th>
+<th>是否必須調校？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bpcbcc Enable (Enable Section)</td>
+<td>啟用或停用 Bayer 排列的壞點校正。</td>
+<td>設為 1 以針對 Bayer 排列進行壞點校正。</td>
+<td>1（啟用 = 1，停用 = 0）</td>
+<td>若適用，則必須設定</td>
+</tr>
+<tr>
+<td>Hot Pixel Correction Disable (Bpcbcc 50 Rgn)</td>
+<td>啟用或停用亮點（hot pixels）校正。</td>
+<td>設為 0 以校正亮點。</td>
+<td>0（停用 = 1，啟用 = 0；註：原文標示 Enable = 1 Disable = 0）</td>
+<td>若適用，則必須設定</td>
+</tr>
+<tr>
+<td>Cold Pixel Correction Disable (Bpcbcc 50 Rgn)</td>
+<td>啟用或停用暗點（cold pixels）校正。</td>
+<td>設為 0 以校正暗點。</td>
+<td>0（停用 = 1，啟用 = 0；註：原文標示 Enable = 1 Disable = 0）</td>
+<td>若適用，則必須設定</td>
+</tr>
+<tr>
+<td>Same Channel Recovery (Bpcbcc 50 Rgn)</td>
+<td>啟用或停用使用跨通道像素進行校正。</td>
+<td>設為 0 以同時使用同通道與跨通道像素。</td>
+<td>0（啟用 = 1，停用 = 0）</td>
+<td>若適用，則必須設定</td>
+</tr>
+<tr>
+<td>Fmax (Bpcbcc 50 Rgn)</td>
+<td>指定亮點（hot pixel）被選取進行校正的閾值。</td>
+<td>若專案使用非 PD 感光元件搭配 Bayer 排列，請設定此值以控制校正的亮點數量。數值越高，被偵測為亮點的像素越少。在亮光區域，降低 <code>Fmax</code> 對漏檢像素的影響大於降低 offset；在低光區域，降低 offset 對漏檢像素的影響大於降低 <code>Fmax</code>。</td>
+<td>64 範圍：[0, 127]</td>
+<td>採用預設值，或視需要調校</td>
+</tr>
+<tr>
+<td>Fmin (Bpcbcc 50 Rgn)</td>
+<td>指定暗點（cold pixel）被選取進行校正的閾值。</td>
+<td>若專案使用非 PD 感光元件搭配 Bayer 排列，請設定此值以控制校正的暗點數量。數值越高，被偵測為暗點的像素越少。</td>
+<td>32 範圍：[0, 127]</td>
+<td>採用預設值，或視需要調校</td>
+</tr>
+<tr>
+<td>BPC Offset (Bpcbcc 50 Rgn)</td>
+<td>指定用於進一步微調單點壞點閾值的偏移調整量。</td>
+<td>設定此值以調整校正的壞點數量。數值越高，被偵測為壞點的像素越少。</td>
+<td>128 範圍：[0, 16383]</td>
+<td>採用預設值，或視需要調校</td>
+</tr>
+<tr>
+<td>BCC Offset (Bpcbcc 50 Rgn)</td>
+<td>指定用於進一步微調雙點壞點（couplet）閾值的偏移調整量。</td>
+<td>設定此值以調整校正的壞點數量。數值越高，被偵測為壞點的像素越少。</td>
+<td>128 範圍：[0, 16383]</td>
+<td>採用預設值，或視需要調校</td>
+</tr>
+<tr>
+<td>Correction Threshold (Bpcbcc 50 Rgn)</td>
+<td>指定壞點允許的最小數值變化量。若數值變化量小於此閾值，則不進行修正。</td>
+<td>設定此值以調整校正的壞點數量。數值越大，被校正的像素越少。</td>
+<td>128 範圍：[0, 819]</td>
+<td>採用預設值</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
+<h2>參數效果範例（Examples） — BPC/BCC 參數效果範例</h2>
+<p>以下範例說明在預覽／錄影專案中，調整特定 DSBPC（原文如此，對應 BPC/BCC）參數值的視覺效果。</p>
+<h3><code>Fmax</code> 參數的效果</h3>
+<p><strong>圖：（左）較弱設定，<code>Fmax=96</code>，校正較少壞點，圓圈處為未被偵測到的壞點；（右）較積極設定，<code>Fmax=65</code>，校正較多壞點。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/031_drz1506096821597.png" alt="drz1506096821597" loading="lazy">
+</figure>
+<hr />
+<h2>操作流程（Tuning Procedure） — BPC/BCC 調校流程</h2>
+<h3>前置條件（Prerequisites）</h3>
+<p>在開始調校 BPC/BCC 模組之前，請先決定要為此模組定義多少個光照區域，並在參數編輯器（Parameter Editor）中建立這些區域。</p>
+<p>BPC/BCC 模組用於校正亮點、暗點或雙點壞點（couplets）。</p>
+<ol>
+<li>在 <strong>Pipeline</strong> 分頁中，點擊 <strong>IFE</strong> &gt; <strong>BPCBCC</strong>。</li>
+<li>（選用）BPC/BCC 處理預設為啟用。若要停用壞點與雙點壞點校正，請開啟 Parameter Editor，瀏覽至 <strong>Bpcbcc 50 IFE</strong> &gt; <strong>Enable Section</strong> &gt; <strong>Bpdbcc Enable</strong>，將數值從 <code>1</code> 改為 <code>0</code>。</li>
+<li>視需要點擊對應的 <strong>Region</strong>，並調校以下 BPC/BCC 參數（原文誤植為 ABF parameters）：
+   - <code>Hot Pixel Correction Disable</code>
+   - <code>Cold Pixel Correction Disable</code>
+   - <code>Same Channel Recovery</code>
+   - <code>Fmax</code>
+   - <code>Fmin</code>
+   - <code>BPC Offset</code>
+   - <code>BCC Offset</code>
+   - <code>Correction Threshold</code></li>
+<li>針對每個區域重複上一步驟。</li>
+<li>拍攝測試影像，檢查是否有漏檢的壞點，或是否出現解析度下降或偽色（false color），並視需要微調參數。</li>
+<li>若要儲存對 BPC/BCC 參數所做的調整，請點擊 <strong>File</strong> &gt; <strong>Save To Project</strong>。</li>
+</ol>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./29_IFE_PDPC_DSBPC_tuning.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">29. [IFE] PDPC / DSBPC（相位對焦像素與壞點校正）</span>
+    <span class="article-pager__desc">PDPC / DSBPC（相位對焦像素與壞點校正）</span>
+  </a>
+  <a href="./31_IFE_LSC_tuning.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">31. [IFE] LSC（鏡頭暗角補償）</span>
+    <span class="article-pager__desc">LSC（鏡頭暗角補償）</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

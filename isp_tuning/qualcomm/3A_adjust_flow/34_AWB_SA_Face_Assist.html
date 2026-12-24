@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>34. [AWB] AWB 人臉輔助場景分析器（Face-Assist SA）調校 — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">3A 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">34. [AWB] AWB 人臉輔助場景分析器（Face-Assist SA）調校</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>34. [AWB] AWB 人臉輔助場景分析器（Face-Assist SA）調校</h1>
+<ul>
+<li><strong>所屬模組</strong>：<code>AWB</code>（Qualcomm Camera 3A 7.0）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>人臉輔助場景分析器概念</li>
+<li>FA SA 選取人臉 ROI 資訊</li>
+<li>FA SA 估算膚色色溫（CCT）</li>
+<li>FA SA 決定人臉白平衡增益</li>
+<li>FA SA 計算信心水準</li>
+<li>FA SA 參數</li>
+<li>初始調校人臉輔助場景分析器</li>
+<li>微調人臉輔助場景分析器</li>
+</ul>
+<hr />
+<h2>人臉輔助場景分析器概念</h2>
+<p>人臉膚色通常容易受到全域白平衡增益（Global White Balance Gain）的影響，例如純色背景、混合光源或誤導色區（Misleading Color Zone）的干擾。AWB 人臉輔助場景分析器（Face-Assist Scene Analyzer，簡稱 FA SA）透過從人臉感興趣區域（ROI）收集 Bayer 網格統計資料（BG Stats）來估算膚色類型並計算白平衡增益，進而改善人臉膚色不一致的問題並避免誤導色干擾。</p>
+<p><strong>圖：（左）人臉膚色可能受到純色背景、混合光源或誤導色區的影響。（右）套用 AWB 人臉輔助場景分析器後，人臉膚色獲得明顯改善。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/358_tuh1509831661065.png" alt="tuh1509831661065" loading="lazy">
+</figure>
+<p>如下圖所示，人臉輔助（Face-assist）是 AWB 處理流程中使用的場景分析器之一。FA SA 利用人臉 ROI 座標來分辨哪些統計資料來自人臉，並計算出 AWB 目標點及其對應的信心水準，再由決策彙整器（Decision Aggregator，DA）納入最終 AWB 決策的計算中。此外，當啟用 FA SA 時，AWB 流程的時間濾波（Temporal）部分會採用較慢的收斂速度，以維持畫面的平滑過渡。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/242_ghl1502562805299.svg" alt="ghl1502562805299" loading="lazy">
+</figure>
+<p>FA SA 模組會執行以下步驟：</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/359_wgw1509826919632.svg" alt="wgw1509826919632" loading="lazy">
+</figure>
+<hr />
+<h2>FA SA 選取人臉 ROI 資訊</h2>
+<p>FA SA 模組會從上傳的影像中選取適當的人臉 ROI 資訊。</p>
+<p>為了收集人臉 ROI 資訊，使用者需上傳一張或多張以人臉為主的影像，模組便會如下圖所示選取人臉 ROI 資訊：</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/360_asw1509826903436.svg" alt="asw1509826903436" loading="lazy">
+</figure>
+<ul>
+<li>使用 <code>ROIXScale</code> 與 <code>ROIYScale</code> 參數縮小一般人臉 ROI 的寬度（x）與高度（y），以避免收集到誤導性的背景 BG 統計資料</li>
+<li>若影像中存在多張人臉，選取最大的人臉來收集 BG 統計資料</li>
+<li>若另一張人臉（ROI）的尺寸大於目前選取的人臉，則以新的最大人臉取代原先的人臉</li>
+</ul>
+<p>若偵測到人臉 ROI，AWB 處理流程會對人臉 AWB 採用較慢的收斂速度，以避免人臉 ROI 輸入不穩定所造成的影響，如下圖所示。</p>
+<p><strong>圖：（A）偵測到 ROI 時，收斂速度會在數個畫格內維持原本的收斂速度；（B）ROI 消失後，收斂速度會在數個畫格內維持人臉 AWB 的收斂速度</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/361_qzo1521085973657.svg" alt="qzo1521085973657" loading="lazy">
+</figure>
+<hr />
+<h2>FA SA 估算膚色色溫（CCT）</h2>
+<p>FA SA 模組會透過將人臉統計資料決策映射至灰世界決策（Gray World Decision）來估算膚色色溫（Skin CCT）。</p>
+<p>為了估算膚色色溫，FA SA 模組會使用淺膚色（Light Skin）與深膚色（Dark Skin）白平衡目標點，將人臉統計資料決策轉換為兩個灰世界決策（詳見「計算淺膚色灰世界決策範例」）。接著，模組會利用映射後的淺膚色與深膚色決策，對照原始灰世界參考點來估算膚色色溫。</p>
+<p><strong>圖：透過套用深膚色與淺膚色白平衡目標點，將人臉統計資料決策轉換為灰世界決策</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/362_trd1509835228855.svg" alt="trd1509835228855" loading="lazy">
+</figure>
+<h3>計算淺膚色灰世界決策範例</h3>
+<p>以下步驟說明模組如何計算淺膚色灰世界決策。模組會以深膚色資料重複相同計算，以得出深膚色灰世界決策。</p>
+<blockquote>
+<p>注意：此計算假設正確的白平衡會使 R = G = B，因此一般灰色白平衡目標點的 r/g 與 b/g 比例皆為 1.0。</p>
+</blockquote>
+<ol>
+<li>量測 D50 光源下 MCC 色卡第 22 格（灰色）的 r/g 與 b/g 比例。</li>
+<li>使用以下公式計算 AWB r gain 與 b gain：</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/363_ecd1509836317690.png" alt="ecd1509836317690" loading="lazy">
+</figure>
+<ol start="3">
+<li>量測 D50 光源下 MCC 色卡第 2 格（淺膚色）的 r/g 與 b/g 比例。</li>
+<li>使用以下公式計算淺膚色白平衡目標點的 r gain 與 b gain：</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/364_xcq1509836316646.png" alt="xcq1509836316646" loading="lazy">
+</figure>
+<blockquote>
+<p>注意：系統提供微調參數，讓使用者能彈性調整前一步驟計算出的目標點。請參閱下方「微調淺膚色白平衡目標點（R gain 與 B gain）範例」的說明。
+5. 使用以下公式計算淺膚色灰世界決策：</p>
+</blockquote>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/365_bgo1509836313779.png" alt="bgo1509836313779" loading="lazy">
+</figure>
+<ol start="6">
+<li>FA SA 模組會以深膚色資料（MCC 色卡第 1 格）重複上述程序，以計算深膚色灰世界決策。</li>
+</ol>
+<h3>微調淺膚色／深膚色白平衡目標點</h3>
+<p>FA SA 模組計算出的淺膚色／深膚色白平衡目標點為可涵蓋多數測試情境的基準值，但可視需求進行微調。</p>
+<p>FA SA 模組包含兩個子模組，提供微調淺膚色／深膚色目標點的彈性。<strong>Light Skin WB Target</strong> 子模組與 <strong>Dark Skin WB Target</strong> 子模組提供使用者自訂的二維觸發機制，允許使用者依據亮度指數（Lux Index）與色溫（CCT）調整目標點，如下圖所示。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/366_zkc1509837724837.svg" alt="zkc1509837724837" loading="lazy">
+</figure>
+<h3>微調淺膚色白平衡目標點（R gain 與 B gain）範例</h3>
+<p>步驟 4 計算出的目標值為基準值，在大多數情況下已足夠適用。若計算出的淺膚色目標點需要調整，請使用 <strong>Light Skin WB Target</strong> 模組，為使用者自訂的亮度指數範圍或 CCT 範圍指派不同的目標點數值。下圖為微調淺膚色白平衡目標點的範例，該範例定義了以下條件：</p>
+<ul>
+<li>無論亮度指數（範圍 0–999）為何，當 CCT 位於 0–1000 範圍內時，淺膚色目標（紅、藍）為 (1.0, 1.0)。</li>
+<li>無論亮度指數（範圍 0–999）為何，當 CCT 位於 1001–10000 範圍內時，淺膚色目標（紅、藍）為 (1.2, 1.2)。</li>
+</ul>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/367_qwh1520630380466.png" alt="qwh1520630380466" loading="lazy">
+</figure>
+<p>同樣地，您可使用 <strong>Dark Skin WB Target</strong> 模組調整深膚色目標點。</p>
+<h3>從 BG 平均比例中排除極端統計資料</h3>
+<p>極暗的統計資料與極亮（過曝飽和）的統計資料很容易誤導 BG 統計資料資訊（例如 R/G 與 B/G 統計平均值）。極暗統計資料可能受到雜訊污染；高度飽和的非灰色統計資料則可能被誤判為灰色統計資料，成為誤導色統計資料。因此，如同統計資料篩選（Stat Screening）流程，人臉輔助 AWB 會排除過暗與過曝飽和的統計資料，避免其影響最終的 BG 統計資料。下列位於 <strong>Dark/Saturated Pixel Threshold</strong> AWB 模組中的參數，可讓使用者在以人臉為主的場景中精細調整過暗／飽和統計資料的篩選條件：</p>
+<ul>
+<li><code>Dark Pixel Threshold: Trigger</code>（亮度指數範圍）</li>
+<li><code>Dark Pixel Threshold: Data</code>（門檻值）</li>
+<li><code>Saturated Pixel Threshold: Trigger</code>（亮度指數範圍）</li>
+<li><code>Saturated Pixel Threshold: Data</code>（門檻值）</li>
+</ul>
+<hr />
+<h2>FA SA 決定人臉白平衡增益</h2>
+<p>FA SA 模組利用三個膚色類型內插權重因子（Skin Type Interpolation Weight Factors）計算最終人臉白平衡增益，以避免選用錯誤的膚色目標。</p>
+<p>為了決定最終人臉白平衡增益，<strong>Skin Type Interpolation Weight</strong> 子模組會執行以下操作：</p>
+<ol>
+<li>計算淺膚色白平衡增益與深膚色白平衡增益之間的距離比例（詳見「計算 Interpolation Weight 1 範例」），以判定目前屬於淺膚色、深膚色或不可預測情境（Unpredictable Case）。</li>
+<li>根據步驟 1 的結果，評估人臉統計資料的膚色色溫（Skin CCT）與亮度指數（Lux Index），以針對可能的誤導膚色目標進行調整：
+   - 淺膚色情境：依「計算 Interpolation Weight 2 範例」執行評估
+   - 深膚色情境：依「計算 Interpolation Weight 3 範例」執行評估
+   - 不可預測情境：依「計算不可預測情境內插權重範例」執行評估</li>
+<li>使用步驟 2 的結果對人臉白平衡增益進行加權，以獲得最終的人臉白平衡增益。</li>
+</ol>
+<h3>計算 Interpolation Weight 1（淺膚色距離因子）範例</h3>
+<p>Skin Type Interpolation Weight 子模組會比較「淺膚色白平衡增益與一般白平衡增益之間的距離」以及「深膚色白平衡增益與一般白平衡增益之間的距離」。由於淺膚色與深膚色白平衡增益之間的斜率與距離是固定的，因此可區分出三種情境，如下圖所示：</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/368_hrt1510097401605.svg" alt="hrt1510097401605" loading="lazy">
+</figure>
+<p>Skin Type Interpolation Weight 子模組計算 <code>Interpolation Weight 1</code> 參數（淺膚色距離因子）的方式如下：</p>
+<ul>
+<li>計算距離比例：<code>distance ratio = dark distance / light distance</code>。其中 <code>dark distance</code> 為深膚色白平衡增益與一般白平衡增益之間的距離；<code>light distance</code> 為淺膚色白平衡增益與一般白平衡增益之間的距離。</li>
+<li>（淺膚色情境）若距離比例大於使用者定義的距離高門檻（distance high threshold），表示淺膚色白平衡增益較接近一般白平衡增益，因此將 <code>Interpolation Weight 1</code> 設為 1。</li>
+<li>（深膚色情境）若距離比例小於使用者定義的距離低門檻（distance low threshold），表示深膚色白平衡增益較接近一般白平衡增益，因此將 <code>Interpolation Weight 1</code> 設為 0。</li>
+<li>（不可預測情境）若距離比例介於低門檻與高門檻之間，則以線性內插計算 <code>Interpolation Weight 1</code>。</li>
+</ul>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/369_acu1510097398142.svg" alt="acu1510097398142" loading="lazy">
+</figure>
+<h3>計算 Interpolation Weight 2（淺膚色加權比例）範例</h3>
+<p><code>Interpolation Weight 2</code> 參數適用於淺膚色情境（距離比例 &gt; 距離高門檻）。有時一般白平衡增益會因誤導色區而偏藍；此時雖然深膚色目標才是正確選擇，但可能因為誤導統計資料而誤選了淺膚色目標。為避免此情況，Skin Type Interpolation Weight 子模組會評估亮度指數（Lux Index）與淺膚色 CCT 來計算 <code>Interpolation Weight 2</code> 的數值。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/370_umv1510182812525.svg" alt="umv1510182812525" loading="lazy">
+</figure>
+<ul>
+<li>由使用者定義淺膚色 CCT 的低門檻與高門檻。</li>
+<li>在戶外條件下，若淺膚色 CCT 偏低，則給予低得多的淺膚色加權比例（<code>Interpolation Weight 2</code>）。</li>
+<li>在室內條件下，若淺膚色 CCT 偏高，則給予略低的淺膚色加權比例（<code>Interpolation Weight 2</code>）。</li>
+<li>若亮度指數介於戶外與室內之間，則使用線性內插計算淺膚色加權比例（<code>Interpolation Weight 2</code>）。</li>
+</ul>
+<h3>計算 Interpolation Weight 3（深膚色加權比例）範例</h3>
+<p><code>Interpolation Weight 3</code> 參數適用於深膚色情境（距離比例 &lt; 距離低門檻）。有時一般白平衡增益會因誤導色區而偏黃；此時雖然淺膚色目標才是正確選擇，但可能因為誤導統計資料而誤選了深膚色目標。為避免此情況，Skin Type Interpolation Weight 子模組會評估亮度指數（Lux Index）與深膚色 CCT 來計算 <code>Interpolation Weight 3</code> 的數值。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/371_jpq1510182815520.svg" alt="jpq1510182815520" loading="lazy">
+</figure>
+<ul>
+<li>由使用者定義深膚色 CCT 的低門檻與高門檻。</li>
+<li>在戶外條件下，若深膚色 CCT 偏高，則給予高得多的深膚色加權比例（<code>Interpolation Weight 3</code>）。</li>
+<li>在室內條件下，若深膚色 CCT 偏高，則給予低得多的深膚色加權比例（<code>Interpolation Weight 3</code>）。</li>
+<li>若亮度指數介於戶外與室內之間，則使用線性內插計算深膚色加權比例（<code>Interpolation Weight 3</code>）。</li>
+</ul>
+<h3>計算不可預測情境內插權重範例</h3>
+<p>在不可預測情境下（距離低門檻 &lt; 距離比例 &lt; 距離高門檻），膚色加權比例會使用 <code>Interpolation Weight 1</code>（距離權重比例）對 <code>Interpolation Weight 2</code>（淺膚色權重比例）與 <code>Interpolation Weight 3</code>（深膚色權重比例）進行內插而得出。下圖說明不可預測情境的計算方式。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/372_dos1510866802709.svg" alt="dos1510866802709" loading="lazy">
+</figure>
+<hr />
+<h2>FA SA 計算信心水準</h2>
+<p>FA SA 模組會計算供決策彙整器（Decision Aggregator）使用的信心水準。</p>
+<p>決策彙整器會依據各場景分析器的信心水準，對每個場景分析器的目標點進行內插計算，其中一個參與內插的目標點即來自 FA SA。</p>
+<p>FA SA 目標點信心水準是由兩個子信心水準（Sub-confidence levels）相乘計算而得。每個子信心水準皆由二維觸發條件定義。下方圖示展示如何利用兩個子信心水準來計算人臉輔助 AWB 目標點的最終信心水準：</p>
+<ul>
+<li><strong>Confidence level 1</strong> 觸發條件為：</li>
+<li>亮度等級（Lux level）</li>
+<li>人臉統計資料佔總統計資料的百分比（Face stats percentage of total stats）</li>
+<li><strong>Confidence level 2</strong> 觸發條件為：</li>
+<li>一般色溫（Regular CCT）</li>
+<li>人臉統計資料佔總統計資料的百分比（Face stats percentage of total stats）</li>
+</ul>
+<p>下圖說明兩組觸發條件如何分別為各子信心水準（左側與右側）指派數值，以及如何結合兩個子信心水準以得出人臉輔助 AWB 目標點的最終信心水準。</p>
+<p><strong>圖：計算人臉輔助 AWB 目標點的信心水準</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/373_grp1509860141406.svg" alt="grp1509860141406" loading="lazy">
+</figure>
+<hr />
+<h2>FA SA 參數</h2>
+<p>若要檢視人臉輔助參數，請開啟專案、按一下 <strong>AWB</strong> 分頁，然後在 <strong>List View</strong> 分頁中按一下 <strong>Face Assist AWB</strong>。</p>
+<p><strong>表：人臉輔助 SA 基本調校參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱</th>
+<th>說明</th>
+<th>調校建議</th>
+<th>出廠預設值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Face Assist SA Weight</td>
+<td>當決策彙整器在所有 SA 決策點之間計算加權平均時，用來對此 SA 加權的數值</td>
+<td>一般而言，主鏡頭專案會對人臉 AWB 使用較低權重，而前鏡頭專案則會使用較高權重。範圍 = <code>[0, 1]</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td>ROI X scale</td>
+<td>縮小一般人臉 ROI 寬度（x）以建立 AWB 人臉 ROI 寬度。較小的 ROI 可避免收集到誤導性的背景 BG 統計資料。</td>
+<td>若 AWB 在人臉影像中收集過多誤導統計資料，請調降此值。範圍：<code>0.2 - 0.5</code></td>
+<td>0.33</td>
+</tr>
+<tr>
+<td>ROI Y scale</td>
+<td>縮小一般人臉 ROI 高度（y）以建立 AWB 人臉 ROI 高度。較小的 ROI 可避免收集到誤導性的背景 BG 統計資料。</td>
+<td>若 AWB 在人臉影像中收集過多誤導統計資料，請調降此值。範圍：<code>0.2 - 0.5</code></td>
+<td>0.375</td>
+</tr>
+<tr>
+<td>Face Select Threshold</td>
+<td>用於判斷另一張人臉是否大於上一張人臉的門檻值。若新的人臉 ROI 大於「目前人臉 ROI * 門檻值」，則改用新的人臉 ROI。</td>
+<td>預設值通常已足夠。可在多人臉情境下調整以決定要分析哪一張人臉。範圍：<code>1.3 - 2.5</code></td>
+<td>1.50</td>
+</tr>
+<tr>
+<td>Face Detection Count Threshold</td>
+<td>偵測到人臉時開始累計穩定計數（stable count）。當穩定計數大於此門檻值時，便會採用人臉 AWB 收斂速度。</td>
+<td>建議採用預設值。範圍：<code>10 - 40</code></td>
+<td>10</td>
+</tr>
+<tr>
+<td>No Face Detection Count Threshold</td>
+<td>人臉 ROI 消失時開始累計關閉計數（off count）。當關閉計數高於此門檻值時，便會恢復採用一般收斂速度。</td>
+<td>建議採用預設值。範圍：<code>30 - 150</code></td>
+<td>30</td>
+</tr>
+<tr>
+<td>Convergence Speed for Face AWB</td>
+<td>用於評估人臉輸入影像的收斂速度。基於 ROI 穩定度考量，人臉 AWB 的預設值遠低於一般 AWB。</td>
+<td>使用較慢的收斂速度以避免不穩定的 ROI 輸入。此數值越小，收斂速度越慢。範圍：<code>0.01 - 0.10</code></td>
+<td>0.03</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：人臉輔助 SA 過暗像素／飽和像素門檻調校參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱</th>
+<th>說明</th>
+<th>調校建議</th>
+<th>出廠預設值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dark pixel threshold: Trigger data</td>
+<td>觸發範圍的起始與結束亮度指數值。若亮度指數落於此範圍內，人臉輔助會使用 R/G/B 核心資料作為過暗門檻值。</td>
+<td>預設值通常已足夠。如有需要可新增多個觸發範圍。範圍：<code>0 - 999</code></td>
+<td>{0, 999}</td>
+</tr>
+<tr>
+<td>Dark pixel threshold: Core data</td>
+<td>人臉統計資料的 R/G/B 過暗門檻值，代表最低可接受亮度值。</td>
+<td>預設值通常已足夠。建議將人臉統計資料的過暗門檻設得比統計資料篩選模組中的 Dark Pixel Threshold 更高。若統計資料亮度值低於此門檻，該統計資料將被忽略。範圍：<code>0.0 - 15.0</code></td>
+<td>(5,5,5)</td>
+</tr>
+<tr>
+<td>Saturation pixel threshold: Trigger data</td>
+<td>觸發範圍的起始與結束亮度指數值。若亮度指數落於此範圍內，人臉輔助會使用 R/G/B 核心資料作為飽和門檻值。</td>
+<td>預設值通常已足夠。如有需要可新增多個觸發範圍。範圍：<code>0 - 999</code></td>
+<td>{0, 999}</td>
+</tr>
+<tr>
+<td>Saturation pixel threshold: Core data</td>
+<td>人臉統計資料的 R/G/B 飽和門檻值，代表最高可接受亮度值。</td>
+<td>預設值通常已足夠。建議使用與統計資料篩選模組中一般 Saturation Pixel Threshold 相同的數值。若統計資料亮度值高於此門檻，該統計資料將被忽略。範圍：<code>200.0 - 255.0</code></td>
+<td>(240,240,240)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：人臉輔助 SA 淺膚色／深膚色白平衡目標調校參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱</th>
+<th>說明</th>
+<th>調校建議</th>
+<th>出廠預設值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Light skin WB target: 1st trigger: Lux Index</td>
+<td>觸發範圍的起始與結束亮度指數值。</td>
+<td>如有需要可新增多個觸發範圍。範圍：<code>0 - 999</code></td>
+<td>{0, 999}</td>
+</tr>
+<tr>
+<td>Light skin WB target: 2nd trigger: CCT</td>
+<td>觸發範圍的起始與結束 CCT 值。</td>
+<td>如有需要可新增多個觸發範圍。範圍：<code>0 - 15000</code></td>
+<td>{0, 15000}</td>
+</tr>
+<tr>
+<td>Light skin WB target: Core Data</td>
+<td>指派給每個觸發列的 (R, B) 目標值。</td>
+<td>為每個觸發列指定適用的 R/B 目標值。範圍：<code>0.0 - 1.0</code></td>
+<td>(1.4, 0.856)</td>
+</tr>
+<tr>
+<td>Dark skin WB target: 1st trigger: Lux Index</td>
+<td>觸發範圍的起始與結束亮度指數值。</td>
+<td>如有需要可新增多個觸發範圍。範圍：<code>0 - 999</code></td>
+<td>{0, 999}</td>
+</tr>
+<tr>
+<td>Dark skin WB target: 2nd trigger: CCT</td>
+<td>觸發範圍的起始與結束 CCT 值。</td>
+<td>如有需要可新增多個觸發範圍。範圍：<code>0 - 15000</code></td>
+<td>{0, 15000}</td>
+</tr>
+<tr>
+<td>Dark skin WB target: Core Data</td>
+<td>指派給每個觸發列的 (R, B) 目標值。</td>
+<td>為每個觸發列指定適用的 R/B 目標值。範圍：<code>0.0 - 1.0</code></td>
+<td>(1.32, 0.8)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：人臉輔助 SA 膚色類型內插權重調校參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱</th>
+<th>說明</th>
+<th>調校建議</th>
+<th>出廠預設值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Interpolation Weight 1: 1st trigger: Lux Index</td>
+<td>觸發範圍的起始與結束亮度指數值。</td>
+<td>如有需要可新增多個觸發範圍。範圍：<code>0 - 999</code></td>
+<td>{0, 999}</td>
+</tr>
+<tr>
+<td>Interpolation Weight 1: 2nd trigger: Skin Type Distance Ratio</td>
+<td>觸發範圍的起始與結束距離比例值。</td>
+<td>如有需要可新增多個觸發範圍。範圍：<code>0 - 999</code></td>
+<td>{0, 0.3} {3.5, 999}</td>
+</tr>
+<tr>
+<td>Interpolation Weight 1: Core data</td>
+<td>指派給每個觸發列的內插權重。</td>
+<td>為每個觸發列指定適用的內插權重。範圍：<code>0.0 - 1.0</code></td>
+<td>(0) (1)</td>
+</tr>
+<tr>
+<td>Interpolation Weight 2: 1st trigger: Lux Index</td>
+<td>觸發範圍的起始與結束亮度指數值。</td>
+<td>如有需要可新增多個觸發範圍。範圍：<code>0 - 999</code></td>
+<td>{0, 190} {290, 999}</td>
+</tr>
+<tr>
+<td>Interpolation Weight 2: 2nd trigger: CCT</td>
+<td>觸發範圍的起始與結束 CCT 值。</td>
+<td>如有需要可新增多個觸發範圍。範圍：<code>0 - 9999</code></td>
+<td>{0, 2800} {4500, 9999}</td>
+</tr>
+<tr>
+<td>Interpolation Weight 2: Core data</td>
+<td>指派給每個觸發列的內插權重。</td>
+<td>為每個觸發列指定適用的內插權重。範圍：<code>0.0 - 1.0</code></td>
+<td>(0.5) (0.95) (0.95) (0.8)</td>
+</tr>
+<tr>
+<td>Interpolation Weight 3: 1st trigger: Lux Index</td>
+<td>觸發範圍的起始與結束亮度指數值。</td>
+<td>如有需要可新增多個觸發範圍。範圍：<code>0 - 15000</code></td>
+<td>{0, 190} {290, 999}</td>
+</tr>
+<tr>
+<td>Interpolation Weight 3: 2nd trigger: CCT</td>
+<td>觸發範圍的起始與結束 CCT 值。</td>
+<td>如有需要可新增多個觸發範圍。範圍：<code>0.0 - 1.0</code></td>
+<td>{0, 2800} {4500, 9999}</td>
+</tr>
+<tr>
+<td>Interpolation Weight 3: Core data</td>
+<td>指派給每個觸發列的內插權重。</td>
+<td>為每個觸發列指定適用的內插權重。範圍：<code>0.0 - 1.0</code></td>
+<td>(0.3) (0.95) (0.95) (0.3)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：人臉輔助 SA 信心水準調校參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱</th>
+<th>說明</th>
+<th>調校建議</th>
+<th>出廠預設值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Confidence Level 1: 1st trigger: Lux Index</td>
+<td>觸發範圍的起始與結束亮度指數值。</td>
+<td>如有需要可新增多個觸發範圍。範圍：<code>0 - 999</code></td>
+<td>{0, 999}</td>
+</tr>
+<tr>
+<td>Confidence Level 1: 2nd trigger: Face Stats Count Ratio</td>
+<td>觸發範圍的起始與結束人臉統計資料數量比例值。</td>
+<td>如有需要可新增多個觸發範圍。範圍：<code>0.0 - 1.0</code></td>
+<td>{0.0, 0.003} {0.008, 0.025} {0.035, 0.05} {0.18, 1.0}</td>
+</tr>
+<tr>
+<td>Confidence Level 1: Core data</td>
+<td>指派給每個觸發列的信心水準。</td>
+<td>為每個觸發列指定適用的信心水準。範圍：<code>0.0 - 1.0</code></td>
+<td>(0.0) (0.3) (0.4) (0.7)</td>
+</tr>
+<tr>
+<td>Confidence Level 2: 1st trigger: CCT</td>
+<td>觸發範圍的起始與結束 CCT 值。</td>
+<td>如有需要可新增多個觸發範圍。範圍：<code>0 - 15000</code></td>
+<td>{0, 15000}</td>
+</tr>
+<tr>
+<td>Confidence Level 2: 2nd trigger: Face Stats Count Ratio</td>
+<td>觸發範圍的起始與結束人臉統計資料數量比例值。</td>
+<td>如有需要可新增多個觸發範圍。範圍：<code>0.0 - 1.0</code></td>
+<td>{0.0, 1.0}</td>
+</tr>
+<tr>
+<td>Confidence Level 2: Core data</td>
+<td>指派給每個觸發列的信心水準。</td>
+<td>為每個觸發列指定適用的信心水準。範圍：<code>0.0 - 1.0</code></td>
+<td>(1.0)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
+<h2>初始調校人臉輔助場景分析器</h2>
+<p>請使用本節中的程序來執行 AWB 人臉輔助場景分析器參數的初始調校。</p>
+<h3>計算並記錄淺膚色白平衡目標初始值</h3>
+<ol>
+<li>啟用 3A EXIF 除錯資料（Debug data），然後使用黃金樣品（Golden Sample）在 D50 光源下拍攝一張 MCC 色卡的 JPEG 影像。</li>
+<li>在 Chromatix 工具中，選取 <strong>File</strong> &gt; <strong>Open Image</strong> 並開啟該 MCC D50 影像。</li>
+<li>在工具列中，選取 <strong>Mark</strong> &gt; <strong>AWB Decision Map</strong>。</li>
+<li>依下列步驟計算 AWB r gain 與 b gain：</li>
+<li>使用游標在色塊 22（Patch 22）內框選一個正方形 ROI。</li>
+<li>在工具列中，選取 <strong><img alt="xwj1522273895090" src="../../../image/isp_tuning_image/qualcomm/374_xwj1522273895090.png" loading="lazy"></strong> &gt; <strong>Statistics</strong>。在統計面板的 <strong>AWB Stats</strong> 標籤下，找出 <strong>R/G</strong> 與 <strong>B/G</strong> 的數值。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/375_qwg1522273896556.png" alt="qwg1522273896556" loading="lazy">
+</figure>
+<ol start="3">
+<li>使用下列公式計算 AWB R gain 與 B gain：</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/363_ecd1509836317690.png" alt="ecd1509836317690" loading="lazy">
+</figure>
+<ol start="5">
+<li>依下列步驟計算淺膚色白平衡目標：</li>
+<li>使用游標在色塊 2（Patch 2，淺膚色）內框選一個正方形 ROI。</li>
+<li>在工具列中，選取 <strong><img alt="xwj1522273895090" src="../../../image/isp_tuning_image/qualcomm/374_xwj1522273895090.png" loading="lazy"></strong> &gt; <strong>Statistics</strong>。在統計面板的 <strong>AWB Stats</strong> 標籤下，找出 <strong>R/G</strong> 與 <strong>B/G</strong> 的數值。</li>
+<li>使用下列公式計算淺膚色白平衡目標點：</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/364_xcq1509836316646.png" alt="xcq1509836316646" loading="lazy">
+</figure>
+<blockquote>
+<p>注意：系統提供微調參數，讓使用者能彈性調整此步驟計算出的目標點。若設定了微調參數，模組會依據亮度指數（Lux Index）與 CCT 觸發條件來調整淺膚色白平衡目標點。
+6. 使用下列公式計算淺膚色灰世界決策，以估算 CCT：</p>
+</blockquote>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/365_bgo1509836313779.png" alt="bgo1509836313779" loading="lazy">
+</figure>
+<blockquote>
+<p>注意：若您需要微調淺膚色白平衡目標，請以此估算出的 CCT 值作為指引，在 <strong>Light Skin WB Target</strong> 子模組中調整／新增觸發範圍。請參閱「微調人臉輔助場景分析器」。
+7. 將 <strong>Light Skin WB Target</strong> 子模組中淺膚色白平衡目標點 (r, b) 的出廠預設值替換為步驟 6 計算出的數值：
+   1. 在 <strong>AWB</strong> 分頁的 List View 中，選取 <strong>Face Assist AWB</strong>。
+   2. 在 <strong>Modules</strong> 方塊中，選取 <strong>Light Skin WB Target</strong>。
+   3. 如下圖所示，按一下第一個觸發範圍旁的箭頭以展開完整數值。</p>
+</blockquote>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/376_rab1520969442451.png" alt="rab1520969442451" loading="lazy">
+</figure>
+<ol start="4">
+<li>在第三欄（核心資料）中，連按兩下括號內的項目。更新紅／藍增益值 (r, b)，然後在方塊外按一下以儲存變更。<blockquote>
+<p>注意：白平衡目標亦可依偏好進行調校。例如，若整體淺膚色偏紅，可嘗試降低 WB r gain 目標值。</p>
+</blockquote>
+</li>
+<li>按一下 <strong>File</strong> &gt; <strong>Save To Project</strong> 以儲存變更。</li>
+</ol>
+<h3>計算並記錄深膚色白平衡目標初始值</h3>
+<ol>
+<li>啟用 3A EXIF 除錯資料（Debug data），然後使用黃金樣品（Golden Sample）在 D50 光源下拍攝一張 MCC 色卡的 JPEG 影像。</li>
+<li>在 Chromatix 工具中，選取 <strong>File</strong> &gt; <strong>Open Image</strong> 並開啟該 MCC D50 影像。</li>
+<li>在工具列中，選取 <strong>Mark</strong> &gt; <strong>AWB Decision Map</strong>。</li>
+<li>依下列步驟計算 AWB r gain 與 b gain：</li>
+<li>使用游標在色塊 22（Patch 22）內框選一個正方形 ROI。</li>
+<li>在工具列中，選取 <strong><img alt="xwj1522273895090" src="../../../image/isp_tuning_image/qualcomm/374_xwj1522273895090.png" loading="lazy"></strong> &gt; <strong>Statistics</strong>。在統計面板的 <strong>AWB Stats</strong> 標籤下，找出 <strong>R/G</strong> 與 <strong>B/G</strong> 的數值。</li>
+<li>使用下列公式計算 AWB R gain 與 B gain：</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/363_ecd1509836317690.png" alt="ecd1509836317690" loading="lazy">
+</figure>
+<ol start="5">
+<li>依下列步驟計算深膚色白平衡目標：</li>
+<li>使用游標在色塊 1（Patch 1，深膚色）內框選一個正方形 ROI。</li>
+<li>在工具列中，選取 <strong><img alt="xwj1522273895090" src="../../../image/isp_tuning_image/qualcomm/374_xwj1522273895090.png" loading="lazy"></strong> &gt; <strong>Statistics</strong>。在統計面板的 <strong>AWB Stats</strong> 標籤下，找出 <strong>R/G</strong> 與 <strong>B/G</strong> 的數值。</li>
+<li>使用下列公式計算深膚色白平衡目標點：</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/377_gib1522351946296.png" alt="gib1522351946296" loading="lazy">
+</figure>
+<blockquote>
+<p>注意：系統提供微調參數，讓使用者能彈性調整此步驟計算出的目標點。若設定了微調參數，模組會依據亮度指數（Lux Index）與 CCT 觸發條件來調整深膚色白平衡目標點。
+6. 使用下列公式計算深膚色灰世界決策，以估算 CCT：</p>
+</blockquote>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/378_ypx1522351949073.png" alt="ypx1522351949073" loading="lazy">
+</figure>
+<blockquote>
+<p>注意：若您需要微調深膚色白平衡目標，請以此估算出的 CCT 值作為指引，在 <strong>Dark Skin WB Target</strong> 子模組中調整／新增觸發範圍。請參閱「微調人臉輔助場景分析器」。
+7. 將 <strong>Dark Skin WB Target</strong> 子模組中深膚色白平衡目標點 (r, b) 的出廠預設值替換為步驟 6 計算出的數值：
+   1. 在 <strong>AWB</strong> 分頁的 List View 中，選取 <strong>Face Assist AWB</strong>。
+   2. 在 <strong>Modules</strong> 方塊中，選取 <strong>Dark Skin WB Target</strong>。
+   3. 如下圖所示，按一下第一個觸發範圍旁的箭頭以展開完整數值。</p>
+</blockquote>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/379_zmm1520969445867.png" alt="zmm1520969445867" loading="lazy">
+</figure>
+<ol start="4">
+<li>在第三欄（核心資料）中，連按兩下括號內的項目。更新紅／藍增益值 (r, b)，然後在方塊外按一下以儲存變更。<blockquote>
+<p>注意：白平衡目標亦可依偏好進行調校。例如，若整體深膚色偏紅，可嘗試降低 WB r gain 目標值。</p>
+</blockquote>
+</li>
+<li>按一下 <strong>File</strong> &gt; <strong>Save To Project</strong> 以儲存變更。</li>
+</ol>
+<h3>調整人臉 AWB 權重</h3>
+<ol>
+<li>若專案為主鏡頭（Main Camera），請將人臉輔助場景分析器的權重設得比其他場景分析器低：</li>
+<li>開啟專案並按一下 <strong>AWB</strong> 分頁。</li>
+<li>在 <strong>List View</strong> 分頁中，選取 <strong>Face Assist AWB</strong>。</li>
+<li>在 <strong>Tuning Modules</strong> 區域中，依需求調整 <strong>SA Weight</strong> 參數。</li>
+<li>按一下 <strong>File</strong> &gt; <strong>Save To Project</strong> 以儲存變更。</li>
+<li>若專案為前鏡頭（Front Camera），請將人臉輔助場景分析器的權重設得比其他場景分析器高：</li>
+<li>開啟專案並按一下 <strong>AWB</strong> 分頁。</li>
+<li>在 <strong>List View</strong> 分頁中，選取 <strong>Face Assist AWB</strong>。</li>
+<li>在 <strong>Tuning Modules</strong> 區域中，依需求調整 <strong>SA Weight</strong> 參數。</li>
+<li>按一下 <strong>File</strong> &gt; <strong>Save To Project</strong> 以儲存變更。</li>
+</ol>
+<h3>依偏好進行調校</h3>
+<p>下列參數的出廠預設值通常已足夠，但您仍可依偏好進行微調。請參閱「微調人臉輔助場景分析器」。</p>
+<ul>
+<li><code>Face Select Threshold</code></li>
+<li><code>Convergence Speed for Face AWB</code></li>
+<li><code>Dark Pixel Threshold</code></li>
+<li><code>Saturation Pixel Threshold</code></li>
+<li><code>Light Skin WB Target</code></li>
+<li><code>Dark Skin WB Target</code></li>
+</ul>
+<hr />
+<h2>微調人臉輔助場景分析器</h2>
+<p>請使用本節中的程序來微調 AWB 人臉輔助場景分析器參數。請先檢閱 FA SA 概念以決定需要調校哪一個子模組。</p>
+<h3>調校基本人臉輔助 AWB 參數</h3>
+<ol>
+<li>開啟專案並按一下 <strong>AWB</strong> 分頁。</li>
+<li>在 <strong>List View</strong> 區塊中，選取 <strong>Face Assist AWB</strong>。</li>
+<li>在 <strong>Modules</strong> 區塊中，選取 <strong>Basic Tuning</strong>。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/380_vfu1521053516513.png" alt="vfu1521053516513" loading="lazy">
+</figure>
+<ol start="4">
+<li>在 <strong>Basic Tuning</strong> 區塊中，依需求調整下列參數：
+   - <code>ROI X scale</code>
+   - <code>ROI Y scale</code>
+   - <code>Face select threshold</code>
+   - <code>Face detection count threshold</code>
+   - <code>No face detection count threshold</code>
+   - <code>Convergence speed for face AWB</code></li>
+<li>按一下 <strong>File</strong> &gt; <strong>Save To Project</strong> 以儲存變更。</li>
+</ol>
+<h3>調校或新增過暗像素門檻（Dark Pixel Threshold）觸發條件</h3>
+<p>調整過暗像素門檻觸發條件，以在人臉為主的場景中於 BG 決策裡排除更多或更少的過暗統計資料。若統計資料亮度低於此門檻，便不會被納入人臉統計資料。</p>
+<ol>
+<li>開啟專案並按一下 <strong>AWB</strong> 分頁。</li>
+<li>在 <strong>List View</strong> 分頁中，選取 <strong>Face Assist AWB</strong>。</li>
+<li>在 <strong>Modules</strong> 方塊中，選取 <strong>Dark/Saturation Pixel Threshold</strong>。</li>
+<li>找到 <strong>Dark Pixel Threshold</strong> 區塊。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/381_iwd1520969447723.png" alt="iwd1520969447723" loading="lazy">
+</figure>
+<ol start="5">
+<li>若要編輯亮度指數觸發範圍，請在第一欄中連按兩下括號內的項目。更新亮度指數的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+<li>若要編輯紅／綠／藍過暗像素門檻資料，請在第二欄中連按兩下括號內的項目。更新此觸發條件的紅／綠／藍資料值，然後在方塊外按一下以儲存變更。</li>
+<li>若要新增更多觸發階層，請使用 <strong>Add above</strong> 或 <strong>Add below</strong> 按鈕新增空白觸發列。重複前三個步驟以設定觸發範圍與對應的核心資料。</li>
+<li>按一下 <strong>File</strong> &gt; <strong>Save To Project</strong> 以儲存變更。</li>
+</ol>
+<h3>調校或新增飽和像素門檻（Saturation Pixel Threshold）觸發條件</h3>
+<p>調整飽和像素門檻觸發條件，以在人臉為主的場景中於 BG 決策裡排除更多或更少的飽和統計資料。若統計資料亮度高於此門檻，便不會被納入人臉統計資料。</p>
+<ol>
+<li>開啟專案並按一下 <strong>AWB</strong> 分頁。</li>
+<li>在 <strong>List View</strong> 分頁中，選取 <strong>Face Assist AWB</strong>。</li>
+<li>在 <strong>Modules</strong> 方塊中，選取 <strong>Dark/Saturation Pixel Threshold</strong>。</li>
+<li>找到 <strong>Saturation Pixel Threshold</strong> 區塊。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/382_rkx1520969445274.png" alt="rkx1520969445274" loading="lazy">
+</figure>
+<ol start="5">
+<li>若要編輯亮度指數觸發範圍，請在第一欄中連按兩下括號內的項目。更新亮度指數的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+<li>若要編輯紅／綠／藍飽和門檻資料，請在第二欄中連按兩下括號內的項目。更新此觸發條件的紅／綠／藍資料值，然後在方塊外按一下以儲存變更。</li>
+<li>若要新增更多觸發階層，請使用 <strong>Add above</strong> 或 <strong>Add below</strong> 按鈕新增空白觸發列。重複前三個步驟以設定觸發範圍與對應的核心資料。</li>
+<li>按一下 <strong>File</strong> &gt; <strong>Save To Project</strong> 以儲存變更。</li>
+</ol>
+<h3>調校或新增淺膚色白平衡目標（Light Skin WB Target）觸發條件</h3>
+<p>若 AWB 人臉輔助所計算出的淺膚色白平衡目標點不夠理想，請使用此程序微調目標值。請參閱「FA SA 估算膚色色溫（CCT）」中的範例。例如，若整體淺膚色偏紅，請調降 WB 紅色目標值。</p>
+<ol>
+<li>開啟專案並按一下 <strong>AWB</strong> 分頁。</li>
+<li>在 <strong>List View</strong> 分頁中，選取 <strong>Face Assist AWB</strong>。</li>
+<li>在 <strong>Modules</strong> 方塊中，選取 <strong>Light Skin WB Target</strong>。</li>
+<li>在 <strong>Trigger Tuning</strong> 區塊中，確認第一層觸發為 <code>Lux Idx</code>，第二層觸發為 <code>CCT</code>。</li>
+<li>如下圖所示，按一下第一個觸發範圍旁的箭頭以展開完整數值。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/376_rab1520969442451.png" alt="rab1520969442451" loading="lazy">
+</figure>
+<ol start="6">
+<li>若要編輯亮度指數範圍，請在第一欄中連按兩下括號內的項目。更新亮度指數的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+<li>若要編輯 CCT 範圍，請在第二欄中連按兩下括號內的項目。更新 CCT 的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+<li>若要編輯紅／藍白平衡核心資料，請在第三欄中連按兩下括號內的項目。更新此觸發條件的紅／藍資料值，然後在方塊外按一下以儲存變更。<blockquote>
+<p>注意：請依偏好微調白平衡目標。例如，若整體淺膚色偏紅，可嘗試降低 WB r gain 目標值。</p>
+</blockquote>
+</li>
+<li>若要新增更多觸發條件，請使用 <strong>Add above</strong> 或 <strong>Add below</strong> 按鈕新增空白觸發列。重複前三個步驟以設定觸發範圍與對應的核心資料。</li>
+<li>按一下 <strong>File</strong> &gt; <strong>Save To Project</strong> 以儲存變更。</li>
+</ol>
+<h3>調校或新增深膚色白平衡目標（Dark Skin WB Target）觸發條件</h3>
+<p>若 AWB 人臉輔助所計算出的深膚色白平衡目標點不夠理想，請使用此程序微調目標值。請參閱「FA SA 估算膚色色溫（CCT）」中的範例。例如，若整體深膚色偏紅，請調降 WB 紅色目標值。</p>
+<ol>
+<li>開啟專案並按一下 <strong>AWB</strong> 分頁。</li>
+<li>在 <strong>List View</strong> 分頁中，選取 <strong>Face Assist AWB</strong>。</li>
+<li>在 <strong>Modules</strong> 方塊中，選取 <strong>Dark Skin WB Target</strong>。</li>
+<li>在 <strong>Trigger Tuning</strong> 區塊中，確認第一層觸發為 <code>Lux Idx</code>，第二層觸發為 <code>CCT</code>。</li>
+<li>如下圖所示，按一下第一個觸發範圍旁的箭頭以展開完整數值。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/379_zmm1520969445867.png" alt="zmm1520969445867" loading="lazy">
+</figure>
+<ol start="6">
+<li>若要編輯亮度指數範圍，請在第一欄中連按兩下括號內的項目。更新亮度指數的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+<li>若要編輯 CCT 範圍，請在第二欄中連按兩下括號內的項目。更新 CCT 的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+<li>若要編輯紅／藍白平衡核心資料，請在第三欄中連按兩下括號內的項目。更新此觸發條件的紅／藍資料值，然後在方塊外按一下以儲存變更。<blockquote>
+<p>注意：請依偏好微調白平衡目標。例如，若整體深膚色偏紅，可嘗試降低 WB r gain 目標值。</p>
+</blockquote>
+</li>
+<li>若要新增更多觸發條件，請使用 <strong>Add above</strong> 或 <strong>Add below</strong> 按鈕新增空白觸發列。重複前三個步驟以設定觸發範圍與對應的核心資料。</li>
+<li>按一下 <strong>File</strong> &gt; <strong>Save To Project</strong> 以儲存變更。</li>
+</ol>
+<h3>調校或新增 Confidence Level 1 觸發條件</h3>
+<p>請使用此程序微調決定人臉輔助 <code>Confidence Level 1</code> 數值的觸發條件。</p>
+<ol>
+<li>開啟專案並按一下 <strong>AWB</strong> 分頁。</li>
+<li>在 <strong>List View</strong> 分頁中，選取 <strong>Face Assist AWB</strong>。</li>
+<li>在 <strong>Confidence Levels</strong> 方塊中，選取 <strong>Level 1</strong>。</li>
+<li>在 <strong>Trigger Tuning</strong> 區塊中，確認第一層觸發為 <code>Lux Idx</code>，第二層觸發為 <code>Face Stats Count Ratio</code>。</li>
+<li>如下圖所示，按一下第一個觸發範圍旁的箭頭以展開完整數值。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/383_ukt1520969447099.png" alt="ukt1520969447099" loading="lazy">
+</figure>
+<ol start="6">
+<li>若要編輯亮度指數範圍，請在第一欄中連按兩下括號內的項目。更新亮度指數的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+<li>若要編輯統計資料數量比例範圍，請在第二欄中連按兩下括號內的項目。更新比例的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+<li>若要編輯信心水準，請在第三欄中連按兩下括號內的項目。更新此觸發條件的信心數值，然後在方塊外按一下以儲存變更。</li>
+<li>若要新增更多觸發條件，請使用 <strong>Add above</strong> 或 <strong>Add below</strong> 按鈕新增空白觸發列。重複前三個步驟以設定觸發範圍與對應的核心資料。</li>
+<li>按一下 <strong>File</strong> &gt; <strong>Save To Project</strong> 以儲存變更。</li>
+</ol>
+<h3>調校或新增 Confidence Level 2 觸發條件</h3>
+<p>請使用此程序微調決定人臉輔助 <code>Confidence Level 2</code> 數值的觸發條件。</p>
+<ol>
+<li>開啟專案並按一下 <strong>AWB</strong> 分頁。</li>
+<li>在 <strong>List View</strong> 分頁中，選取 <strong>Face Assist AWB</strong>。</li>
+<li>在 <strong>Confidence Levels</strong> 方塊中，選取 <strong>Level 2</strong>。</li>
+<li>在 <strong>Trigger Tuning</strong> 區塊中，確認第一層觸發為 <code>CCT</code>，第二層觸發為 <code>Face Stats Count Ratio</code>。</li>
+<li>如下圖所示，按一下第一個觸發範圍旁的箭頭以展開完整數值。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/384_qeq1520969446475.png" alt="qeq1520969446475" loading="lazy">
+</figure>
+<ol start="6">
+<li>若要編輯 CCT 範圍，請在第一欄中連按兩下括號內的項目。更新 CCT 的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+<li>若要編輯統計資料數量比例範圍，請在第二欄中連按兩下括號內的項目。更新比例的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+<li>若要編輯信心水準，請在第三欄中連按兩下括號內的項目。更新此觸發條件的信心數值，然後在方塊外按一下以儲存變更。</li>
+<li>若要新增更多觸發條件，請使用 <strong>Add above</strong> 或 <strong>Add below</strong> 按鈕新增空白觸發列。重複前三個步驟以設定觸發範圍與對應的核心資料。</li>
+<li>按一下 <strong>File</strong> &gt; <strong>Save To Project</strong> 以儲存變更。</li>
+</ol>
+<h3>調校或新增 Interpolation Weight 1 觸發條件</h3>
+<p>請使用此程序微調決定 <code>Skin Type Interpolation Weight 1</code> 數值的觸發條件。</p>
+<ol>
+<li>開啟專案並按一下 <strong>AWB</strong> 分頁。</li>
+<li>在 <strong>List View</strong> 分頁中，選取 <strong>Face Assist AWB</strong>。</li>
+<li>在 <strong>Skin Type Interpolation Weights</strong> 方塊中，選取 <strong>Interpolation Weight 1</strong>。</li>
+<li>在 <strong>Trigger Tuning</strong> 區塊中，確認第一層觸發為 <code>Lux Index</code>，第二層觸發為 <code>Skin Type Distance Ratio</code>。</li>
+<li>如下圖所示，按一下第一個觸發範圍旁的箭頭以展開完整數值。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/385_hbh1520978275669.png" alt="hbh1520978275669" loading="lazy">
+</figure>
+<ol start="6">
+<li>若要編輯亮度指數範圍，請在第一欄中連按兩下括號內的項目。更新亮度指數的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+<li>若要編輯膚色類型距離比例範圍，請在第二欄中連按兩下括號內的項目。更新比例的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+<li>若要編輯內插權重，請在第三欄中連按兩下括號內的項目。更新此觸發條件的權重值，然後在方塊外按一下以儲存變更。</li>
+<li>若要新增更多觸發條件，請使用 <strong>Add above</strong> 或 <strong>Add below</strong> 按鈕新增空白觸發列。重複前三個步驟以設定觸發範圍與對應的核心資料。</li>
+<li>按一下 <strong>File</strong> &gt; <strong>Save To Project</strong> 以儲存變更。</li>
+</ol>
+<h3>調校或新增 Interpolation Weight 2 觸發條件</h3>
+<p>請使用此程序微調決定 <code>Skin Type Interpolation Weight 2</code> 數值的觸發條件。</p>
+<ol>
+<li>開啟專案並按一下 <strong>AWB</strong> 分頁。</li>
+<li>在 <strong>List View</strong> 分頁中，選取 <strong>Face Assist AWB</strong>。</li>
+<li>在 <strong>Skin Type Interpolation Weights</strong> 方塊中，選取 <strong>Interpolation Weight 2</strong>。</li>
+<li>在 <strong>Trigger Tuning</strong> 區塊中，確認第一層觸發為 <code>Lux Index</code>，第二層觸發為 <code>CCT</code>。</li>
+<li>如下圖所示，按一下第一個觸發範圍旁的箭頭以展開完整數值。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/386_hxj1520978275092.png" alt="hxj1520978275092" loading="lazy">
+</figure>
+<ol start="6">
+<li>若要編輯亮度指數範圍，請在第一欄中連按兩下括號內的項目。更新亮度指數的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+<li>若要編輯 CCT 範圍，請在第二欄中連按兩下括號內的項目。更新 CCT 的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+<li>若要編輯內插權重，請在第三欄中連按兩下括號內的項目。更新此觸發條件的權重值，然後在方塊外按一下以儲存變更。</li>
+<li>若要新增更多觸發條件，請使用 <strong>Add above</strong> 或 <strong>Add below</strong> 按鈕新增空白觸發列。重複前三個步驟以設定觸發範圍與對應的核心資料。</li>
+<li>按一下 <strong>File</strong> &gt; <strong>Save To Project</strong> 以儲存變更。</li>
+</ol>
+<h3>調校或新增 Interpolation Weight 3 觸發條件</h3>
+<p>請使用此程序微調決定 <code>Skin Type Interpolation Weight 3</code> 數值的觸發條件。</p>
+<ol>
+<li>開啟專案並按一下 <strong>AWB</strong> 分頁。</li>
+<li>在 <strong>List View</strong> 分頁中，選取 <strong>Face Assist AWB</strong>。</li>
+<li>在 <strong>Skin Type Interpolation Weights</strong> 方塊中，選取 <strong>Interpolation Weight 3</strong>。</li>
+<li>在 <strong>Trigger Tuning</strong> 區塊中，確認第一層觸發為 <code>Lux Index</code>，第二層觸發為 <code>CCT</code>。</li>
+<li>如下圖所示，按一下第一個觸發範圍旁的箭頭以展開完整數值。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/387_rao1520978272893.png" alt="rao1520978272893" loading="lazy">
+</figure>
+<ol start="6">
+<li>若要編輯亮度指數範圍，請在第一欄中連按兩下括號內的項目。更新亮度指數的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+<li>若要編輯 CCT 範圍，請在第二欄中連按兩下括號內的項目。更新 CCT 的起始與結束值，然後在方塊外按一下以儲存變更。</li>
+<li>若要編輯內插權重，請在第三欄中連按兩下括號內的項目。更新此觸發條件的權重值，然後在方塊外按一下以儲存變更。</li>
+<li>若要新增更多觸發條件，請使用 <strong>Add above</strong> 或 <strong>Add below</strong> 按鈕新增空白觸發列。重複前三個步驟以設定觸發範圍與對應的核心資料。</li>
+<li>按一下 <strong>File</strong> &gt; <strong>Save To Project</strong> 以儲存變更。</li>
+</ol>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./33_AWB_SA_Generalized.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">33. [AWB] AWB 通用場景分析器（Generalized SA）調校</span>
+    <span class="article-pager__desc">AWB 通用場景分析器（Generalized SA）調校</span>
+  </a>
+  <a href="./35_AWB_LED_Flash.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">35. [AWB] AWB LED 閃光燈白平衡調校</span>
+    <span class="article-pager__desc">AWB LED 閃光燈白平衡調校</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>40. [AWB] AWB 雙鏡頭同步（Dual Camera Sync）調校與除錯 — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">3A 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">40. [AWB] AWB 雙鏡頭同步（Dual Camera Sync）調校與除錯</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>40. [AWB] AWB 雙鏡頭同步（Dual Camera Sync）調校與除錯</h1>
+<ul>
+<li><strong>所屬模組</strong>：<code>AWB</code>（Qualcomm Camera 3A 7.0）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>AWB 雙鏡頭同步（Dual Camera Sync）概念</li>
+<li>AWB 雙鏡頭同步參數</li>
+<li>AWB 雙鏡頭同步之 Weight FCM 參數</li>
+<li>AWB 雙鏡頭同步之離群距離（Outlier Distance）參數</li>
+<li>AWB 雙鏡頭同步之自訂參考點（Custom Reference Point）參數</li>
+<li>AWB 雙鏡頭同步之收斂速度（Convergence Speed）參數</li>
+<li>微調 AWB 雙鏡頭同步自訂參考點</li>
+<li>微調 AWB 雙鏡頭同步離群距離</li>
+<li>微調 AWB 雙鏡頭同步收斂速度</li>
+<li>微調 AWB 雙鏡頭同步 Weight FCM</li>
+<li>AWB 雙鏡頭同步除錯訊息</li>
+</ul>
+<hr />
+<h2>AWB 雙鏡頭同步（Dual Camera Sync）概念</h2>
+<p>在雙鏡頭裝置中，共有兩個相機：主相機（Master Camera）與副相機（Slave Camera）。在預覽（Preview）模式下，當變焦倍率（Zoom Ratio）達到特定預設值（例如 2X 變焦倍率）時，主相機的運作程序會關閉，並開啟副相機的運作程序。</p>
+<p>當副相機啟動時，需要一些時間才能取得精確的 AWB 增益。因此，在最初的數個影格中，雙鏡頭同步流程會根據主相機的 AWB 增益來估測副相機的 AWB 增益，使相機程序能夠從主相機無縫切換至副相機，而不產生色偏或跳動瑕疵。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/436_icm1518050234379.svg" alt="icm1518050234379" loading="lazy">
+</figure>
+<p>為了在相機程序由主相機切換時估測副相機的第一幀 AWB 增益與色溫（CCT），雙鏡頭同步針對廣角加望遠（Wide + Tele）雙鏡頭配置支援混合同步模式（Hybrid Sync Mode）。</p>
+<h3>固定色彩匹配（Fixed Color Matching，FCM）</h3>
+<p>FCM 利用主相機與副相機在 R/G–B/G 色彩空間中的幾何線性關係。FCM 假設 AWB 決策點可以透過相對於參考點的幾何關係來表示。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/437_lby1518050416460.svg" alt="lby1518050416460" loading="lazy">
+</figure>
+<p>FCM 處理包含三個步驟：</p>
+<ol>
+<li>給定主相機的主決策點（Master Decision Point），找出最接近該主決策點的兩個參考點。</li>
+<li>利用主相機的這兩個最近參考點以及副相機對應的參考點，計算出轉換關係（Transformation）。</li>
+<li>使用計算出的轉換關係，將主相機的主決策點轉換至副相機空間。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/438_cah1518050457409.svg" alt="cah1518050457409" loading="lazy">
+</figure>
+<p>透過 FCM 計算副相機初始 AWB 增益的方程式如下：</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/439_iwb1518047384162.png" alt="iwb1518047384162" loading="lazy">
+</figure>
+<p><strong>圖：（左）主相機 AWB 結果；（右）透過 FCM 產生的過渡 AWB 結果</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/440_pqf1518047243916.png" alt="pqf1518047243916" loading="lazy">
+</figure>
+<h3>灰區色彩匹配（Gray Color Matching，GCM）</h3>
+<p>GCM 處理使用來自於主相機與副相機的 GCM R/G、B/G 比例。GCM 假設主相機與副相機在 GCM 中心點（即加權樣本平均值）周圍具有相似的統計分布。透過 GCM 計算副相機初始 AWB 增益的方程式如下：</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/441_jdm1518047325209.png" alt="jdm1518047325209" loading="lazy">
+</figure>
+<p>GCM 處理包含三個步驟：</p>
+<ol>
+<li>使用估測出的轉換關係轉換主相機的 GCM 中心點。</li>
+<li>在由 GCM 離群距離（GCM Outlier Distance）參數定義的 GCM 區域內收集統計資料。GCM 離群距離由主相機定義並傳遞給副相機。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/442_khy1518050369255.svg" alt="khy1518050369255" loading="lazy">
+</figure>
+<ol start="3">
+<li>從 GCM 區域中，分別計算主相機與副相機的以下三個數值：</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/443_scb1518047291606.png" alt="scb1518047291606" loading="lazy">
+</figure>
+<p>如下圖所示，GCM 僅考量 GCM 區域內的灰色統計資料。</p>
+<p><strong>圖：（左）主相機 AWB 結果；（右）透過 GCM 產生的過渡 AWB 結果</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/444_str1518050142484.svg" alt="str1518050142484" loading="lazy">
+</figure>
+<h3>混合色彩匹配（Hybrid Color Matching，HCM）</h3>
+<p>HCM 同時使用來自 FCM 與 GCM 的輸出，以彌補 FCM 與 GCM 各自的限制。</p>
+<ul>
+<li>如果兩個相機的光譜響應（Spectral Response）相似，FCM 是以較低運算資源進行物理映射的最佳選擇。反之，如果兩個相機的光譜響應差異很大，可能會導致不正確的轉換結果。由於僅使用少數參考點將主決策點與主 GCM 中心點轉換為副決策點與副 GCM 中心點，某些特定光源條件下的特性可能會與參考點有所不同。</li>
+<li>在許多場景下，GCM 通常能產生比 FCM 更好的結果；然而，若 GCM 區域內沒有足夠的統計資料，結果可能會不可靠。</li>
+</ul>
+<p>HCM 透過對 FCM 與 GCM 的輸出進行插值來運作，其插值比例由 <code>luxIdx</code>、<code>CCT</code> 與 <code>gcmNumRatio</code> 共同決定。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/445_npw1518050451949.svg" alt="npw1518050451949" loading="lazy">
+</figure>
+<hr />
+<h2>AWB 雙鏡頭同步參數</h2>
+<p><strong>表：AWB 雙鏡頭同步調校參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱</th>
+<th>說明</th>
+<th>調校選項與技巧</th>
+<th>出廠預設值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Enable Flag</td>
+<td>啟用／停用從主相機到副相機的 AWB 平順過渡功能。</td>
+<td>若裝置具備雙鏡頭，應啟用此項目。</td>
+<td>1<br>範圍：0 與 1</td>
+</tr>
+<tr>
+<td>Mode Selection</td>
+<td>決定啟動副相機預覽 AWB 的方法。</td>
+<td><code>[ON]</code> = 在雙鏡頭同步期間，使用雙鏡頭同步 AWB 結果啟動副相機預覽<br><code>[OFF]</code> = 在雙鏡頭同步期間，使用副相機自身取得的 AWB 結果啟動副相機預覽</td>
+<td>ON<br>範圍：OFF 與 ON</td>
+</tr>
+<tr>
+<td>Conv Speed</td>
+<td>用於決定混合過渡 AWB 結果與副相機 AWB 結果的比例。</td>
+<td>若需較慢的收斂速度，請使用較小的數值；若需較快的收斂速度，請使用較大的數值。</td>
+<td>0.1<br>範圍：[0.0, 1.0]</td>
+</tr>
+<tr>
+<td>Ref Pt Selection</td>
+<td>控制要使用一般參考點或自訂參考點，將主決策點與主 GCM 中心點轉換為副決策點與副 GCM 中心點。</td>
+<td><code>[UseBoth]</code> = 同時使用一般參考點與自訂參考點<br><code>[UseRefPtOnly]</code> = 僅使用一般參考點<br><code>[UseCustRefPtOnly]</code> = 僅使用自訂參考點</td>
+<td>UseBoth</td>
+</tr>
+<tr>
+<td>Custom Ref Pt: Lux Threshold</td>
+<td>用於區分戶外（Outdoor）與室內（Indoor）環境。</td>
+<td>比較戶外的最大 <code>luxIdx</code> 與室內的最小 <code>luxIdx</code>，並視需要微調此值。</td>
+<td>indoor index - 100</td>
+</tr>
+<tr>
+<td>Custom Ref Pt: Lux Range</td>
+<td>藉由比較鏡頭切換當時的 Lux Index 與目前的 Lux Index，判斷場景是否已改變。</td>
+<td>當戶外與室內邊界處因選用不同參考點而產生影像色差時，請微調此值。</td>
+<td>1.1f</td>
+</tr>
+<tr>
+<td>Custom Ref Pt: Ref Pt: Condition</td>
+<td>指定啟用此自訂參考點的光源條件。</td>
+<td><code>AllCondition</code>、<code>Outdoor</code>、<code>Indoor</code></td>
+<td>AllCondition</td>
+</tr>
+<tr>
+<td>Custom Ref Pt: Ref Pt: Cal Factor</td>
+<td>此自訂參考點的校正索引（Calibration Index）。可依據該自訂參考點所對應的光源條件調整此係數。</td>
+<td>校正係數值對應如下：<br>1 = D75<br>2 = D65<br>3 = D50<br>4 = CW<br>6 = TL84<br>7 = A<br>8 = H</td>
+<td>3 (D50)</td>
+</tr>
+<tr>
+<td>Custom Ref Pt: Ref Pt: Point (Rg, Bg)</td>
+<td>自訂參考點的座標（rg、bg 比例）。</td>
+<td></td>
+<td>0.0f, 0.0f</td>
+</tr>
+<tr>
+<td>Outlier Distance 1st Trigger Level (Lux Index) Start/End</td>
+<td>觸發範圍的 Lux Index 起始與結束值。</td>
+<td></td>
+<td>[0, 999]</td>
+</tr>
+<tr>
+<td>Outlier Distance 2nd Trigger Level (CCT) Start/End</td>
+<td>觸發範圍的 CCT 起始與結束值。</td>
+<td></td>
+<td>[0, 12000]</td>
+</tr>
+<tr>
+<td>Outlier Distance data (gcmOutlierDistance)</td>
+<td>適用於該觸發範圍的離群距離，用於設定收集 GCM 統計資料的 GCM 區域。</td>
+<td></td>
+<td>由公式計算得出。</td>
+</tr>
+<tr>
+<td>Weight FCM 1st Trigger Level (Lux Index) Start/End</td>
+<td>觸發範圍的 Lux Index 起始與結束值。</td>
+<td></td>
+<td>[0, 999]</td>
+</tr>
+<tr>
+<td>Weight FCM 2nd Trigger Level (CCT) Start/End</td>
+<td>觸發範圍的 CCT 起始與結束值。</td>
+<td></td>
+<td>[0, 12000]</td>
+</tr>
+<tr>
+<td>Weight FCM 3rd Trigger Level (gcmNumRatio) Start/End</td>
+<td>觸發範圍的 <code>gcmNumRatio</code> 起始與結束值。</td>
+<td></td>
+<td>[0, 0.03] (Weight FCM=1)<br>[0.06, 1.0] (Weight FCM=0)</td>
+</tr>
+<tr>
+<td>Weight FCM data (Weight FCM)</td>
+<td>適用於該觸發範圍的 FCM 權重，用於在 HCM 中混合 GCM 與 FCM 結果。</td>
+<td></td>
+<td>1（對應 <code>gcmNumRatio</code> 觸發 0 – 0.03）<br>0（對應 <code>gcmNumRatio</code> 觸發 0.06 – 1.0）</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
+<h2>AWB 雙鏡頭同步之 Weight FCM 參數</h2>
+<p>Weight FCM 參數用於決定在 HCM 模式下混合 GCM 與 FCM 的比例。</p>
+<p>一般而言建議優先使用 GCM。因為 GCM 是比較主相機與副相機在 GCM 區域內灰色統計資料的平均比例，不像 FCM 使用固定目標點，因此較不容易誤判；此外，GCM 對於模組間個體差異（Module-to-Module Deviation）的抵抗能力也比 FCM 更強。</p>
+<p>然而，當 <code>gcmNumRatio</code> 偏低時，GCM 的結果並不可靠，此時建議改用 FCM。為達此目的，請在 <code>gcmNumRatio</code> 偏低時調高 <code>Weight FCM</code>，如下列範例所示。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/446_sne1518047296660.png" alt="sne1518047296660" loading="lazy">
+</figure>
+<hr />
+<h2>AWB 雙鏡頭同步之離群距離（Outlier Distance）參數</h2>
+<p>離群距離（Outlier Distance）參數用於設定收集 GCM 統計資料的 GCM 區域範圍。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/447_nro1518050460794.svg" alt="nro1518050460794" loading="lazy">
+</figure>
+<p>建議使用 <code>gcmOutlierDistance</code> 的預設值。若必須進行調整，請使用灰卡（Gray Chart）影像並根據 Lux ID 與 CCT 進行微調。為了將模組間個體差異所引起的瑕疵降至最低，請保留足夠的距離裕度（Distance Margin）。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/448_hsi1518050491354.svg" alt="hsi1518050491354" loading="lazy">
+</figure>
+<p>預設的 <code>gcmOutlierDistance</code> 由下列公式計算得出：</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/449_pre1518047340934.png" alt="pre1518047340934" loading="lazy">
+</figure>
+<p>請使用離群距離參數，以目前的 Lux ID 與 CCT 建立雙層級觸發（Two-Level Trigger），為特定範圍指派對應的 <code>gcmOutlierDistance</code> 數值。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/450_dxj1518047278049.png" alt="dxj1518047278049" loading="lazy">
+</figure>
+<hr />
+<h2>AWB 雙鏡頭同步之自訂參考點（Custom Reference Point）參數</h2>
+<p>參考點調校對於將主決策點與主 GCM 中心點轉換至副相機非常重要。若使用一般參考點（Regular Reference Points）進行轉換的效果需要改善，您可以新增自訂參考點，以分別正確地將主決策點與主 GCM 中心點轉換為副決策點與副 GCM 中心點。</p>
+<p>自訂參考點的處理行為如下：</p>
+<ul>
+<li>若自訂參考點的 <code>condition</code> 為 <code>AllCondition</code>，則此自訂參考點在所有亮度條件下皆會啟用。</li>
+<li>若自訂參考點的 <code>condition</code> 為 <code>Outdoor</code>，則此自訂參考點僅在目前 <code>luxIdx</code> 小於 <code>Lux threshold</code> 時啟用。</li>
+<li>若自訂參考點的 <code>condition</code> 為 <code>Indoor</code>，則此自訂參考點僅在目前 Lux Index 大於或等於 <code>Lux threshold</code> 時啟用。</li>
+<li>若目前 Lux Index 落於允許的 <code>LuxRange</code> 內，流程會假設場景並未改變，因此會沿用先前主相機所設定的自訂參考點，將主決策點與主 GCM 中心點轉換為副決策點與副 GCM 中心點。</li>
+</ul>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/451_tcn1518047234775.png" alt="tcn1518047234775" loading="lazy">
+</figure>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/452_ryp1518050459453.svg" alt="ryp1518050459453" loading="lazy">
+</figure>
+<p>一般的 AWB 參考點通常是使用標準燈箱（例如 SpectraLight III）的標準光源所量測。若使用一般參考點在戶外環境下得到的 GCM 或 FCM 結果不準確，可能是因為主相機或副相機對太陽光與標準光源（如 D75、D65 與 D50）的光譜響應並非線性關係。在此情況下，請將 <code>Ref Pt Selection</code> 設為 <code>UseCustRefPtOnly</code>，並依照下表建立自訂參考點。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參考點</th>
+<th>條件（Condition）</th>
+<th>座標點來源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Indoor high</td>
+<td>Indoor</td>
+<td>此點來自自訂參考點。</td>
+</tr>
+<tr>
+<td>Indoor D75</td>
+<td>Indoor</td>
+<td>此點來自自訂參考點。</td>
+</tr>
+<tr>
+<td>Indoor D65</td>
+<td>Indoor</td>
+<td>此點來自自訂參考點。</td>
+</tr>
+<tr>
+<td>Indoor D50</td>
+<td>Indoor</td>
+<td>此點來自自訂參考點。</td>
+</tr>
+<tr>
+<td>Outdoor high</td>
+<td>Outdoor</td>
+<td>依據戶外 D65 與戶外 D50 計算此點。</td>
+</tr>
+<tr>
+<td>Outdoor D75</td>
+<td>Outdoor</td>
+<td>在戶外 D75 環境下使用灰卡（Gray Patch）量測此點。</td>
+</tr>
+<tr>
+<td>Outdoor D65</td>
+<td>Outdoor</td>
+<td>在戶外 D65 環境下使用灰卡量測此點。</td>
+</tr>
+<tr>
+<td>Outdoor D50</td>
+<td>Outdoor</td>
+<td>在戶外 D50 環境下使用灰卡量測此點。</td>
+</tr>
+<tr>
+<td>CW</td>
+<td>All conditions</td>
+<td>此點來自自訂參考點。</td>
+</tr>
+<tr>
+<td>F</td>
+<td>All conditions</td>
+<td>此點來自自訂參考點。</td>
+</tr>
+<tr>
+<td>TL84</td>
+<td>All conditions</td>
+<td>此點來自自訂參考點。</td>
+</tr>
+<tr>
+<td>A</td>
+<td>All conditions</td>
+<td>此點來自自訂參考點。</td>
+</tr>
+<tr>
+<td>H</td>
+<td>All conditions</td>
+<td>此點來自自訂參考點。</td>
+</tr>
+<tr>
+<td>Low</td>
+<td>All conditions</td>
+<td>此點來自自訂參考點。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>下圖展示針對室內與戶外使用不同參考點集合的範例。被圈選的點代表當某特定光源下的過渡 AWB 結果不理想時，如何為該光源新增額外的自訂參考點。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/453_iiu1518050349240.svg" alt="iiu1518050349240" loading="lazy">
+</figure>
+<hr />
+<h2>AWB 雙鏡頭同步之收斂速度（Convergence Speed）參數</h2>
+<p>如果在鏡頭切換過渡期間出現不正確的 AWB 結果，於下一個影格直接使用副相機的 AWB 結果將會造成色調不一致。收斂速度（Convergence Speed）可藉由在連續影格間混合 AWB 結果來降低這種不一致性。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/454_qpc1518050462838.svg" alt="qpc1518050462838" loading="lazy">
+</figure>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/455_fvi1518419125304.svg" alt="fvi1518419125304" loading="lazy">
+</figure>
+<p>下列方程式顯示如何使用收斂速度來混合 AWB 結果。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/456_lzr1518117375794.png" alt="lzr1518117375794" loading="lazy">
+</figure>
+<hr />
+<h2>微調 AWB 雙鏡頭同步自訂參考點</h2>
+<p><strong>前置條件</strong>：在各自的 Chromatix 專案中完成每個相機的 AWB 初始調校程序。在 AWB 初始調校時，請務必在相同的光源條件下量測兩個相機的一般參考點。</p>
+<h3>微調自訂參考點</h3>
+<ol>
+<li>開啟專案並點選 <strong>AWB</strong> 頁籤。</li>
+<li>在 <strong>Parameter Editor</strong> 中，瀏覽至 <strong>3A</strong> &gt; <strong>AWB</strong> &gt; <strong>Dual Cam Sync (V1)</strong> &gt; <strong>Custom Ref Pt</strong> 以檢視現有的參考點，並判斷需要新增哪些參考點或修改哪些數值。</li>
+<li>若要新增自訂參考點，請執行以下步驟：</li>
+<li>在左側窗格中，瀏覽至 <strong>3A</strong> &gt; <strong>AWB</strong> &gt; <strong>Dual Cam Sync (V1)</strong> &gt; <strong>Custom Ref Pt</strong> 並選取 <strong>Ref Point</strong>。</li>
+<li>在右側窗格中，點選您想在其下方新增自訂參考點結構之列旁的加號（<strong>+</strong>）（例如：點選 <code>Ref Pt [0]</code> 旁的 <strong>+</strong> 以建立 <code>Ref Pt [1]</code>）。依需求新增所需數量的參考點結構。</li>
+<li>在每個新增的 <code>Ref Pt</code> 結構列中，點選 <strong>Value</strong> 欄位的點狀按鈕，以設定 <strong>Condition</strong>、<strong>Cal Factor</strong> 與 <strong>Point</strong> 數值。對您新增的每一個參考點結構重複此操作。</li>
+<li>若要更新現有的自訂參考點，請瀏覽至 <strong>3A</strong> &gt; <strong>AWB</strong> &gt; <strong>Dual Cam Sync (V1)</strong> &gt; <strong>Custom Ref Pt</strong> 並選取 <strong>Ref Point[x]</strong>，依需求調整 <strong>Condition</strong>、<strong>Cal Factor</strong> 與 <strong>Point</strong> 數值。</li>
+<li>若要刪除現有的自訂參考點，請瀏覽至 <strong>3A</strong> &gt; <strong>AWB</strong> &gt; <strong>Dual Cam Sync (V1)</strong> &gt; <strong>Custom Ref Pt</strong> &gt; <strong>Ref Pt</strong>，並點選要刪除之現有參考點旁的減號（<strong>-</strong>）。</li>
+<li>點選 <strong>File</strong> &gt; <strong>Save to project</strong>。</li>
+</ol>
+<blockquote>
+<p>注意：雙鏡頭同步處理會同時參考兩個相機中的 <code>dualcamSyncV1.xml</code> 檔案。若需要在兩個相機的 <code>dualcamSyncV1.xml</code> 檔案中新增自訂參考點，請依照以下順序操作：在相同的光源條件下使用兩個相機拍攝灰卡；從各相機的灰卡影像中取得 rg、bg 比例（可參考 sgw 的 rg、bg）；將 A(rg, bg) 加入 Camera I 的 <code>dualcamSyncV1.xml</code> 中作為 <code>custRefPt[x]</code>；將 B(rg, bg) 加入 Camera II 的 <code>dualcamSyncV1.xml</code> 中作為 <code>custRefPt[x]</code>。注意：兩個相機中的陣列順序 <code>[x]</code> 必須完全一致。</p>
+</blockquote>
+<hr />
+<h2>微調 AWB 雙鏡頭同步離群距離</h2>
+<p><strong>前置條件</strong>：在各自的 Chromatix 專案中完成每個相機的 AWB 初始調校程序。在 AWB 初始調校時，請務必在相同的光源條件下量測兩個相機的一般參考點。</p>
+<h3>微調 GCM 離群距離</h3>
+<ol>
+<li>開啟專案並點選 <strong>AWB</strong> 頁籤。</li>
+<li>在 <strong>Parameter Editor</strong> 中，瀏覽至 <strong>3A</strong> &gt; <strong>AWB</strong> &gt; <strong>Dual Cam Sync (V1)</strong> &gt; <strong>Outlier Distance</strong> 以檢視現有的離群距離配置，並判斷需要新增哪些觸發結構或修改哪些數值。</li>
+<li>若要新增第一層級（<code>LuxIdx</code>）觸發範圍，請執行以下步驟：</li>
+<li>在左側窗格中，瀏覽至 <strong>3A</strong> &gt; <strong>AWB</strong> &gt; <strong>Dual Cam Sync (V1)</strong> &gt; <strong>Outlier Distance</strong> 並選取 <strong>Trigger</strong>。</li>
+<li>在右側窗格中，點選您想在其下方新增空白觸發結構之列旁的加號（<strong>+</strong>）（例如：點選 <code>Trigger [0]</code> 旁的 <strong>+</strong> 以建立 <code>Trigger [1]</code>）。依需求新增所需數量的第一層級觸發結構。</li>
+<li>在每個新增的 <code>LuxIdx</code> 觸發結構列中，點選 <strong>Value</strong> 欄位的點狀按鈕，以設定 <code>LuxIdx</code> 的 <strong>Start/End</strong> 數值。對每一個新增的第一層級結構重複此步驟。針對每一個第一層級（<code>LuxIdx</code>）觸發，系統會自動建立一個第二層級（<code>CCT</code>）觸發結構。</li>
+<li>依照下列步驟配置新的第二層級（<code>CCT</code>）觸發條件：</li>
+<li>在左側窗格中，瀏覽至 <strong>3A</strong> &gt; <strong>AWB</strong> &gt; <strong>Dual Cam Sync (V1)</strong> &gt; <strong>Outlier Distance</strong> &gt; <strong>Trigger[x]</strong> 並選取 <strong>Trigger</strong>。</li>
+<li>若要在相同的 <code>LuxIdx</code> 範圍內新增額外的第二層級（<code>CCT</code>）觸發，請在右側窗格點選您想在其下方新增空白觸發結構之列旁的加號（<strong>+</strong>）（例如：點選 <code>Trigger [0]</code> 旁的 <strong>+</strong> 以建立 <code>Trigger [1]</code>）。依需求新增所需數量的第二層級觸發結構。</li>
+<li>在右側窗格中，點選 <strong>Trigger Pt</strong> 列之 <strong>Value</strong> 欄位的點狀按鈕，為您新增的每個第二層級結構設定 CCT 的 <strong>Start/End</strong> 數值。針對每一個第二層級（<code>CCT</code>）觸發，系統會建立一個離群距離資料欄位。</li>
+<li>依照下列步驟配置與第二層級觸發關聯的 GCM 離群距離數值：</li>
+<li>在左側窗格中，瀏覽至 <strong>3A</strong> &gt; <strong>AWB</strong> &gt; <strong>Dual Cam Sync (V1)</strong> &gt; <strong>Outlier Distance</strong> &gt; <strong>Trigger[x]</strong> &gt; <strong>Trigger[x]</strong>。</li>
+<li>在右側窗格中，點選 <strong>Trigger</strong> 列之 <strong>Value</strong> 欄位的點狀按鈕，並輸入 GCM 離群距離數值。</li>
+<li>若要更新現有的觸發配置，請瀏覽至 <strong>3A</strong> &gt; <strong>AWB</strong> &gt; <strong>Dual Cam Sync (V1)</strong> &gt; <strong>Outlier Distance</strong> 並執行以下操作：
+   - 若要調整 Lux Index 觸發範圍，請瀏覽至 <strong>Trigger[x]</strong> &gt; <strong>Trigger Pt (LuxID)</strong> 並進行必要修改。
+   - 若要調整 CCT 觸發範圍，請瀏覽至 <strong>Trigger[x]</strong> &gt; <strong>Trigger[x]</strong> &gt; <strong>Trigger Pt (CCT)</strong> 並進行必要修改。
+   - 若要調整離群距離數值，請瀏覽至 <strong>Trigger[x]</strong> &gt; <strong>Trigger[x]</strong> &gt; <strong>Trigger (Data)</strong> 並進行必要修改。</li>
+<li>若要刪除現有的觸發配置，請瀏覽至 <strong>3A</strong> &gt; <strong>AWB</strong> &gt; <strong>Dual Cam Sync (V1)</strong> &gt; <strong>Outlier Distance</strong> 並執行以下操作：
+   - 瀏覽至 <strong>Trigger[x]</strong> &gt; <strong>Trigger[x]</strong> 並點選減號（<strong>-</strong>）以刪除現有的 CCT 觸發。
+   - 瀏覽至 <strong>Trigger[x]</strong> 並點選減號（<strong>-</strong>）以刪除現有的 Lux Index 觸發。</li>
+<li>點選 <strong>File</strong> &gt; <strong>Save to project</strong>。</li>
+</ol>
+<hr />
+<h2>微調 AWB 雙鏡頭同步收斂速度</h2>
+<p><strong>前置條件</strong>：在各自的 Chromatix 專案中完成每個相機的 AWB 初始調校程序。在 AWB 初始調校時，請務必在相同的光源條件下量測兩個相機的一般參考點。</p>
+<h3>微調收斂速度</h3>
+<p>如果在鏡頭切換後，因為過渡 AWB 結果不準確而導致嚴重的色調突波（Color Tone Peaking），請降低收斂速度。</p>
+<ol>
+<li>在 <strong>Parameter Editor</strong> 中，瀏覽至 <strong>3A</strong> &gt; <strong>AWB</strong> &gt; <strong>Dual Cam Sync (V1)</strong> &gt; <strong>Conv Speed</strong>。</li>
+<li>在 <strong>Value</strong> 欄位中輸入新的收斂速度值。</li>
+<li>點選 <strong>File</strong> &gt; <strong>Save to project</strong>。</li>
+</ol>
+<hr />
+<h2>微調 AWB 雙鏡頭同步 Weight FCM</h2>
+<p><strong>前置條件</strong>：在各自的 Chromatix 專案中完成每個相機的 AWB 初始調校程序。在 AWB 初始調校時，請務必在相同的光源條件下量測兩個相機的一般參考點。</p>
+<h3>微調 Weight FCM</h3>
+<p>除了在 <code>gcmNumRatio</code> 偏低的情況外，建議維持預設值 <code>0</code>（以 GCM 為主）。不過，如果在特定 Lux Index 與 CCT 環境下，主相機與副相機的光譜響應非常相似而使 FCM 結果表現較佳時，適當提高 FCM 權重也是良好的實務做法。</p>
+<ol>
+<li>開啟專案並點選 <strong>AWB</strong> 頁籤。</li>
+<li>在 <strong>Parameter Editor</strong> 中，瀏覽至 <strong>3A</strong> &gt; <strong>AWB</strong> &gt; <strong>Dual Cam Sync (V1)</strong> &gt; <strong>Weight FCM</strong> 以檢視現有配置，並判斷需要新增哪些觸發結構或修改哪些數值。</li>
+<li>若要新增第一層級（<code>LuxIdx</code>）觸發範圍，請執行以下步驟：</li>
+<li>在左側窗格中，瀏覽至 <strong>3A</strong> &gt; <strong>AWB</strong> &gt; <strong>Dual Cam Sync (V1)</strong> &gt; <strong>Weight FCM</strong> 並選取 <strong>Trigger</strong>。</li>
+<li>在右側窗格中，點選您想在其下方新增空白觸發結構之列旁的加號（<strong>+</strong>）（例如：點選 <code>Trigger [0]</code> 旁的 <strong>+</strong> 以建立 <code>Trigger [1]</code>）。依需求新增所需數量的第一層級觸發結構。</li>
+<li>在每個新增的 <code>LuxIdx</code> 觸發結構列中，點選 <strong>Value</strong> 欄位的點狀按鈕，以設定 <code>LuxIdx</code> 的 <strong>Start/End</strong> 數值。對每一個新增的第一層級結構重複此步驟。針對每一個第一層級（<code>LuxIdx</code>）觸發，系統會自動建立一個第二層級（<code>CCT</code>）觸發結構。</li>
+<li>依照下列步驟配置新的第二層級（<code>CCT</code>）觸發條件：</li>
+<li>在左側窗格中，瀏覽至 <strong>3A</strong> &gt; <strong>AWB</strong> &gt; <strong>Dual Cam Sync (V1)</strong> &gt; <strong>Weight FCM</strong> &gt; <strong>Trigger[x]</strong> 並選取 <strong>Trigger</strong>。</li>
+<li>若要在相同的 <code>LuxIdx</code> 範圍內新增額外的第二層級（<code>CCT</code>）觸發，請在右側窗格點選您想在其下方新增空白觸發結構之列旁的加號（<strong>+</strong>）（例如：點選 <code>Trigger [0]</code> 旁的 <strong>+</strong> 以建立 <code>Trigger [1]</code>）。依需求新增所需數量的第二層級觸發結構。</li>
+<li>在右側窗格中，點選 <strong>Trigger Pt</strong> 列之 <strong>Value</strong> 欄位的點狀按鈕，為您新增的每個第二層級結構設定 CCT 的 <strong>Start/End</strong> 數值。針對每一個第二層級（<code>CCT</code>）觸發，系統會建立一個對應的第三層級結構欄位。</li>
+<li>依照下列步驟配置新的第三層級（<code>gcmNumRatio</code>）觸發條件：</li>
+<li>在左側窗格中，瀏覽至 <strong>3A</strong> &gt; <strong>AWB</strong> &gt; <strong>Dual Cam Sync (V1)</strong> &gt; <strong>Weight FCM</strong> &gt; <strong>Trigger[x]</strong> &gt; <strong>Trigger[x]</strong> 並選取 <strong>Trigger</strong>。</li>
+<li>若要在相同的 CCT 範圍內新增額外的第三層級（<code>gcmNumRatio</code>）觸發，請在右側窗格點選您想在其下方新增空白觸發結構之列旁的加號（<strong>+</strong>）（例如：點選 <code>Trigger [0]</code> 旁的 <strong>+</strong> 以建立 <code>Trigger [1]</code>）。依需求新增所需數量的第三層級觸發結構。</li>
+<li>在右側窗格中，點選 <strong>Trigger Pt</strong> 列之 <strong>Value</strong> 欄位的點狀按鈕，為您新增的每個第三層級結構設定 <code>gcmNumRatio</code> 的 <strong>Start/End</strong> 數值。針對每一個第三層級（<code>gcmNumRatio</code>）觸發，系統會建立一個 Weight FCM 資料欄位。</li>
+<li>依照下列步驟配置與第三層級觸發關聯的 Weight FCM 數值：</li>
+<li>在左側窗格中，瀏覽至 <strong>3A</strong> &gt; <strong>AWB</strong> &gt; <strong>Dual Cam Sync (V1)</strong> &gt; <strong>Weight FCM</strong> &gt; <strong>Trigger[x]</strong> &gt; <strong>Trigger[x]</strong> &gt; <strong>Trigger[x]</strong>。</li>
+<li>在右側窗格中，點選 <strong>Trigger</strong> 列之 <strong>Value</strong> 欄位的點狀按鈕，並輸入 Weight FCM 數值。</li>
+<li>若要更新現有的觸發配置，請瀏覽至 <strong>3A</strong> &gt; <strong>AWB</strong> &gt; <strong>Dual Cam Sync (V1)</strong> &gt; <strong>Weight FCM</strong> 並執行以下操作：
+   - 若要調整 Lux Index 觸發範圍，請瀏覽至 <strong>Trigger[x]</strong> &gt; <strong>Trigger Pt (LuxID)</strong> 並進行必要修改。
+   - 若要調整 CCT 觸發範圍，請瀏覽至 <strong>Trigger[x]</strong> &gt; <strong>Trigger[x]</strong> &gt; <strong>Trigger Pt (CCT)</strong> 並進行必要修改。
+   - 若要調整 <code>gcmNumRatio</code> 觸發範圍，請瀏覽至 <strong>Trigger[x]</strong> &gt; <strong>Trigger[x]</strong> &gt; <strong>Trigger[x]</strong> &gt; <strong>Trigger Pt (gcmNumRatio)</strong> 並進行必要修改。
+   - 若要調整 Weight FCM 數值，請瀏覽至 <strong>Trigger[x]</strong> &gt; <strong>Trigger[x]</strong> &gt; <strong>Trigger[x]</strong> &gt; <strong>Trigger (Data)</strong> 並進行必要修改。</li>
+<li>若要刪除現有的觸發配置，請瀏覽至 <strong>3A</strong> &gt; <strong>AWB</strong> &gt; <strong>Dual Cam Sync (V1)</strong> &gt; <strong>Weight FCM</strong> 並執行以下操作：
+   - 瀏覽至 <strong>Trigger[x]</strong> &gt; <strong>Trigger[x]</strong> 並點選減號（<strong>-</strong>）以刪除現有的 CCT 觸發。
+   - 瀏覽至 <strong>Trigger[x]</strong> 並點選減號（<strong>-</strong>）以刪除現有的 Lux Index 觸發。</li>
+<li>點選 <strong>File</strong> &gt; <strong>Save to project</strong>。</li>
+</ol>
+<hr />
+<h2>AWB 雙鏡頭同步除錯訊息</h2>
+<ul>
+<li>計算副相機初始增益與 CCT</li>
+<li>在日誌檔（Log File）中搜尋關鍵字 <code>GetFCMAndGCMMappedOutput</code></li>
+</ul>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/457_ydt1518047367595.png" alt="ydt1518047367595" loading="lazy">
+</figure>
+<ul>
+<li>設定副相機初始增益與 CCT</li>
+</ul>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/458_wgp1518047348235.png" alt="wgp1518047348235" loading="lazy">
+</figure>
+<ul>
+<li>在日誌檔中搜尋關鍵字 <code>HandleSetCameraInfo</code></li>
+</ul>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/459_ogk1518047240406.png" alt="ogk1518047240406" loading="lazy">
+</figure>
+<pre><code>  - 若兩個相機的角色互換，日誌中會輸出此訊息
+</code></pre>
+<ul>
+<li>在日誌檔中搜尋關鍵字 <code>SetRoleSwitch</code><ul>
+<li>當相機角色互換時，原本的副相機將成為新的主相機。<code>fixed setting</code> 日誌中的數值應與 <code>GetFCMAndGCMMappedOutput</code> 所取得的數值相同</li>
+<li>新的主相機同時會輸出 <code>Slave to Master, Update master parameters</code> 日誌訊息</li>
+</ul>
+</li>
+</ul>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./39_AWB_Triangle_Gain_Adjust.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">39. [AWB] AWB 三角增益調整（Triangle Gain Adjust）調校</span>
+    <span class="article-pager__desc">AWB 三角增益調整（Triangle Gain Adjust）調校</span>
+  </a>
+  <a href="./41_AF_Concepts_and_Overview.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">41. [AF] AF 自動對焦原理、Value Monitor 與調校總覽</span>
+    <span class="article-pager__desc">AF 自動對焦原理、Value Monitor 與調校總覽</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

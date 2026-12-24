@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>20. [BPS] HDR（高動態範圍） — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">ISP 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">20. [BPS] HDR（高動態範圍）</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>20. [BPS] HDR（高動態範圍）</h1>
+<ul>
+<li><strong>所屬階段</strong>：<code>BPS</code>（Qualcomm Spectra™ 2xx ISP）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>概念說明（Concepts） — HDR 調校概念</li>
+<li>參數說明（Parameters） — HDR 參數</li>
+<li>參數效果範例（Examples） — HDR 參數效果範例</li>
+<li>操作流程（Tuning Procedure） — 調校 HDR</li>
+</ul>
+<hr />
+<h2>概念說明（Concepts） — HDR 調校概念</h2>
+<p>具有寬廣亮度動態範圍的場景可能包含裝置無法明顯呈現的資訊，因此產出的影像可能在亮部或暗部缺乏細節。若相機感測器支援高動態範圍（HDR），則可透過合併欠曝與過曝的影像來拍攝 HDR 影像，如下所示：</p>
+<ul>
+<li>欠曝影像提供場景高光（highlights）區域的細節。</li>
+<li>過曝影像提供場景陰影（shadows）區域的細節。</li>
+</ul>
+<p>接著將這些影像重建並混合，以產生更準確重現真實場景的影像。</p>
+<p><strong>圖：（左）一般或非 HDR 影像；（右）HDR 影像</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/033_fip1508956822228.png" alt="fip1508956822228" loading="lazy">
+</figure>
+<p>HDR 處理包含兩個子模組：</p>
+<ul>
+<li><strong>HDR Recon</strong> — 交錯式 HDR（Interlaced HDR）與鋸齒狀 HDR（zigzag HDR）重建</li>
+<li><strong>HDR MAC</strong> — 動態自適應合併（Motion adaptive combination）</li>
+</ul>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/034_gqj1508957709118.png" alt="gqj1508957709118" loading="lazy">
+</figure>
+<p>此處理的輸入為 10-bit zigzag 資料，其中 T1 為較長曝光影像，T2 為較短曝光影像；輸出則為放大至完整 14-bit 範圍的 HDR Bayer 資料。</p>
+<hr />
+<h2>參數說明（Parameters） — HDR 參數</h2>
+<p>下表列出用於調校 HDR 模組的參數。這些參數的預設值適用於大多數情境，但在部分情況下可能需要調整，以達成您的特定目標。</p>
+<p><strong>表：HDR 參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th><strong>名稱</strong></th>
+<th><strong>說明</strong></th>
+<th><strong>數值範圍</strong></th>
+<th><strong>預設值</strong></th>
+<th><strong>效果</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>recon_min_factor</code>（僅限 iHDR）</td>
+<td>代表強制採用垂直邊緣方向的最小對中間係數（min to mid factor）。</td>
+<td>允許 0 至 31，但 0 至 16 具實際意義。</td>
+<td>12</td>
+<td>強制垂直方向的縮放係數：若 <code>16*d_min &gt; min_factor*d_sec_min</code>（最小值與次小值差距不夠大），則強制採用垂直邊緣方向。</td>
+</tr>
+<tr>
+<td><code>recon_flat_region_th</code>（僅限 iHDR）</td>
+<td>代表邊緣偵測中平坦區域的閾值。</td>
+<td>0 至 1023</td>
+<td>64</td>
+<td>若 <code>d_max &lt; th</code>，則將目前 2x2 像素視為平坦區域並強制採用垂直邊緣方向。</td>
+</tr>
+<tr>
+<td><code>recon_h_edge_th1</code></td>
+<td>代表邊緣切換函數的閾值 1。</td>
+<td>0 至 1023</td>
+<td>32</td>
+<td>控制邊緣切換的閾值。</td>
+</tr>
+<tr>
+<td><code>recon_h_edge_dth_log2</code></td>
+<td>水平邊緣切換函數的 <code>log2(th2-th1)</code>。</td>
+<td>4 至 8</td>
+<td>4</td>
+<td>控制軟切換（soft switching）的斜率。</td>
+</tr>
+<tr>
+<td><code>recon_motion_th1</code></td>
+<td>代表動態切換函數的閾值 1。</td>
+<td>0 至 1023</td>
+<td>512</td>
+<td>控制辨識是否存在移動（motion）的閾值。</td>
+</tr>
+<tr>
+<td><code>recon_motion_dth_log2</code></td>
+<td>動態切換函數的 <code>log2(th2-th1)</code>。</td>
+<td>4 至 8</td>
+<td>8</td>
+<td>控制動態切換的斜率。</td>
+</tr>
+<tr>
+<td><code>recon_dark_th1</code></td>
+<td>代表暗部雜訊切換函數的閾值 1。</td>
+<td>0 至 1023</td>
+<td>10</td>
+<td>控制暗部區域細節與雜訊程度的權衡。</td>
+</tr>
+<tr>
+<td><code>recon_dark_dth_log2</code></td>
+<td>暗部雜訊切換函數的 <code>log2(th2-th1)</code>。</td>
+<td>0 至 4</td>
+<td>4</td>
+<td>控制暗部切換的斜率。</td>
+</tr>
+<tr>
+<td><code>hdr_zrec_prefilt_tap0</code></td>
+<td>低通前色差濾波器（low-pass pre-color difference filter）的強度。</td>
+<td>0-63</td>
+<td>0</td>
+<td>控制濾波器消除色彩混疊（color aliasing）的強度。</td>
+</tr>
+<tr>
+<td><code>hdr_zrec_g_grad_th1</code></td>
+<td>代表綠色梯度的閾值 1。</td>
+<td>0-4095</td>
+<td>32</td>
+<td>控制進行方向性插值或雙線性插值的綠色梯度閾值。</td>
+</tr>
+<tr>
+<td><code>mac_motion0_th1</code></td>
+<td>代表 HDR MAC 中動態切換的閾值 1。</td>
+<td>0 至 1023</td>
+<td>60</td>
+<td>控制動態切換以採用較長曝光像素或較短曝光像素。</td>
+</tr>
+<tr>
+<td><code>mac_motion0_th2</code></td>
+<td>代表 HDR MAC 中動態切換的閾值 2。</td>
+<td>0 至 255</td>
+<td>24</td>
+<td></td>
+</tr>
+<tr>
+<td><code>mac_motion0_strength</code></td>
+<td>代表動態自適應強度值。</td>
+<td>0 至 16</td>
+<td>8</td>
+<td>控制移動對 T1/T2 合併的影響程度。</td>
+</tr>
+<tr>
+<td><code>mac_low_light_th1</code></td>
+<td>代表低光切換的閾值 1。</td>
+<td>0 至 16383</td>
+<td>0</td>
+<td>控制低光切換。</td>
+</tr>
+<tr>
+<td><code>mac_low_light_strength</code></td>
+<td>代表低光切換的強度值。</td>
+<td>0 至 16</td>
+<td>0</td>
+<td>控制低光對 T1/T2 合併的影響程度。</td>
+</tr>
+<tr>
+<td><code>mac_high_light_th1</code></td>
+<td>代表高光切換的閾值 1。</td>
+<td>0 至 16383</td>
+<td>232</td>
+<td>控制高光切換。</td>
+</tr>
+<tr>
+<td><code>mac_high_light_dth_log2</code></td>
+<td>代表高光切換的差值。</td>
+<td>2 至 14</td>
+<td>10</td>
+<td>控制切換函數的斜率。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：HDR 保留參數（Reserved parameters）</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th><strong>名稱</strong></th>
+<th><strong>說明</strong></th>
+<th><strong>數值範圍</strong></th>
+<th><strong>預設值</strong></th>
+<th><strong>效果</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hdr_recon_en</code></td>
+<td>設為 1 時啟用 HDR RECON 模組。</td>
+<td>0, 1</td>
+<td>0</td>
+<td>當感測器為 zzHDR 模式時應啟用此旗標。</td>
+</tr>
+<tr>
+<td><code>hdr_mac_en</code></td>
+<td>設為 1 時啟用 HDR MAC 模組。</td>
+<td>0, 1</td>
+<td>0</td>
+<td>當感測器為 zzHDR 模式時應啟用此旗標。</td>
+</tr>
+<tr>
+<td><code>hdr_msb_align</code></td>
+<td>HDR 模組的 MSB 對齊設定。</td>
+<td>0, 1</td>
+<td>1</td>
+<td>zzHDR 預設採用 MSB 對齊。</td>
+</tr>
+<tr>
+<td><code>hdr_zrec_g_grad_dth_log2</code></td>
+<td>綠色插值切換函數的 <code>log2(th2-th1)</code>。</td>
+<td>0 至 12</td>
+<td>5</td>
+<td>控制柔和綠色插值切換的斜率。</td>
+</tr>
+<tr>
+<td><code>hdr_zrec_rb_grad_dth_log2</code></td>
+<td>紅／藍色插值切換函數的 <code>log2(th2-th1)</code>。</td>
+<td>0 至 12</td>
+<td>5</td>
+<td>控制柔和紅／藍色插值切換的斜率。</td>
+</tr>
+<tr>
+<td><code>recon_edge_lpf_tap0</code>（僅限 iHDR）</td>
+<td>邊緣偵測前套用的低通濾波器 Tap0 數值。</td>
+<td>0 至 5</td>
+<td>3</td>
+<td></td>
+</tr>
+<tr>
+<td><code>mac_motion_dilation</code></td>
+<td>動態膨脹最大值濾波器（motion dilation max filter）的大小，5 代表 -5 至 5，即 11-tap 濾波器。</td>
+<td>0 至 5</td>
+<td>5</td>
+<td>控制膨脹（動態遮罩 motion mask）的大小。</td>
+</tr>
+<tr>
+<td><code>mac_motion0_dt0</code></td>
+<td>避免除以零的參數。</td>
+<td>1 至 63</td>
+<td>1</td>
+<td>用於避免除以零。</td>
+</tr>
+<tr>
+<td><code>mac_low_light_dth_log2</code></td>
+<td>低光切換的 <code>log2(th2-th1)</code>。</td>
+<td>2 至 14</td>
+<td>6</td>
+<td>控制低光切換的斜率。</td>
+</tr>
+<tr>
+<td><code>mac_smooth_enable</code></td>
+<td>啟用 MAC 最終輸出的平滑濾波。</td>
+<td>0 至 1</td>
+<td>1</td>
+<td>啟用平滑濾波器。</td>
+</tr>
+<tr>
+<td><code>mac_smooth_th1</code></td>
+<td>動態區域中平滑切換的 Th1。</td>
+<td>0 至 256</td>
+<td>192</td>
+<td>控制在動態區域進行平滑的 Th1。</td>
+</tr>
+<tr>
+<td><code>mac_smooth_dth_log2</code></td>
+<td>動態自適應平滑的 <code>log2(th2-th1)</code>。</td>
+<td>2 至 8</td>
+<td>6</td>
+<td>控制動態自適應平滑的斜率。</td>
+</tr>
+<tr>
+<td><code>mac_smooth_tap0</code></td>
+<td>動態自適應平滑中低通濾波器的 Tap0 數值。</td>
+<td>0 至 5</td>
+<td>5</td>
+<td>控制濾波器強度。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
+<h2>參數效果範例（Examples） — HDR 參數效果範例</h2>
+<p>以下範例說明調整特定 HDR 參數值的效果。</p>
+<h3>recon_motion_th1 參數的效果</h3>
+<p><code>recon_motion_th1</code> 參數控制動態切換函數的閾值 1。在以下範例的右側影像中，參數設為 1023，導致插值的 T1 較少而縮放的 T2 較多，因而產生較高解析度與較多鋸齒狀偽影（zigzag artifacts）。在左側影像中，參數設為 184，導致插值的 T1 較多而縮放的 T2 較少，因而產生較少鋸齒狀偽影但解析度較低。</p>
+<p><strong>圖：（左）<code>recon_motion_th1</code> = 184；（右）<code>recon_motion_th1</code> = 1023</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/035_zuu1507570120689.png" alt="zuu1507570120689" loading="lazy">
+</figure>
+<h3>recon_dark_th1 參數的效果</h3>
+<p><code>recon_dark_th1</code> 參數代表暗部雜訊切換函數的閾值 1，控制暗部區域中細節與雜訊程度的權衡。在以下範例中，提高參數值可減少暗部區域的鋸齒狀偽影。</p>
+<p><strong>圖：（左）<code>recon_dark_th1</code> = 0；（右）<code>recon_dark_th1</code> = 10</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/036_lcu1507587137964.png" alt="lcu1507587137964" loading="lazy">
+</figure>
+<h3>mac_motion 參數的效果</h3>
+<p><code>mac_motion</code> 系列參數協同運作，控制 HDR MAC 中的動態切換以決定採用長曝光或短曝光像素，並控制動態自適應強度值。</p>
+<p><strong>圖：（左）短曝光像素，較銳利但雜訊較多；（右）長曝光像素，動態模糊較多</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/037_fgo1508165888804.png" alt="fgo1508165888804" loading="lazy">
+</figure>
+<p>在上述範例中，左側影像採用較低的 <code>mac_motion</code> 閾值參數，右側影像則採用較高的數值。<code>mac_motion</code> 閾值參數的範圍為 0 至 1023，數值越低越傾向使用短曝光像素。下表顯示各範例的參數值。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數</th>
+<th>範例（左）</th>
+<th>範例（右）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mac_motion0_th1</code></td>
+<td>16</td>
+<td>60</td>
+</tr>
+<tr>
+<td><code>mac_motion0_th2</code></td>
+<td>10</td>
+<td>24</td>
+</tr>
+<tr>
+<td><code>mac_motion0_strength</code></td>
+<td>16</td>
+<td>8</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>若 <code>mac_motion0_th1</code> 與 <code>mac_motion0_th2</code> 設定過小，系統會將暗部區域過度偵測為動態區域，進而在 MAC 輸出中混入更多雜訊較高的 T2 像素。請比較以下範例中的兩張影像，右側影像的參數值較小，在暗部區域呈現出較多雜訊。</p>
+<p><strong>圖：（左）<code>mac_motion_th1</code> = 16、<code>mac_motion_th2</code> = 10；（右）<code>mac_motion_th1</code> = 8、<code>mac_motion_th2</code> = 5</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/038_yde1508166095927.png" alt="yde1508166095927" loading="lazy">
+</figure>
+<hr />
+<h2>操作流程（Tuning Procedure） — 調校 HDR</h2>
+<h3>前置條件（Prerequisites）</h3>
+<p>若相機感測器支援高動態範圍（HDR）且您希望在裝置上提供 HDR 設定，請將 <code>ISPHDR</code> 模式新增至要提供此功能的 <code>sensor|usecase</code>。請針對每一個要提供 HDR 設定的 <code>sensor|usecase</code> 執行此操作。</p>
+<p><strong>圖：為每一個提供 HDR 設定的感測器與使用情境新增 ISPHDR 模式</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/039_jsn1508883771746.png" alt="jsn1508883771746" loading="lazy">
+</figure>
+<p>調校 HDR 主要涉及重新調校其他模組，以補償 HDR 模組所帶來的靈敏度變化。以下為 HDR 調校的一般流程。</p>
+<ol>
+<li>先採用 HDR 模組的預設值。</li>
+<li>重新調校相互配合的 BPS 模組。其中，GTM 與 LTM 模組中的色調曲線（tone curve）調校對動態範圍最為重要。
+   - <strong>PDPC</strong> — 為了移除壞點，調校 PDPC 時須確保在不損害解析度的前提下仍能去除壞點。依公式設定 T1 與 T2 偏移值：<code>T2 offset = T1 offset * exposure ratio</code>。T1 偏移參數為 <code>bpc_offset</code> 與 <code>bcc_offset</code>；T2 偏移參數為 <code>bpc_offset_t2</code> 與 <code>bcc_offset_t</code>。
+   - <strong>GIC</strong> — 重新調校 GIC 以消除由 HDR 與色調曲線產生的點狀雜訊與鋸齒偽影。綠色通道不平衡在 zzHDR 感測器中會更明顯。<ul>
+<li>建議使用與 ABF 相同的 <code>noise_std_lut</code>。</li>
+<li>建議依據 <code>exp_sensitivity_ratio</code> 調整 <code>gic_correction_strength</code>。</li>
+<li>建議依據 <code>exp_sensitivity_ratio</code> 調低 <code>thin_line_noise_offset</code>。</li>
+<li>當 <code>exp_sensitivity_ratio</code> 變高時，低階資料會被填補且包含不應被移除的細節資訊。</li>
+<li><strong>ABF</strong> — 重新調校 ABF 以消除由 HDR 與色調曲線產生的點狀雜訊與鋸齒偽影。當 T1/T2 存在增益差異時，請重新調校 <code>noise_std_lut</code>。</li>
+<li><strong>GTM</strong> — 色調曲線調校對動態範圍最為重要。調整色調曲線以透過高動態範圍產生 10-bit 輸出。</li>
+<li><strong>HNR</strong> — 由於曝光比與色調映射曲線改變，雜訊程度也會不同，因此建議在 GTM 變更後重新調校。允許僅依據亮度階度調整強度，並根據不同亮度的雜訊程度乘上 <code>lnr_gain_arr</code>：
+ <code>Increase in noise profile = gtm_hdr / gtm_no_hdr</code>
+ <code>lnr_gain_arr[0…33] *= Increase in noise profile[64/2]</code></li>
+</ul>
+</li>
+<li>進行模擬與測試。</li>
+<li>視需要調整 HDR 參數。</li>
+<li>若要獲得良好解析度，請調校 HDR 模組中的 <code>recon_h_edge_th1</code> / <code>recon_motion_th1</code> / <code>recon_dark_th1</code> 參數。</li>
+<li>若要消除動態殘影／偽影，請調校 HDR 模組中的 <code>mac_motion0_th1</code> / <code>mac_motion0_th2</code> / <code>mac_motion_strength</code> 參數。</li>
+<li>當預設值導致嚴重 HDR 問題時，視需要調校其他 HDR 參數。</li>
+<li>重複上述流程直到達成效能目標。</li>
+</ol>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./19_BPS_Pixel_Correction_tuning.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">19. [BPS] Pixel Correction / PDPC（壞點與相位對焦像素校正）</span>
+    <span class="article-pager__desc">Pixel Correction / PDPC（壞點與相位對焦像素校正）</span>
+  </a>
+  <a href="./21_BPS_LSC_tuning.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">21. [BPS] LSC（鏡頭暗角補償 Lens Shading Correction）</span>
+    <span class="article-pager__desc">LSC（鏡頭暗角補償）</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

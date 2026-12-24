@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>41. [IPE] 2D LUT（二維色彩查找表） — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">ISP 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">41. [IPE] 2D LUT（二維色彩查找表）</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>41. [IPE] 2D LUT（二維色彩查找表）</h1>
+<ul>
+<li><strong>所屬階段</strong>：<code>IPE</code>（Qualcomm Spectra™ 2xx ISP）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>概念說明（Concepts） — 2D LUT 調校概念</li>
+<li>操作流程（Tuning Procedure） — 調校 2D LUT</li>
+</ul>
+<hr />
+<h2>概念說明（Concepts） — 2D LUT 調校概念</h2>
+<p>2D LUT 調校有助於準確還原色彩並通過色彩保真度測試，同時也能針對特定顏色（例如藍天或綠草）進行調整而不影響其他顏色。此設計讓大多數顏色的增強變得容易。2D LUT 能以點對點的方式動態控制色相（hue）與飽和度（saturation）；所有色相與飽和度數值皆可修改，但僅有部分色相與飽和度的調整能做到不影響其他顏色。2D LUT 使用色相、飽和度與亮度（luminance）來增強色彩，其中色相與飽和度可搭配明度（lightness, L）值進行調整。</p>
+<p>Y 偏移（Y offset）用於調整亮度，經計算後套用至最終輸出。建議設為 0 以維持原始色彩與亮度。</p>
+<p><code>Y offset = Yin (R, G, B) - Yout (R', G', B')</code></p>
+<p>具有天空或草地背景的影像是 2D LUT 調校的最佳測試範例。在低光源與室內條件下，請確保不會額外引入色度雜訊。</p>
+<p>2D LUT 取代了 MCE 與 SCE 模組。</p>
+<p>以下範例為綠色增加 +20% 的飽和度：</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/148_yut1495130901768.png" alt="yut1495130901768" loading="lazy">
+</figure>
+<p>透過色相與飽和度可調整藍天影像。以下範例為色相 +10 度且飽和度 +15%：</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/149_uxs1495130892205.png" alt="uxs1495130892205" loading="lazy">
+</figure>
+<p>藉由調整特定的 L 值，可控制影像僅改變藍天，或是改變所有藍色區域：</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/150_yii1495130897992.png" alt="yii1495130897992" loading="lazy">
+</figure>
+<p>與其他模組的搭配協調：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>模組</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AEC (luma target)*</td>
+<td>調校至符合目標對比機（target phone）。</td>
+</tr>
+<tr>
+<td>AWB*</td>
+<td>調校至合理良好的水準。</td>
+</tr>
+<tr>
+<td>Chroma suppression*</td>
+<td>建議停用此模組。</td>
+</tr>
+<tr>
+<td>Gamma and CCM</td>
+<td>執行全域色調（global tone）與全域色彩（global color）評估。</td>
+</tr>
+<tr>
+<td>2D LUT</td>
+<td>Color conversion (CV) – 使用預設值；Memory color enhancement (MCE) – 停用；Skin color enhancement (SCE) – 停用。</td>
+</tr>
+<tr>
+<td>*請在色彩調校之前執行。</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
+<h2>操作流程（Tuning Procedure） — 調校 2D LUT</h2>
+<p>2D LUT 可在不影響其他顏色的情況下調整特定顏色。</p>
+<h3>前置條件（Prerequisites）</h3>
+<p>完成色彩校正（CC）與 Gamma 調校。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/151_rqx1496684505720.svg" alt="rqx1496684505720" loading="lazy">
+</figure>
+<ol>
+<li>在 <strong>Pipeline</strong> 分頁中，點擊 <strong>2DLut</strong>，然後在 Regions 群組中點擊一個區域（region）。</li>
+<li>在 <strong>Main</strong> 分頁中，點擊 <strong>LoadImage</strong> 並選取一張欲調校的影像。</li>
+<li>在 <strong>Main</strong> 分頁的色輪（color wheel）上，將拐點（knee points）拖曳至偏好的顏色（例如將綠色拐點拖曳至更鮮亮的綠色），<strong>Saturation Lut</strong> 與 <strong>Hue Lut</strong> 分頁中的色相與飽和度將會相應更新。白線代表原始 RGB 色彩，黑線代表目標 RGB 色彩。
+   調整 Impacted Range 群組中的 <strong>Hue Nodes</strong> 與 <strong>Saturation Nodes</strong> 數值，可控制調整時會影響多少相鄰的拐點。若進行較大幅度的色彩調整，請增加影響範圍以使過渡更平滑。</li>
+<li>（選用）點擊 <strong>1-D Lut</strong> 分頁，針對需要調整的 1D 色彩設定 <code>lut_1d_h[25]</code> 與 <code>lut_1d_s[16]</code> 的拐點。
+   <code>lut_1d_h[25]</code> 代表色相角（hue angle），<code>lut_1d_s[16]</code> 代表飽和度（saturation）。LUT 一律必須以遞增順序編排，且任兩個項目不可相等。</li>
+<li>取得原始色彩與目標色彩的色相與飽和度查找表（HSL）數值：</li>
+<li>在 <strong>Main</strong> 分頁中，設定 <strong>Original RGB</strong> 與 <strong>Target RBG</strong> 欄位的數值。</li>
+<li>設定 2D 差值色相與飽和度 LUT（2D delta hue and saturation LUTs）。為了保留灰色區域，當飽和度為 0 時，色相與飽和度不應產生變化。</li>
+<li>點擊 <strong>Adjust Lut</strong> 以調整色輪拐點，使其符合原始與目標 RGB 數值。
+      <strong>Saturation Lut</strong> 與 <strong>Hue Lut</strong> 分頁會自動更新。為了保留灰色區域，當飽和度為 0 時，色相與飽和度不應產生變化。</li>
+<li>（選用）點擊 <strong>Boundary</strong> 分頁並輸入數值以設定 L 邊界點，使調整僅維持在指定的亮度範圍內。
+   預設情況下，<strong>L start A</strong> 與 <strong>L start B</strong> = 0，<strong>L end A</strong> 與 <strong>L end B</strong> = 1.0。</li>
+<li>（選用）設定 <strong>Y Offset Weight</strong> 數值，以取得偏好的亮度保留與色彩增強平衡。
+   <strong>Y Offset Weight</strong> 的範圍為 0 至 1.0，預設值為 0。建議設為 0 以獲得最佳色彩表現；當數值為 1 時，Y 值（亮度）會被最大程度保留。</li>
+<li>針對每個區域（region）重複上述流程。</li>
+<li>點擊 <strong>File</strong> &gt; <strong>Save to Project</strong> 以儲存所做的變更。</li>
+</ol>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./40_IPE_Gamma_tuning.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">40. [IPE] Gamma（伽瑪曲線調校）</span>
+    <span class="article-pager__desc">Gamma（伽瑪曲線調校）</span>
+  </a>
+  <a href="./42_IPE_CS_tuning.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">42. [IPE] CS（彩度抑制 Chroma Suppression）</span>
+    <span class="article-pager__desc">CS（彩度抑制）</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

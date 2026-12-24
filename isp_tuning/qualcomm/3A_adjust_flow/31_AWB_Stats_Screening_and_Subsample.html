@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>31. [AWB] AWB 統計篩選（Stats Screening）與子取樣（Subsample）調校 — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">3A 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">31. [AWB] AWB 統計篩選（Stats Screening）與子取樣（Subsample）調校</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>31. [AWB] AWB 統計篩選（Stats Screening）與子取樣（Subsample）調校</h1>
+<ul>
+<li><strong>所屬模組</strong>：<code>AWB</code>（Qualcomm Camera 3A 7.0）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>統計篩選概念</li>
+<li>統計篩選參數</li>
+<li>微調統計篩選</li>
+<li>統計子取樣概念</li>
+<li>統計子取樣參數</li>
+<li>微調統計子取樣</li>
+</ul>
+<hr />
+<h2>統計篩選概念（Stats screening concept）</h2>
+<p>過暗的統計點與過亮（飽和）的統計點，會對 Bayer Grid 統計資訊（例如 R/G 與 B/G 統計平均值）造成不良影響。過暗的統計點容易受到多種雜訊源污染，而高度飽和的非灰色統計點則可能被誤判為灰色統計點，進而產生誤導色統計點。</p>
+<p>統計篩選（stats screening）流程會排除可能影響最終 Bayer Grid 統計結果的暗部／飽和統計點。以下範例顯示取自 2×2 Bayer 統計單元（R、B、Gr、Gb）的統計值：若 R、G、B 統計值低於指定閾值（即暗部像素閾值，dark pixel threshold），統計篩選流程即可將該統計點過濾掉；反之，若 R、G、B 統計值高於指定閾值（即飽和像素閾值，saturated pixel threshold），統計篩選流程同樣會將其過濾掉。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/306_dtb1506984034677.png" alt="dtb1506984034677" loading="lazy">
+</figure>
+<p>下圖顯示以實際像素值表示的暗部閾值（dark threshold）：</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/307_fch1506984039092.png" alt="fch1506984039092" loading="lazy">
+</figure>
+<p>下圖顯示以各區域中飽和像素百分比表示的飽和閾值（saturation threshold）：</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/308_lrd1506984041791.png" alt="lrd1506984041791" loading="lazy">
+</figure>
+<hr />
+<h2>統計篩選參數（Stats screening parameters）</h2>
+<p>若要檢視統計篩選參數，請開啟專案，點擊 <strong>AWB</strong> 頁籤，並在 <strong>List View</strong> 頁籤中點擊 <strong>Stats screening</strong>。</p>
+<p><strong>表：統計篩選調校參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱（Parameter name）</th>
+<th>說明（Description）</th>
+<th>調校建議（Tuning）</th>
+<th>出廠預設值（Factory default）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Enable Flag</td>
+<td>啟用或停用統計篩選</td>
+<td>設為 <code>1</code></td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td>Dark Pixel Threshold: Trigger</td>
+<td>觸發範圍的起始與結束 lux index 值。若 lux index 落於此範圍內，統計篩選會使用對應的 R/G/B 核心資料作為暗部像素閾值。</td>
+<td>視需要新增多個觸發範圍。範圍：<code>[-100.0, 15000.0]</code></td>
+<td><code>{0, 120}</code> <code>{290, 310}</code> <code>{370, 999}</code></td>
+</tr>
+<tr>
+<td>Dark Pixel Threshold: Core Data</td>
+<td>分別定義 R、G、B 三個通道的暗部閾值，代表可接受的最低亮度值。</td>
+<td>為每個觸發列指定適用的閾值。若統計亮度值低於此閾值，該統計點將被忽略。範圍：<code>[0.0 - 999.9]</code></td>
+<td><code>(1, 1, 1)</code></td>
+</tr>
+<tr>
+<td>Saturation Pixel Threshold: Trigger</td>
+<td>觸發範圍的起始與結束 lux index 值。若 lux index 落於此範圍內，統計篩選會使用對應的 R/G/B 核心資料作為飽和閾值。</td>
+<td>視需要新增多個觸發範圍。範圍：<code>[-100.0, 15000.0]</code></td>
+<td><code>{0, 120}</code> <code>{290, 310}</code> <code>{370, 999}</code></td>
+</tr>
+<tr>
+<td>Saturation Pixel Threshold: Core Data</td>
+<td>定義一個閾值（設定於紅色參數欄位），同時套用於三個通道（R、G、B），代表可接受的最高亮度值。</td>
+<td>為每個觸發列指定適用的閾值。若統計亮度值高於此閾值，該統計點將被忽略。範圍：<code>[0.0 - 999.9]</code></td>
+<td><code>(80, 0, 0)</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
+<h2>微調統計篩選（Fine-tune stats screening）</h2>
+<p>請使用此程序調校暗部像素閾值（dark pixel threshold）觸發條件與飽和像素閾值（saturation pixel threshold）觸發條件。</p>
+<h3>調校或新增暗部像素閾值觸發條件</h3>
+<ol>
+<li>開啟專案並點擊 <strong>AWB</strong> 頁籤。</li>
+<li>在 <strong>List View</strong> 頁籤中，選取 <strong>Stats Screening</strong>。</li>
+<li>找到 <strong>Dark Pixel Threshold</strong> 區段。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/309_nhf1521146584393.png" alt="nhf1521146584393" loading="lazy">
+</figure>
+<ol start="4">
+<li>若要編輯 lux index 觸發範圍，請在第一欄中雙擊括號內的項目，更新 lux index 的起始與結束值後，點擊方塊外部以儲存變更。</li>
+<li>若要編輯紅／綠／藍暗部像素閾值資料，請在第二欄中雙擊括號內的項目，更新此觸發的紅／綠／藍數值後，點擊方塊外部以儲存變更。</li>
+<li>若要新增更多觸發層級，請使用 <strong>Add above</strong> 或 <strong>Add below</strong> 按鈕新增空白觸發列，並重複前三個步驟以設定觸發範圍與對應核心資料。</li>
+<li>點擊 <strong>File</strong> &gt; <strong>Save To Project</strong> 以儲存變更。</li>
+</ol>
+<h3>調校或新增飽和像素閾值觸發條件</h3>
+<ol>
+<li>開啟專案並點擊 <strong>AWB</strong> 頁籤。</li>
+<li>在 <strong>List View</strong> 頁籤中，選取 <strong>Stats Screening</strong>。</li>
+<li>找到 <strong>Saturation Pixel Threshold</strong> 區段。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/310_uxs1521146587029.png" alt="uxs1521146587029" loading="lazy">
+</figure>
+<ol start="4">
+<li>若要編輯 lux index 觸發範圍，請在第一欄中雙擊括號內的項目，更新 lux index 的起始與結束值後，點擊方塊外部以儲存變更。</li>
+<li>若要編輯紅／綠／藍飽和像素閾值資料，請在第二欄中雙擊括號內的項目，更新此觸發的紅／綠／藍數值後，點擊方塊外部以儲存變更。</li>
+<li>若要新增更多觸發層級，請使用 <strong>Add above</strong> 或 <strong>Add below</strong> 按鈕新增空白觸發列，並重複前三個步驟以設定觸發範圍與對應核心資料。</li>
+<li>點擊 <strong>File</strong> &gt; <strong>Save To Project</strong> 以儲存變更。</li>
+</ol>
+<hr />
+<h2>統計子取樣概念（Stats subsample concept）</h2>
+<p>處理整組完整的統計點通常需要較長的運算與載入時間。雖然 AWB 可以透過跳躍（skip）處理每隔 2 至 4 欄選取一個統計點來估測部分統計子集，但這種方式無法達成均勻取樣。</p>
+<p>統計子取樣濾波器（stats subsample filter）提供了更靈活的方式，可透過可自訂的遮罩（masks）來選取統計點；隨後 AWB 即可直接計算並使用該組子取樣統計點，或計算並載入其平均值。</p>
+<p><strong>圖：（左）未套用子取樣的影像範例；（右）指定每四欄套用一次子取樣遮罩的影像範例</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/311_xdu1507317750139.png" alt="xdu1507317750139" loading="lazy">
+</figure>
+<p>統計子取樣模組包含一個模式參數（<code>skip</code> 跳躍統計或 <code>binning</code> 合併平均統計）與一個樣式（<code>pattern</code>）參數。子取樣樣式使用 4×3 遮罩來選取要處理的統計點，共有 4096 種可能組合。以下為選取 6 個統計點的樣式範例（<code>1</code> = 使用該統計點，<code>0</code> = 捨棄該統計點）：</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/312_gdl1507317757003.png" alt="gdl1507317757003" loading="lazy">
+</figure>
+<p>選取 <strong>skip</strong> 模式時，子取樣處理會挑選出標記為 <code>1</code> 的儲存格統計點。例如，左圖顯示 6 個統計點的 skip 樣式，右圖則顯示 skip 模式的輸出結果。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/313_bsi1507317748767.png" alt="bsi1507317748767" loading="lazy">
+</figure>
+<p>選取 <strong>binning</strong> 模式時，子取樣處理會挑選標記為 <code>1</code> 的儲存格統計點並計算其平均值。例如，第一張圖顯示 4 個統計點的 binning 樣式，第二張圖則顯示 binning 結果（在 64×48 統計網格範例中會產生 256 個統計點）。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/314_tpw1507317755896.png" alt="tpw1507317755896" loading="lazy">
+</figure>
+<p>在 64×48 網格統計上，樣式不會重疊；每個統計點僅會被處理一次。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/315_aji1507317754835.png" alt="aji1507317754835" loading="lazy">
+</figure>
+<hr />
+<h2>統計子取樣參數（Stats subsample parameters）</h2>
+<p>若要檢視統計子取樣參數，請開啟專案並在 <strong>Tree View</strong> 頁籤中點擊 <strong>Stats SubSample</strong>。</p>
+<p><strong>表：統計子取樣調校參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱（Parameter name）</th>
+<th>說明（Description）</th>
+<th>調校建議（Tuning）</th>
+<th>出廠預設值（Factory default）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Enable Flag</td>
+<td>啟用或停用統計子取樣</td>
+<td>設為 <code>1</code></td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td>Mode</td>
+<td>提供兩種子取樣模式：<code>SKIP</code>、<code>BINNING</code></td>
+<td>使用 <code>SKIP</code> 模式以選取要使用或捨棄的統計點；使用 <code>BINNING</code> 模式以選取要進行平均的統計點。</td>
+<td><code>SKIP</code></td>
+</tr>
+<tr>
+<td>Pattern</td>
+<td>指定在 4×3 遮罩中要使用的統計點；索引順序為 <code>0</code> 至 <code>11</code> <br/><img alt="hae1524765404636" src="../../../image/isp_tuning_image/qualcomm/316_hae1524765404636.png" loading="lazy"><br/></td>
+<td>用以決定 skip 或 binning 樣式：<code>1</code> = 使用、<code>0</code> = 捨棄</td>
+<td><code>0</code>、<code>4</code>、<code>8</code> 設為 <code>1</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
+<h2>微調統計子取樣（Fine-tune stats subsampling）</h2>
+<p>請使用此程序調校統計子取樣模式與遮罩樣式。</p>
+<ol>
+<li>點擊 <strong>AWB</strong> 頁籤，然後點擊 <strong>Tree View</strong> 頁籤。</li>
+<li>若要變更子取樣模式，請選取 <strong>Stats SubSample (V1)</strong> &gt; <strong>Mode</strong>，並選擇適當的模式值。</li>
+<li>若要更新遮罩樣式，請選取 <strong>Stats SubSample (V1)</strong> &gt; <strong>Pattern</strong>。</li>
+<li>更新十二個樣式索引（pattern indexes）以符合偏好的遮罩設定。數值定義為：<code>1</code> = 使用、<code>0</code> = 捨棄。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/317_sak1524766837969.png" alt="sak1524766837969" loading="lazy">
+</figure>
+<ol start="5">
+<li>選取 <strong>File</strong> &gt; <strong>Save Project</strong>。</li>
+</ol>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./30_AWB_Custom_Reference_Points.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">30. [AWB] AWB 自訂參考點（Custom Reference Points）調校</span>
+    <span class="article-pager__desc">AWB 自訂參考點（Custom Reference Points）調校</span>
+  </a>
+  <a href="./32_AWB_SA_Advanced_Gray_World.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">32. [AWB] AWB 進階灰世界場景分析器（AGW SA）調校</span>
+    <span class="article-pager__desc">AWB 進階灰世界場景分析器（AGW SA）調校</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

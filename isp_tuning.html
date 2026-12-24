@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>影像調整｜ISP 影像調整 — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="index.html#about" class="header-nav__link">關於我</a>
+        <a href="index.html#pillars" class="header-nav__link is-active">主題分類</a>
+        <a href="ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-banner" aria-labelledby="page-heading">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="index.html">HOME</a>
+          <span>/</span>
+          <a href="index.html#pillars">CATEGORIES</a>
+          <span>/</span>
+          <span class="breadcrumb__current">ISP TUNING</span>
+        </nav>
+        <div class="page-banner__row">
+          <div>
+            <h1 id="page-heading" class="page-title">影像調整｜ISP 影像調整</h1>
+            <p class="section-lead">藉由不同 SoC 與 ISP IQ Tuning Tool（ESP32-P4、RockChip、SigmaStar、STM32、Infinite-ISP、Qualcomm Chromatix 7），建立系統化的影像參數調校與驗證流程。</p>
+          </div>
+          <div class="telemetry-badge">
+            <span class="telemetry-badge__val">11</span>
+            <span class="telemetry-badge__unit">ITEMS · isp_tuning/</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--compact" aria-label="影像調整｜ISP 影像調整清單">
+      <div class="container">
+        <div class="cards-grid">
+          <a href="isp_tuning/01-esp_32_p4_IQ_tune_flow.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/isp_tuning_image/esp32/logo.PNG" alt="ESP32-P4 IQ Tune 參數與調整步驟" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">ISP-01</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">ESP32-P4 IQ Tune 參數與調整步驟</h2>
+              <p class="catalog-desc">此說明 ESP ISP 影像處理演算法的所有可調參數。IPA 是一個管線化（pipeline）的影像處理框架，由多個演算法模組組成。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="isp_tuning/02-esp_IQ_param_instructions.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/isp_tuning_image/esp_32_p4/esp_iq_param/esp_iq_param_1.PNG" alt="ESP32-P4 IQ Json file param 參數說明" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">ISP-02</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">ESP32-P4 IQ Json file param 參數說明</h2>
+              <p class="catalog-desc">此說明 Espressif 影像處理演算法元件提供一系列影像處理演算法, 在IQ Json File 中 每個參數的說明與調整範圍。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="isp_tuning/03-esp_isp_tuning_tool_flow.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/isp_tuning_image/esp_32_p4/esp_isp_tuning_tool/logo.PNG" alt="ESP32-P4 IQ Tune Tool 使用說明與步驟" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">ISP-03</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">ESP32-P4 IQ Tune Tool 使用說明與步驟</h2>
+              <p class="catalog-desc">ESP ISP 調優工具（ESP ISP Tuning Tool）提供了完整的影像品質（IQ）調優方案，涵蓋 線上參數調優（Live Tuning）、離線參數標定（Calibration） 以及 圖像處理與分析工具。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="isp_tuning/04-Rockchip_IQ_tool_flow.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/isp_tuning_image/rockchip/logo.JPG" alt="Rockchip IQ Tune Flow (工具流程版)" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">ISP-04</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">Rockchip IQ Tune Flow (工具流程版)</h2>
+              <p class="catalog-desc">Rockchip ISP IQ Tuning Tool 參數調整步驟與實作流程紀錄。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="isp_tuning/05-RockChip_IQ_tune_flow.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/isp_tuning_image/rockchip/logo.JPG" alt="RockChip IQ Tool 調整流程與步驟 (Tuning IQ Tool)" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">ISP-05</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">RockChip IQ Tool 調整流程與步驟 (Tuning IQ Tool)</h2>
+              <p class="catalog-desc">根據 Rockchip 官方文件（《Rockchip IQ Tools Guide》、《Rockchip Color Optimization Guide》等）的說明，Rockchip ISP 的圖像品質（IQ）調校與優化整體流程操作說明。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="isp_tuning/06-sigmastar_iq_tune_flow.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/isp_tuning_image/sigmastar/logo.PNG" alt="SigmaStar IQ Tune 參數與調整步驟" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">ISP-06</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">SigmaStar IQ Tune 參數與調整步驟</h2>
+              <p class="catalog-desc">使用 SigmaStar IQ Tool 進行影像調整是一個系統性的過程，涵蓋了從硬體連線、基礎校正到細部畫質調優的完整流程。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="isp_tuning/07-STM-32_IQ_參數說明.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/isp_tuning_image/STM_32/IQ_logo.PNG" alt="STM-32 IQ 影像參數說明" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">ISP-07</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">STM-32 IQ 影像參數說明</h2>
+              <p class="catalog-desc">ov08f10.yaml 是由 STM32 ISP IQTune 工具針對 OmniVision OV08F10 感測器在 STM32 DCMIPP（數位攝像機記憶體介面像素處理器）IPA（影像處理演算法）環境下自動產生的 YAML 格式配置文件。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="isp_tuning/08-STM-32_IQ_tune_flow.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/isp_tuning_image/STM_32/stm_A.PNG" alt="STM-32 IQ Tune" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">ISP-08</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">STM-32 IQ Tune</h2>
+              <p class="catalog-desc">說明STM-32 IQ Tune 的流程，依照STM提供的tunning 文件。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="isp_tuning/09-infinite_isp_調整工作計畫.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/isp_tuning_image/esp32/標準定義.PNG" alt="Infinite-ISP Tuning Tool 校準工具測試計畫" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">ISP-09</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">Infinite-ISP Tuning Tool 校準工具測試計畫</h2>
+              <p class="catalog-desc">Infinite-ISP Tuning Tool v1.1 完整校準測試計畫書與各模組驗證流程規劃。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="isp_tuning/10-infinite_isp_tool.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/isp_tuning_image/esp32/logo_1.PNG" alt="Infinite-ISP 調適工具 (Tuning Tool)操作流程" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">ISP-10</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">Infinite-ISP 調適工具 (Tuning Tool)操作流程</h2>
+              <p class="catalog-desc">Infinite-ISP 調適工具 (Tuning Tool) v1.1 的操作流程，該軟體專為優化相機影像處理流水線的效能而設計。工具涵蓋黑電位校準、白平衡計算及色彩校正矩陣等關鍵技術。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+          <a href="isp_tuning/11-qualcomm_IQ_tuning_flow.html" class="catalog-card">
+            <div class="catalog-thumb">
+              <img src="image/isp_tuning_image/qualcomm/qualcomm_logo.jpg" alt="Qualcomm Chromatix 7 調適工具 (Tuning Tool)操作流程" class="catalog-thumb__img" loading="lazy">
+              <span class="pillar-thumb__code">ISP-11</span>
+            </div>
+            <div class="catalog-body">
+              <h2 class="catalog-title">Qualcomm Chromatix 7 調適工具 (Tuning Tool)操作流程</h2>
+              <p class="catalog-desc">涵蓋 Chromatix 7 的專案建立、實拍圖檔採集、Spectra 2xx（BPS / IFE / IPE）模組調校，以及離線模擬工具（Simulation Tools）的操作流程，依照Qualcomm提供的tunning 文件。</p>
+              <div class="catalog-footer">
+                <span>HTML</span>
+                <span>開啟閱讀 →</span>
+              </div>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>28. [AWB] AWB 距離權重向量（Distance Weight Vector）調校 — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">3A 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">28. [AWB] AWB 距離權重向量（Distance Weight Vector）調校</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>28. [AWB] AWB 距離權重向量（Distance Weight Vector）調校</h1>
+<ul>
+<li><strong>所屬模組</strong>：<code>AWB</code>（Qualcomm Camera 3A 7.0）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>距離權重向量概念</li>
+<li>距離權重向量參數</li>
+<li>微調距離權重向量</li>
+</ul>
+<hr />
+<h2>距離權重向量概念（Distance weight vector concept）</h2>
+<p>AWB 處理會收集灰色統計點（gray stats）來估測 AWB 增益。所謂灰色統計點，即位於灰色區域（gray zone）內的統計點，而灰色區域是依經驗定義在參考點與參考線周圍的範圍。因此，在輸入的統計點中挑選出真正的灰色統計點至關重要。</p>
+<p>特定統計點的距離權重代表該統計點屬於灰色或非灰色的機率。此概念源自以下觀察：依統計點與參考點及參考線之間的距離，某些統計點極可能是灰色統計點；統計點與參考點的距離即反映其屬於灰色的機率。</p>
+<p>基於距離的 AWB 權重配置會建立一個具彈性的灰色區域，並由距離權重本身來界定。權重為零（<code>0</code>）的距離即代表灰色區域的邊界。距離權重配置允許灰色區域向外延伸，形成一個距離權重極低（≤0.01）的緩衝區（buffer zone）。當統計點在連續影格之間跨越灰色區域邊界的兩側時，緩衝灰色區域能讓連續影格的 AWB 決策保持盡可能一致。</p>
+<p><strong>圖：緩衝區由距離權重統計濾波器所定義。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/261_fbi1501973982884.svg" alt="fbi1501973982884" loading="lazy">
+</figure>
+<p>AWB 量測統計點至參考線的最短距離方式為：計算輸入統計點與「參考線和通過該輸入統計點之垂直線的交點」之間的歐氏距離（Euclidean distance）。</p>
+<p><strong>圖：統計點至參考線的最短距離，為輸入統計點與參考線及其垂線交點之間的歐氏距離。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/272_ldm1503429984213.svg" alt="ldm1503429984213" loading="lazy">
+</figure>
+<p><strong>圖：位於參考線右側的統計點距離記為正值（<code>+</code>），位於參考線左側的統計點距離記為負值（<code>-</code>）。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/273_upn1503354025190.svg" alt="upn1503354025190" loading="lazy">
+</figure>
+<p>距離權重向量採用三層觸發系統進行設定。如下圖所示，Chromatix 工具使用者介面在前三欄呈現第一層觸發（lux level）、第二層觸發（CCT）與第三層觸發（distance），最後一欄則為對應特定 lux level／CCT／distance 觸發範圍的核心資料（權重，weight）。此表是在 AWB 自動調校過程中，依據使用者輸入的 <strong>Indoor Lux Index</strong>、<strong>Max Lux Index</strong> 以及上傳的影像所定義而成。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/274_rlg1502825788291.png" alt="rlg1502825788291" loading="lazy">
+</figure>
+<p>給定 lux index 後，統計濾波器會自動計算出對應於 CCT 與距離的二維（2-D）權重向量。每個統計點皆具有其至參考線的距離與 CCT，再利用此二維權重向量，即可依輸入統計點的 CCT 與距離計算出最終權重。</p>
+<p>距離權重向量模組遵循 AWB 通用觸發系統，可針對落於已定義觸發範圍之外或之間的權重值進行內插運算。</p>
+<hr />
+<h2>距離權重向量參數（Distance weight vector parameters）</h2>
+<p>若要檢視距離權重向量參數，請開啟專案並在 <strong>List View</strong> 頁籤中點擊 <strong>Distance Weight Vector</strong>。</p>
+<p><strong>表：距離權重向量調校參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱（Parameter Name）</th>
+<th>說明（Description）</th>
+<th>調校建議（Tuning）</th>
+<th>出廠預設值（Factory Default）</th>
+<th>是否必須調校（Must Tune?）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1st Trigger Level (Lux Index) Start/End</td>
+<td>觸發區間的 Lux index 起始與結束值</td>
+<td>由 AWB 初始調校計算出三個觸發區間，可自訂。</td>
+<td>由 AWB 初始調校計算而得</td>
+<td>使用預設值或自訂</td>
+</tr>
+<tr>
+<td>2nd Trigger Level (CCT) Start/End</td>
+<td>觸發區間的 CCT 起始與結束值</td>
+<td>由 AWB 初始調校計算出六個觸發區間，可自訂。</td>
+<td>由 AWB 初始調校計算而得</td>
+<td>使用預設值或自訂</td>
+</tr>
+<tr>
+<td>3rd Trigger Level (Distance) Start/End</td>
+<td>觸發區間的距離（Distance）起始與結束值</td>
+<td>由 AWB 初始調校計算出五個觸發區間，可自訂。</td>
+<td>由 AWB 初始調校計算而得</td>
+<td>使用預設值或自訂</td>
+</tr>
+<tr>
+<td>Trigger Data</td>
+<td>適用觸發範圍的權重值</td>
+<td>由 AWB 初始調校計算而得，但可自訂。</td>
+<td>由 AWB 初始調校計算而得</td>
+<td>使用預設值或自訂</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
+<h2>微調距離權重向量（Fine-tune distance weight vector）</h2>
+<h3>一般操作步驟（General procedure）</h3>
+<p><strong>前置條件</strong>：在進行任何微調之前，請先執行 AWB 初始調校程序以產生初始參數值。</p>
+<p>請依照下列步驟更新距離權重向量；步驟後方亦附有數個距離權重向量的微調情境範例。</p>
+<ol>
+<li>開啟專案並點擊 <strong>AWB</strong> 頁籤。</li>
+<li>在 <strong>List View</strong> 頁籤中，點擊 <strong>Distance Weight Vector</strong> 以顯示現有的權重向量設定。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/275_ebm1502826171293.png" alt="ebm1502826171293" loading="lazy">
+</figure>
+<ol start="3">
+<li>若要新增觸發區間，請反白選取欲新增位置上方或下方的資料列，然後點擊 <strong>Add above</strong> 或 <strong>Add below</strong> 以新增一列。</li>
+</ol>
+<blockquote>
+<p>注意：工具不允許在最小 lux index 上方新增資料列，也不允許在最大 lux index 下方新增資料列。</p>
+</blockquote>
+<ol start="4">
+<li>若要更新觸發值或權重值，請雙擊對應的項目以開啟編輯對話方塊，更新數值後點擊方塊外部以儲存變更。</li>
+<li>點擊 <strong>File</strong> &gt; <strong>Save to project</strong>。</li>
+</ol>
+<h3>距離權重向量的微調情境（Fine-tuning scenarios for distance weight vector）</h3>
+<p>若要改善畫面偏紫的問題，可擴大緩衝區（buffer zone）以納入更多統計點，如下列範例所示。</p>
+<p><strong>圖：（左）統計點位於灰色區域邊界之外；（右）統計點位於擴大後的邊界之內。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/276_axe1502147439712.png" alt="axe1502147439712" loading="lazy">
+</figure>
+<p><strong>圖：針對指定的 Lux Index／CCT 擴大距離觸發邊界，以納入更多統計點。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/277_ytr1502147476513.svg" alt="ytr1502147476513" loading="lazy">
+</figure>
+<p>若要修正目前最終決策點造成的偏綠問題，可增加更多距離觸發區間並更新權重以移動決策點，如下列範例所示。</p>
+<p><strong>圖：選定偏好的最終決策點位置，並針對「新」位置的距離賦予較高權重，將最終決策點往左推。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/278_trh1502149646626.svg" alt="trh1502149646626" loading="lazy">
+</figure>
+<p><strong>圖：估測修正後決策點位置的 CCT 範圍，並估測其至參考線的距離。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/279_vne1502137358154.png" alt="vne1502137358154" loading="lazy">
+</figure>
+<p><strong>圖：（左）原始數值；（右）將第 3 個距離觸發拆分為三個觸發層級並調整權重，以對偏好的最終決策點位置賦予較高權重。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/280_cgu1502150073775.png" alt="cgu1502150073775" loading="lazy">
+</figure>
+<p><strong>圖：藍線說明如何將五個距離觸發擴增為七個，以在特定距離上提高權重的精細度。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/281_vqr1509331315663.svg" alt="vqr1509331315663" loading="lazy">
+</figure>
+<p>或者，也可以維持相同的距離觸發數量，僅修改起始／結束距離值與權重值來移動決策點，如下列範例所示。</p>
+<p><strong>圖：（左）原始數值；（右）調整第 2 與第 3 個距離觸發數值及權重，以對偏好的最終決策點位置賦予較高權重。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/282_rvl1502170274704.png" alt="rvl1502170274704" loading="lazy">
+</figure>
+<p><strong>圖：橘線說明第 3 個距離觸發的起始／結束值與權重值之變更。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/283_lip1502170179856.svg" alt="lip1502170179856" loading="lazy">
+</figure>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./27_AWB_Illuminant_Weight_Vector.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">27. [AWB] AWB 光源權重向量（Illuminant Weight Vector）調校</span>
+    <span class="article-pager__desc">AWB 光源權重向量（Illuminant Weight Vector）調校</span>
+  </a>
+  <a href="./29_AWB_Misleading_Color_Zones.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">29. [AWB] AWB 誤導色區（Misleading Color Zones, MLC）調校</span>
+    <span class="article-pager__desc">AWB 誤導色區（Misleading Color Zones, MLC）調校</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

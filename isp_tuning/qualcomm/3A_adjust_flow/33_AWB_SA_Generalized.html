@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>33. [AWB] AWB 通用場景分析器（Generalized SA）調校 — Sam Chen 的影像光學世界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/variables.css">
+  <link rel="stylesheet" href="../../../css/site.css">
+  <link rel="stylesheet" href="../../../css/article.css">
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../../../index.html" class="brand-link" aria-label="Sam Chen 的影像光學世界首頁">
+        <img src="../../../image/my_logo.jpg" alt="Sam Chen Logo" class="brand-logo">
+        <span class="brand-text">
+          <span class="brand-name">Sam Chen 的影像光學世界</span>
+          <span class="brand-sub">CHROMAOPTICS · DARKROOM SUITE</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="主導覽列">
+        <a href="../../../index.html#about" class="header-nav__link">關於我</a>
+        <a href="../../../isp_tuning.html" class="header-nav__link is-active">主題分類</a>
+        <a href="../../../ai_interactive.html" class="header-nav__link">AI 互動學習</a>
+        <a href="../../../contact.html" class="header-nav__link">聯絡我</a>
+      </nav>
+
+      <div class="header-meta" aria-label="環境光校準狀態">
+        <span class="telemetry-badge">
+          <span class="status-dot status-dot--green"></span>
+          <span>18% Gray Calibrated</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <div class="article-main">
+      <div class="article-nav-bar">
+        <nav class="breadcrumb" aria-label="頁面路徑">
+          <a href="../../../index.html">HOME</a>
+          <span>/</span>
+          <a href="../../../isp_tuning.html">ISP TUNING</a>
+          <span>/</span>
+          <a href="../../11-qualcomm_IQ_tuning_flow.html">QUALCOMM</a>
+          <span>/</span>
+          <a href="./README.html">3A 調校流程</a>
+          <span>/</span>
+          <span class="breadcrumb__current">33. [AWB] AWB 通用場景分析器（Generalized SA）調校</span>
+        </nav>
+        <a href="../../11-qualcomm_IQ_tuning_flow.html" class="article-back-link">← 返回 Qualcomm 總覽</a>
+      </div>
+
+      <article class="article-card-surface">
+        <div class="container">
+<h1>33. [AWB] AWB 通用場景分析器（Generalized SA）調校</h1>
+<ul>
+<li><strong>所屬模組</strong>：<code>AWB</code>（Qualcomm Camera 3A 7.0）</li>
+</ul>
+<h3>本文件目錄</h3>
+<ul>
+<li>通用場景分析器概念</li>
+<li>預先定義的通用場景分析器</li>
+<li>通用場景分析器參數</li>
+<li>微調通用場景分析器</li>
+</ul>
+<hr />
+<h2>通用場景分析器概念</h2>
+<p>AWB 處理流程會估算特定場景中的光源，並計算 RGB 增益以調整影像的白平衡。儘管 AWB 處理流程已具備權重向量（Weight Vector）與誤導色區（Misleading Color Zone）等模組，但在邊緣案例（Corner Cases）中，若能有進階模組依據真實世界的場景偵測結果來調整決策，將非常有幫助。通用場景分析器（Generalized Scene Analyzer）模組便是為此需求而設計，提供場景偵測、信心控制以及決策調整的調校彈性。每個獨立的場景分析器（SA）會根據可設定的項目（例如場景亮度或偵測區域的統計資料數量）來分析特定場景。每個 SA 都會針對特定場景進行調校以提升表現，同時避免對其他場景造成副作用。</p>
+<p>每個 SA 都定義為用來偵測特定的一組場景特徵。例如，您可以定義一個 SA 來偵測「戶外綠地場景」（Outdoor Green Scene），其特徵為非常明亮（依據亮度指數判斷）且具有較高比例的綠色統計資料（來自綠草）。若場景高度符合所定義的特徵，該 SA 便會估算光源為戶外陽光，並依據此假設調整 AWB 決策。同時，SA 也會計算信心水準（Confidence Level），用以表示該場景符合定義特徵的程度。接著，SA 會根據場景偵測結果與信心水準估算光源並調整 AWB 決策。</p>
+<p>下圖顯示 SA 在偵測區域（Detection Zones）收集資料、分析該資料以指派信心水準，並合併決策點（依信心水準加權）以決定目標決策點的流程。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/322_tuu1502386988157.svg" alt="tuu1502386988157" loading="lazy">
+</figure>
+<p>如下圖所示，Chromatix 工具使用者介面可讓您執行以下操作：</p>
+<ul>
+<li>建立 SA</li>
+<li>調校偵測區域、信心水準及決策點調整</li>
+<li>刪除 SA</li>
+</ul>
+<p><strong>圖：在 AWB 分頁中，從左下方的 Scene Analyzer 清單選取或新增 SA，即可在右側開啟編輯視窗。選取偵測區域、信心水準或目標點，即可開啟該項目專屬的編輯窗格。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/323_kij1502483380632.png" alt="kij1502483380632" loading="lazy">
+</figure>
+<p>除了從頭建立 SA 之外，AWB 初始調校也會設定五個預先定義的 SA，您可依個人偏好進行自訂：</p>
+<ul>
+<li>SA Outdoor Green（戶外綠地）</li>
+<li>SA Outdoor Blue Sky（戶外藍天）</li>
+<li>SA Bright Outdoor（明亮戶外）</li>
+<li>SA Night Outdoor（夜間戶外）</li>
+<li>SA Low CCT Single Outdoor（低色溫單一戶外）</li>
+</ul>
+<h3>規劃場景分析器範例</h3>
+<p>建立 SA 需要審慎的事前規劃。舉例來說，請看下方左側的影像，這是一個可以透過場景分析器改善的戶外綠地場景範例。</p>
+<p><strong>圖：（左）影像偏藍（牆面、綠葉與草地）；（右）偏好的調校後影像</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/324_bud1502388369452.png" alt="bud1502388369452" loading="lazy">
+</figure>
+<p>為了改善此場景，我們可以設計「SA Outdoor Green」，使其僅在場景具備以下特徵時才調整 AWB 決策點：</p>
+<ul>
+<li>亮度足夠，屬於戶外環境（依據亮度指數 Lux Index 判斷）</li>
+<li>具有足夠的綠草與綠葉（來自綠色偵測區域的統計資料數量）</li>
+<li>戶外有效灰色統計資料數量較少（來自 CCT 範圍如 4500K ~ 6500K 的統計資料數量）</li>
+</ul>
+<p>針對這些特徵建立 SA 需要定義下列參數：</p>
+<ul>
+<li>綠色統計資料與有效日光統計資料的偵測群組（Detection Groups）</li>
+<li>亮度指數、綠色偵測區域統計資料數量比例，以及日光灰色區域統計資料數量比例的信心水準觸發條件</li>
+<li>選取決策點調整方法</li>
+</ul>
+<h3>偵測區域定義</h3>
+<p>每個 SA 至少有一個<strong>偵測區域（Detection Zone）</strong>，且每個區域皆指派至一個 <strong>AWB Zone Group</strong>。一個區域群組可由一個或多個偵測區域組成。例如，可以定義兩個偵測區域來涵蓋綠色統計資料區域，並將兩者指派至同一個區域群組。單一 SA 內部最多可有四個區域群組。</p>
+<p><strong>圖：（左）僅使用單一區域偵測綠色統計資料可能會包含非綠色統計資料；（右）使用兩個區域偵測綠色統計資料可更精準地定義偵測範圍</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/325_aur1503084549839.svg" alt="aur1503084549839" loading="lazy">
+</figure>
+<p>下圖說明可用來定義偵測區域的 <strong>Detection Zone Type</strong>（形狀）選項。</p>
+<p><strong>圖：綠線：定義偵測區域群組 0（Zone Group 0）以收集綠色統計資料，由一個三角形區域與一個矩形區域組成。黃線：定義偵測區域群組 1（Zone Group 1）以收集日光統計資料，由兩個三角形區域組成。棕線：定義偵測區域群組 2（Zone Group 2）以收集有效室內統計資料，由一個 CCT 範圍形狀的區域組成。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/326_aib1502394000230.svg" alt="aib1502394000230" loading="lazy">
+</figure>
+<p>SA 會依據為偵測區域所定義的觸發條件來啟用偵測區域形狀。下方來自 Chromatix 工具的截圖顯示名為 <code>Yellowish Green Detect</code> 的矩形偵測區域之參數值。所有偵測區域唯一可用的觸發類型為亮度指數（Lux Index）。此範例在第一欄中顯示兩個觸發範圍：<code>{0, 153}</code> 與 <code>{230, 354}</code>。每個觸發範圍右側的核心資料（Core data）代表定義該區域類型／形狀的頂點座標。</p>
+<p><strong>圖：由場景亮度指數值啟用的矩形偵測區域定義範例。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/327_fev1502400602266.png" alt="fev1502400602266" loading="lazy">
+</figure>
+<p>在此範例中，若場景的亮度指數落在 <code>{0, 153}</code> 範圍內，SA 會啟用由核心資料（橘框）定義的偵測區域。由於區域類型為矩形（Rectangle），核心資料的前兩個項目即為定義該矩形偵測區域的頂點。SA 偵測區域觸發遵循 AWB 通用觸發系統，會對落在已定義觸發範圍之外或之間的數值進行內插計算。</p>
+<p>SA 會從每個偵測區域群組收集統計資料數量以及平均 R/G、B/G 比例。這些收集到的資訊會作為信心水準與決策點調整計算中的觸發控制類型（Trigger control type）。</p>
+<h3>信心水準定義</h3>
+<p>每個 SA 至少有一個<strong>信心水準（Confidence Level）</strong>，用來表示場景符合該 SA 特徵的程度。信心水準為 1.0 表示特定場景符合預先定義的特徵，決策彙整器（Decision Aggregator）會給予此 SA 的目標點較高的權重。</p>
+<p>信心水準由一組可設定的觸發條件定義。下圖說明如何以一維或二維方式設定信心水準。</p>
+<p><strong>圖：（左）二維信心水準：亮度指數 + 偵測區域群組 1；（中）一維信心水準：來自偵測區域群組的統計資料數量比例；（右）一維信心水準：有效統計資料數量。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/328_nqx1502407115254.svg" alt="nqx1502407115254" loading="lazy">
+</figure>
+<p>下方來自 Chromatix 工具的範例顯示以二維觸發定義的信心水準參數值。第一層觸發（CCT）的觸發範圍顯示於第一欄；第二層觸發（Zone Group 0 Count Ratio）的觸發範圍顯示於第二欄。觸發數值右側的核心資料代表指派給符合該條件之影像的信心水準。SA 信心水準觸發遵循 AWB 通用觸發系統，會對落在已定義觸發範圍之外或之間的數值進行內插計算。</p>
+<p><strong>圖：以兩層觸發（Lux Idx 與 Zone Group 0 Count Ratio）定義信心水準的範例。按一下第一層觸發的項目即可檢視對應的信心水準圖表。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/329_fdg1502404559603.png" alt="fdg1502404559603" loading="lazy">
+</figure>
+<p>設定觸發點與信心水準時，請考量 AWB 決策的一致性與平滑過渡。您可以透過新增更多信心水準以及在信心水準中新增更多觸發區域，更精準地控制信心水準。</p>
+<p><strong>圖：（左）若如左圖設定信心水準，AWB 決策會在亮度指數 280–290 附近頻繁變動；（右）建議如右圖設定較寬的過渡區間以獲得更平滑的信心水準變化。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/330_twu1502475226943.svg" alt="twu1502475226943" loading="lazy">
+</figure>
+<p>在單一 SA 內最多可設定六個信心水準。最終信心水準會透過可設定的計算類型（相乘 Multiply、加權平均 Weighted Average、最小值 Minimum、最大值 Maximum、Type Max）合併所有信心水準而得出。最終信心水準代表特定場景符合該 SA 特徵的程度。</p>
+<h3>目標點定義</h3>
+<p>目標點（Target Point）是指當特定場景的最終信心水準為 1.0 時，預期的 AWB 決策點。在 AWB 處理流程中，決策彙整器（Decision Aggregator）會合併所有 SA 的目標點，並依據各自的信心水準進行內插計算。</p>
+<p>每個 SA 都具有 <strong>Target Point Type</strong>，用來指定決策點調整的格式。格式選項包含固定點（Fixed point）或數種增益調整類型：</p>
+<ul>
+<li>Fixed target point（固定目標點）</li>
+<li>Adjust gain to advance gray world decision point（對進階灰世界決策點進行增益調整，<code>GAAGW Point</code>）</li>
+<li>Adjust gain to R/G, B/G average ratio from Zone Group 0（對區域群組 0 的 R/G、B/G 平均比例進行增益調整，<code>GA Zone 0</code>）</li>
+<li>Adjust gain to R/G, B/G average ratio from Zone Group 1（對區域群組 1 的 R/G、B/G 平均比例進行增益調整，<code>GA Zone 1</code>）</li>
+<li>Adjust gain to R/G, B/G average ratio from Zone Group 2（對區域群組 2 的 R/G、B/G 平均比例進行增益調整，<code>GA Zone 2</code>）</li>
+<li>Type MAX</li>
+</ul>
+<p><strong>圖：（左）當目標點類型為 Fixed Target Point 時，核心資料為固定目標點座標。（右）當目標點類型為 Adjust gain to Advanced Gray World point 時，核心資料為增益值。</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/331_jqc1502411543558.svg" alt="jqc1502411543558" loading="lazy">
+</figure>
+<p>決策點調整由一組可設定的觸發條件定義。下方範例顯示固定點類型目標點的參數值。第一層觸發（Lux ID）的觸發範圍顯示於第一欄；第二層觸發（Zone Group 0 Count Ratio）的觸發範圍顯示於第二欄。觸發值右側的核心資料則是指派給符合觸發條件之影像的固定決策點座標或 Rg/Bg 增益值。SA 目標點觸發遵循 AWB 通用觸發系統，會對落在已定義觸發範圍之外或之間的數值進行內插計算。</p>
+<p><strong>圖：Chromatix 工具中的目標點定義範例</strong></p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/332_qzq1502410869879.png" alt="qzq1502410869879" loading="lazy">
+</figure>
+<p>為了讓調校更精準且簡便，建議先停用所有其他 SA，再針對信心水準為 1.0 的場景優先調校決策點調整。在此條件下，該決策點會直接作為最終的 AWB 決策點使用。</p>
+<hr />
+<h2>預先定義的通用場景分析器</h2>
+<h3>Outdoor Green SA（戶外綠地場景分析器）</h3>
+<p>若特定場景足夠明亮，且有足夠來自綠草或綠葉的統計資料，我們便可假設該場景為陽光照射下的戶外環境。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/333_pbq1502956227293.svg" alt="pbq1502956227293" loading="lazy">
+</figure>
+<p><strong>表：偵測區域調校</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>偵測區域群組</th>
+<th>區域編號／區域類型／偵測顏色</th>
+<th>觸發區域 – 第一層（Lux index）</th>
+<th>調校指南</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AWB zone group 0</td>
+<td>AWB zone 0；矩形類型（Rectangle type）；黃綠色（Yellowish green）</td>
+<td><img alt="dpx1502948850400" src="../../../image/isp_tuning_image/qualcomm/334_dpx1502948850400.svg" loading="lazy"></td>
+<td>Detection AWB zone 0：偵測綠色統計資料的下方區域（黃綠色）。Detection AWB zone 1：偵測綠色統計資料的上方區域（藍綠色）。在為各觸發區域調校偵測區域時，請使用包含各種不同綠色草地或葉片所拍攝的影像，以提升強健性與準確度。使用兩個偵測區域可精準偵測，避免納入非綠色統計資料。</td>
+</tr>
+<tr>
+<td>AWB zone 1；矩形類型（Rectangle type）；藍綠色（Bluish green）</td>
+<td><img alt="dpx1502948850400" src="../../../image/isp_tuning_image/qualcomm/334_dpx1502948850400.svg" loading="lazy"></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>AWB zone group 1</td>
+<td>AWB zone 1；CCT 範圍類型（CCT range type）；日光下灰色（Gray in day light）</td>
+<td>Zone 1：明亮與陰影戶外（Bright &amp; shade outdoor）</td>
+<td>此偵測 AWB 區域用於以 CCT 範圍區域類型偵測有效的日光灰色統計資料。建議：採用預設值。若需調校，請在最小（4500K）至最大（7500K）的邊界內調整 CCT 範圍。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：信心水準調校</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>信心水準</th>
+<th>觸發區域</th>
+<th>調校指南</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Confidence level 0；Weight: 1.0；Trigger level: 2；Trigger control type：第 1 層：Lux index；第 2 層：Zone group 0 count ratio</td>
+<td><img alt="sbp1502948841539" src="../../../image/isp_tuning_image/qualcomm/335_sbp1502948841539.svg" loading="lazy"></td>
+<td>若場景明亮，即使綠色（原文誤植為 blue sky）統計資料較少，SA 仍會設定較高的信心水準。若場景為陰影／低光戶外，SA 需要更多統計資料才會設定高信心水準。</td>
+</tr>
+<tr>
+<td>Confidence level 1；Weight: 1.0；Trigger level: 1；Trigger control type：第 1 層：Zone group 1 count ratio</td>
+<td><img alt="ldr1502948846344" src="../../../image/isp_tuning_image/qualcomm/336_ldr1502948846344.svg" loading="lazy"></td>
+<td>若有足夠的日光有效統計資料，我們假設 AGW SA 的決策已足夠準確，因此在此情況下應降低此 SA 的信心水準，以減少此 SA 的影響力。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：決策點調整</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>決策點調整</th>
+<th>觸發區域（第 1 層：Lux level，第 2 層：Zone group 0 count ratio）</th>
+<th>調校指南</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Adjustment type: Fixed point；Trigger level: 2；Trigger control type：第 1 層：Lux index；第 2 層：Zone group 0 count ratio</td>
+<td><img alt="rfu1502948851539" src="../../../image/isp_tuning_image/qualcomm/337_rfu1502948851539.svg" loading="lazy"></td>
+<td>運用亮度指數與草地統計資料數量比例資訊來調整決策點，以在各種場景中提升準確度並提供符合使用者偏好的調校彈性。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>Outdoor Blue Sky SA（戶外藍天場景分析器）</h3>
+<p>若特定場景明亮，且有足夠來自藍天的統計資料，我們便可假設該場景為日光照射下的戶外環境。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/338_sdw1502997484578.svg" alt="sdw1502997484578" loading="lazy">
+</figure>
+<p><strong>表：偵測區域調校</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>偵測區域群組</th>
+<th>區域編號／區域類型／偵測顏色</th>
+<th>觸發區域 – 第一層（Lux level）</th>
+<th>調校指南</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Detection zone group 0</td>
+<td>Detect zone 0；矩形類型（Rectangle type）；藍天（Blue sky）</td>
+<td><img alt="abx1502955098247" src="../../../image/isp_tuning_image/qualcomm/339_abx1502955098247.svg" loading="lazy"></td>
+<td>偵測藍天顏色。為各觸發區域調校偵測區域時，請使用包含各種藍天色調所拍攝的影像，以提升強健性與準確度。</td>
+</tr>
+<tr>
+<td>Detection zone group 1</td>
+<td>Detect zone 1；CCT 範圍類型（CCT range type）；日光下灰色（Gray in Daylight）</td>
+<td>Zone 1：明亮與陰影戶外（Bright &amp; shade outdoor）</td>
+<td>以固定 CCT 範圍偵測有效的日光灰色統計資料。建議：採用預設值。若需調校，請在最小（4500K）至最大（7500K）的邊界內調整 CCT 範圍。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：信心水準調校</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>信心水準</th>
+<th>觸發區域</th>
+<th>調校指南</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Confidence level 0；Weight: 1.0；Trigger level: 2；Trigger control type：第 1 層：lux index；第 2 層：Zone group 0 count ratio</td>
+<td><img alt="knb1502955102833" src="../../../image/isp_tuning_image/qualcomm/340_knb1502955102833.svg" loading="lazy"></td>
+<td>若場景明亮，即使藍天統計資料較少，SA 仍會設定較高的信心水準。若場景為陰影／低光戶外，SA 需要更多藍天統計資料才會設定高信心水準。</td>
+</tr>
+<tr>
+<td>Confidence level 1；Weight: 1.0；Trigger level: 1；Trigger control type：第 1 層：Zone group 1 count ratio</td>
+<td><img alt="zfj1502955107217" src="../../../image/isp_tuning_image/qualcomm/341_zfj1502955107217.svg" loading="lazy"></td>
+<td>若有足夠的日光有效統計資料，我們假設 AGW SA 的決策已足夠準確，因此在此情況下應降低此 SA 的信心水準，以減少此 SA 的影響力。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：決策點調整</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>決策點調整</th>
+<th>觸發區域（第 1 層：Lux level，第 2 層：Zone group 0 count ratio）</th>
+<th>調校指南</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Adjustment type: Fixed point；Weight: 1.0；Trigger level: 2；Trigger control type：第 1 層：Lux index；第 2 層：Zone group 0 count ratio</td>
+<td><img alt="ebq1502955111694" src="../../../image/isp_tuning_image/qualcomm/342_ebq1502955111694.svg" loading="lazy"></td>
+<td>運用亮度指數與藍天統計資料數量比例資訊來調整決策點，以在各種場景中提升準確度並提供符合使用者偏好的調校彈性。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>Bright Outdoor SA（明亮戶外場景分析器）</h3>
+<p>若依據亮度指數判斷特定場景非常明亮，SA 會假設該場景處於直射陽光光源下。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/343_ohl1502997494422.svg" alt="ohl1502997494422" loading="lazy">
+</figure>
+<p><strong>表：信心水準調校</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>信心水準</th>
+<th>觸發區域</th>
+<th>調校指南</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Confidence level 1；Weight: 1.0；Trigger level: 1；Trigger control type：第 1 層：Lux index</td>
+<td><img alt="wlx1502955104284" src="../../../image/isp_tuning_image/qualcomm/344_wlx1502955104284.svg" loading="lazy"></td>
+<td>若場景非常明亮，SA 會提高信心水準。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：決策點調整</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>目標點</th>
+<th>觸發區域</th>
+<th>調校指南</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Adjustment type: Fixed point；Trigger level: 1；Trigger control type：第 1 層：Lux index</td>
+<td><img alt="odr1502955108403" src="../../../image/isp_tuning_image/qualcomm/345_odr1502955108403.svg" loading="lazy"></td>
+<td>運用亮度指數資訊來調整決策點，以在各種場景中提升準確度並提供符合使用者偏好的調校彈性。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>Night Outdoor SA（夜間戶外場景分析器）</h3>
+<p>若依據亮度指數判斷特定場景屬於低光環境，且有足夠來自暗夜天空與偏灰道路的統計資料，SA 會假設該場景為夜間戶外環境。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/346_wox1502997488666.svg" alt="wox1502997488666" loading="lazy">
+</figure>
+<p><strong>表：偵測區域調校</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>偵測區域群組</th>
+<th>區域編號／區域類型／偵測顏色</th>
+<th>觸發區域 – 第一層（Lux level）</th>
+<th>調校指南</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Detection zone group 0</td>
+<td>Detect zone 0；矩形類型（Rectangle type）；暗夜天空（Dark sky）</td>
+<td><img alt="lso1502954983275" src="../../../image/isp_tuning_image/qualcomm/347_lso1502954983275.svg" loading="lazy"></td>
+<td>偵測暗夜天空顏色。為各觸發區域調校偵測區域時，請使用包含各種暗夜天空色調所拍攝的影像，以提升強健性與準確度。</td>
+</tr>
+<tr>
+<td>Detect zone 1；矩形類型（Rectangle type）；偏灰道路（Grayish road）</td>
+<td><img alt="lso1502954983275" src="../../../image/isp_tuning_image/qualcomm/347_lso1502954983275.svg" loading="lazy"></td>
+<td>偵測暗夜環境下的偏灰道路。為各觸發區域調校偵測區域時，請使用包含各種偏灰道路顏色所拍攝的影像，以提升強健性與準確度。</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：信心水準調校</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>信心水準</th>
+<th>觸發區域</th>
+<th>調校指南</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Confidence level 1；Weight: 1.0；Trigger level: 2；Trigger control type：第 1 層：Lux index；第 2 層：Zone group 0 count ratio</td>
+<td><img alt="iwe1502954976988" src="../../../image/isp_tuning_image/qualcomm/348_iwe1502954976988.svg" loading="lazy"></td>
+<td>若依據亮度指數判斷特定場景為暗夜條件，且有足夠來自暗夜天空與道路的統計資料，SA 會提高信心水準。若場景為明亮或極低光環境，SA 則會降低信心水準。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：決策點調整</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>目標點</th>
+<th>觸發區域</th>
+<th>調校指南</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Adjustment type: Fixed point / Gain adjusts to AGW decision point；Trigger level: 1；Trigger control type：第 1 層：Lux index</td>
+<td><img alt="vcm1502954982074" src="../../../image/isp_tuning_image/qualcomm/349_vcm1502954982074.svg" loading="lazy"></td>
+<td>運用亮度指數資訊調整目標點，以達成 AWB 準確度並提供符合使用者偏好的調校彈性。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>Low CCT Single Outdoor SA（低色溫單一戶外場景分析器）</h3>
+<p>若特定場景屬於低光環境，且有足夠來自極低 CCT 區域的統計資料，SA 會假設該場景處於鹵素路燈或其他極低色溫光源下。</p>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/350_dno1502997491552.svg" alt="dno1502997491552" loading="lazy">
+</figure>
+<p><strong>表：偵測區域調校</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>偵測區域群組</th>
+<th>區域編號／區域類型／偵測顏色</th>
+<th>觸發區域 – 第一層（Lux level）</th>
+<th>調校指南</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Detection zone group 0</td>
+<td>Detect zone 0；矩形類型（Rectangle type）；低 CCT 統計資料（Low CCT stats）</td>
+<td><img alt="nef1502954972480" src="../../../image/isp_tuning_image/qualcomm/351_nef1502954972480.svg" loading="lazy"></td>
+<td>以固定矩形區域偵測低 CCT 統計資料。調校偵測區域時，請使用在鹵素路燈等各種低色溫場景下拍攝的影像，以提升準確度與強健性。使用兩個偵測區域可精準偵測，避免納入非預期的 CCT 統計資料。</td>
+</tr>
+<tr>
+<td>Detect zone 1；矩形類型（Rectangle type）；低 CCT 統計資料（Low CCT stats）</td>
+<td><img alt="nef1502954972480" src="../../../image/isp_tuning_image/qualcomm/351_nef1502954972480.svg" loading="lazy"></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：信心水準調校</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>信心水準</th>
+<th>觸發區域</th>
+<th>調校指南</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Confidence level 0；Weight: 1.0；Trigger level: 2；Trigger control type：第 1 層：Lux index；第 2 層：Zone group 0 count ratio</td>
+<td><img alt="ovc1502954987378" src="../../../image/isp_tuning_image/qualcomm/352_ovc1502954987378.svg" loading="lazy"></td>
+<td>此 SA 專為低光場景設計，因此若場景明亮，SA 會將信心水準設為 0，不產生任何影響。只要場景明亮，不論低 CCT 統計資料多寡，SA 都會將信心水準設為 0。若場景處於極低光條件，即使低 CCT 統計資料區域的資料量較少，SA 仍會設定較高的信心水準。</td>
+</tr>
+<tr>
+<td>Confidence level 1；Weight: 1.0；Trigger level: 1；Trigger control type：第 1 層：Valid stats count ratio</td>
+<td><img alt="hab1502954978455" src="../../../image/isp_tuning_image/qualcomm/353_hab1502954978455.svg" loading="lazy"></td>
+<td>若有足夠的有效統計資料，我們假設 AGW SA 的決策已相當準確，因此在此情況下應降低此 SA 的信心水準。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：決策點調整</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>目標點</th>
+<th>觸發區域（第 1 層：Lux level，第 2 層：Zone group 0 count ratio）</th>
+<th>調校指南</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Adjustment type: Fixed point / Gain adjusts to AGW decision point；Trigger level: 1；Trigger control type：第 1 層：Lux index</td>
+<td><img alt="bog1502954974258" src="../../../image/isp_tuning_image/qualcomm/354_bog1502954974258.svg" loading="lazy"></td>
+<td>運用亮度指數資訊調整目標點，以達成 AWB 準確度並提供符合使用者偏好的調校彈性。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
+<h2>通用場景分析器參數</h2>
+<p>若要檢視 SA 參數，請開啟專案、選取 <strong>AWB</strong> 分頁，然後在 <strong>Scene Analyzer</strong> 區塊中按一下 SA 名稱。</p>
+<p><strong>表：AWB 通用場景分析器調校參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱</th>
+<th>說明</th>
+<th>調校建議</th>
+<th>出廠預設值</th>
+<th>是否需要調校</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SA SubID</td>
+<td>場景分析器的識別碼（ID）</td>
+<td>建議：使用連續編號</td>
+<td>1... (1+n)</td>
+<td>是</td>
+</tr>
+<tr>
+<td>SA Description</td>
+<td>場景分析器的文字說明，最多 128 個字元</td>
+<td>使用能清楚描述該場景分析器的名稱。</td>
+<td>由工具於 AWB 初始調校時命名的初始集合</td>
+<td>使用預先定義值或自訂名稱</td>
+</tr>
+<tr>
+<td>SA Enable</td>
+<td>啟用或停用該 SA 的旗標。停用 SA 並不會將其從可用 SA 清單中刪除。</td>
+<td>輸入 1 代表啟用，輸入 0 代表停用。</td>
+<td>[0, 1]</td>
+<td>是</td>
+</tr>
+<tr>
+<td>SA Weight</td>
+<td>當決策彙整器（Decision Aggregator）在所有 SA 決策點之間計算加權平均時，用來對此 SA 加權的數值</td>
+<td></td>
+<td>1.0</td>
+<td>是</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：AWB SA 偵測區域調校參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱</th>
+<th>說明</th>
+<th>調校建議</th>
+<th>出廠預設值</th>
+<th>是否必須調校？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Detection Zone Name</td>
+<td>SA 偵測區域的文字名稱</td>
+<td>不適用</td>
+<td>Zone 1-4</td>
+<td>由工具指派</td>
+</tr>
+<tr>
+<td>Zone Description</td>
+<td>此偵測區域所屬群組的識別碼（註：原文此欄與下欄說明互換，實際上 Zone Description 為區域文字說明）</td>
+<td>使用能清楚描述該偵測區域的名稱。</td>
+<td>0-3</td>
+<td>是</td>
+</tr>
+<tr>
+<td>AWB Zone Group</td>
+<td>偵測區域的群組編號（文字說明最多 128 字元）。</td>
+<td>建議依據共同特徵將偵測區域分組。若難以在不包含其他顏色統計資料的情況下精準設定單一偵測區域，可使用數個較小的偵測區域並指派相同的群組 ID。</td>
+<td>0-3</td>
+<td>是</td>
+</tr>
+<tr>
+<td>AWB Zone Type</td>
+<td>定義偵測區域的形狀，包含矩形（rectangle）、三角形（triangle）或 CCT</td>
+<td>選用適合欲收集統計資料分布位置的形狀</td>
+<td>Rectangle</td>
+<td>是</td>
+</tr>
+<tr>
+<td>1st Trigger Level (2nd trigger level not used)</td>
+<td>定義用於偵測區域觸發的資料類型</td>
+<td>從下列清單中選取觸發類型：<code>Lux index</code>、<code>CCT</code>、<code>Valid stats count ratio</code>、<code>AWG R/G</code>、<code>AWB B/G</code>、<code>Zone Group 0 R/G</code>、<code>Zone Group 0 B/G</code>、<code>Zone Group [0-3] Count Ratio</code>、<code>Zone Count Ratio Valid 0</code>、<code>Zone Count Ratio [01,02,03,12,13,23,Flash Sensitivity, Type Max]</code></td>
+<td>Lux Index</td>
+<td>是</td>
+</tr>
+<tr>
+<td>Detection zone trigger data</td>
+<td>指定觸發類型的起始值與結束值</td>
+<td>至少新增一個觸發範圍</td>
+<td>不適用</td>
+<td>是</td>
+</tr>
+<tr>
+<td>Detection zone core data</td>
+<td>定義偵測區域的三個頂點座標。三角形使用全部 3 個項目；矩形使用前 2 個項目；CCT 僅使用第 1 個項目作為起始／結束值。</td>
+<td>為每一個觸發列指定適用的頂點。設定偵測區域以涵蓋欲偵測顏色的大多數統計資料。若偵測區域過大，可能會納入來自不同顏色物體的統計資料。</td>
+<td>不適用</td>
+<td>是</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：AWB SA 信心水準調校參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱</th>
+<th>說明</th>
+<th>調校建議</th>
+<th>出廠預設值</th>
+<th>是否必須調校？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Confidence Level Name</td>
+<td>SA 信心水準的文字名稱</td>
+<td>不適用</td>
+<td>Level 1-6</td>
+<td>由工具指派</td>
+</tr>
+<tr>
+<td>Confidence Level Compute Type</td>
+<td>合併所有信心水準以計算最終信心水準的方法：<code>Multiply</code>（將所有信心水準相乘）、<code>Weighted Average</code>（對各信心水準套用 Confidence Weight 後取平均）、<code>Minimum</code>（選取最小信心水準）、<code>Maximum</code>（選取最大信心水準）</td>
+<td>選取偏好的方法</td>
+<td>Multiply</td>
+<td>是</td>
+</tr>
+<tr>
+<td>Confidence Weight</td>
+<td>套用於指定信心水準的權重。僅在 Confidence Compute Type 為 <code>Weighted Average</code> 時使用。</td>
+<td>除非使用 <code>Confidence Compute Type = Weighted Average</code>，否則請採用預設值</td>
+<td>1.0</td>
+<td>使用預設值或修改</td>
+</tr>
+<tr>
+<td>1st and 2nd Trigger Levels</td>
+<td>定義用於信心水準觸發的資料類型。若僅需一層觸發，請在 2nd Trigger Level 中選取與 1st Trigger Level 相同的項目。</td>
+<td>從下列清單中選取觸發類型：<code>Lux index</code>、<code>CCT</code>、<code>Valid stats count ratio</code>、<code>AWG R/G</code>、<code>AWB B/G</code>、<code>Zone Group 0 R/G</code>、<code>Zone Group 0 B/G</code>、<code>Zone Group [0-3] Count Ratio</code>、<code>Zone Count Ratio Valid 0</code>、<code>Zone Count Ratio [01,02,03,12,13,23,Flash Sensitivity, Type Max]</code></td>
+<td>Lux Index</td>
+<td>是</td>
+</tr>
+<tr>
+<td>1st and 2nd trigger level data</td>
+<td>指定觸發類型的起始值與結束值。</td>
+<td>至少新增一個觸發範圍。設定觸發點與信心水準時，請考量 AWB 決策的一致性與平滑過渡。</td>
+<td>不適用</td>
+<td>是</td>
+</tr>
+<tr>
+<td>Confidence level core data</td>
+<td>標示符合指定觸發條件的影像，其符合 SA 特徵的程度</td>
+<td>為每一個觸發階層列指定適用的信心水準</td>
+<td>不適用</td>
+<td>是</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>表：AWB SA 目標點調整調校參數</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>參數名稱</th>
+<th>說明</th>
+<th>調校建議</th>
+<th>出廠預設值</th>
+<th>是否必須調校？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Target point type</td>
+<td>決策點調整的格式：<code>Fixed target point</code>、<code>Adjust gain to advance gray world decision point</code>、<code>Adjust gain to R/G, B/G average ratio from Zone Group 0</code>、<code>Adjust gain to R/G, B/G average ratio from Zone Group 1</code>、<code>Adjust gain to R/G, B/G average ratio from Zone Group 2</code></td>
+<td>選取偏好的方法</td>
+<td>Fixed target point</td>
+<td>是</td>
+</tr>
+<tr>
+<td>1st and 2nd Trigger Levels</td>
+<td>定義用於目標點調整觸發的資料類型。若僅需一層觸發，請在 2nd Trigger Level 中選取與 1st Trigger Level 相同的項目。</td>
+<td>從下列清單中選取觸發類型：<code>Lux index</code>、<code>CCT</code>、<code>Valid stats count ratio</code>、<code>AWG R/G</code>、<code>AWB B/G</code>、<code>Zone Group 0 R/G</code>、<code>Zone Group 0 B/G</code>、<code>Zone Group [0-3] Count Ratio</code>、<code>Zone Count Ratio Valid 0</code>、<code>Zone Count Ratio [01,02,03,12,13,23,Flash Sensitivity, Type Max]</code></td>
+<td>Lux Index</td>
+<td>是</td>
+</tr>
+<tr>
+<td>1st and 2nd trigger level data</td>
+<td>指定觸發類型的起始值與結束值</td>
+<td>至少新增一個觸發範圍</td>
+<td>不適用</td>
+<td>是</td>
+</tr>
+<tr>
+<td>Target point adjustment core data</td>
+<td>針對符合指定觸發條件的影像，以固定點座標或增益值形式表示的目標點調整量</td>
+<td>為每一個觸發階層列指定適用的目標點調整值</td>
+<td>不適用</td>
+<td>是</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
+<h2>微調通用場景分析器</h2>
+<p><strong>前置條件</strong>：在執行任何微調之前，請務必先執行 AWB 初始調校程序，以產生初始參數值及預先定義的場景分析器。</p>
+<p>請使用此程序建立新的場景分析器，或自訂任何預先定義的場景分析器。</p>
+<h3>新增通用場景分析器</h3>
+<ol>
+<li>在新增 SA 之前，請先檢視預先定義的 SA，確認是否能透過調校現有 SA 來改善您的測試場景。建議不要新增過多的 SA。</li>
+<li>若現有的 SA 對您的測試場景沒有幫助，請先清楚設計您想新增的 SA 概念。可參考預先定義的 SA 作為範例。</li>
+<li>按一下 <strong>AWB</strong> 分頁，再按一下 <strong>List View</strong> 分頁。</li>
+<li>在 <strong>Scene Analyzer</strong> 區塊中選取任一項目，然後按一下綠色加號（+）以新增 SA。Scene Analyzer 區塊中會出現一個名為「unnamed」的 SA 實例，其初始化的資料結構如下：
+   - <strong>Detection zone</strong>：1 層觸發；觸發控制類型：<code>Lux index</code>；1 個觸發區域；備註：Group ID: 0，Zone type: rectangle
+   - <strong>Confidence level</strong>：2 層觸發；兩層觸發控制類型皆為 <code>Lux index</code>；每層 1 個觸發區域；備註：Confidence compute type: multiply，Confidence weight: 1.0
+   - <strong>Target point</strong>：2 層觸發；兩層觸發控制類型皆為 <code>Lux index</code>；每層 1 個觸發區域；備註：Target point type: Fixed target point</li>
+<li>在 <strong>SA Description</strong> 欄位中為該 SA 輸入描述性名稱。此名稱將取代 SA 選取清單中的「unnamed」。</li>
+<li>在 <strong>SA SubID</strong> 欄位中輸入唯一的識別碼。</li>
+<li>如有需要，請修改 <strong>SA Enable</strong> 旗標以啟用（1）或停用（0）此 SA。</li>
+<li>如有需要，請修改 <strong>SA Weight</strong> 欄位。<blockquote>
+<p>注意：當決策彙整器（Decision Aggregator）在所有 SA 決策點之間計算加權平均時，會使用此數值來對此 SA 進行加權。</p>
+</blockquote>
+</li>
+<li>依據所規劃的 SA 設計，調校偵測區域、信心水準與目標點的預設結構。請參閱「調校或新增偵測區域」、「調校或新增信心水準」以及「調校目標點調整」等章節。</li>
+</ol>
+<h3>調校或新增偵測區域</h3>
+<ol>
+<li>開啟專案並按一下 <strong>AWB</strong> 分頁。</li>
+<li>在 <strong>Scene Analyzer</strong> 區塊中，選取您要修改的 SA。</li>
+<li>在 <strong>Detection Zones</strong> 區塊中，選取要修改的區域，或按一下綠色加號（+）以新增偵測區域。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/355_imu1502479666622.png" alt="imu1502479666622" loading="lazy">
+</figure>
+<ol start="4">
+<li>在 <strong>Zone Description</strong> 欄位中輸入該區域的描述性名稱。</li>
+<li>決定此偵測區域所屬的群組，並在 <strong>AWB Zone Group</strong> 欄位中輸入群組編號。</li>
+<li>從 <strong>AWB Zone Type</strong> 清單中選取適當的區域類型（矩形 rectangle、三角形 triangle 或 CCT）。</li>
+<li>將 <strong>1st Trigger Level</strong> 保留為 <code>Lux Idx</code>。這是偵測區域唯一可用的觸發類型。</li>
+<li>在第一欄中調整、新增或刪除亮度指數範圍，以設定偏好的亮度等級觸發條件。</li>
+<li>在第二欄中調整或新增項目以設定核心資料。偵測區域的核心資料代表由對應亮度指數觸發所啟用的矩形／三角形頂點座標或 CCT 範圍：
+   - <strong>Rectangle（矩形）</strong> – 設定前兩個項目：<code>[(左上頂點), (右下頂點), (0,0)]</code>
+   - <strong>Triangle（三角形）</strong> – 將全部三個項目設為三角形的三個頂點。
+   - <strong>CCT</strong> – 將第一個項目設為 CCT 範圍：<code>[(lowCCT, highCCT), (0,0), (0,0)]</code></li>
+</ol>
+<h3>調校或新增信心水準</h3>
+<ol>
+<li>開啟專案並按一下 <strong>AWB</strong> 分頁。</li>
+<li>在 <strong>Scene Analyzer</strong> 區塊中，選取您要修改的 SA。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/356_skf1502486850063.png" alt="skf1502486850063" loading="lazy">
+</figure>
+<ol start="3">
+<li>在 <strong>Confidence Levels</strong> 區塊中，從清單選取此 SA 的計算類型（Computation Type）。</li>
+<li>在 <strong>Confidence Levels</strong> 區塊中，選取要修改的信心水準，或按一下綠色加號（+）以新增信心水準。</li>
+<li>如有需要，請更新 <strong>Confidence Weight</strong> 欄位。<blockquote>
+<p>注意：此為套用於指定信心水準的權重，僅在 Confidence Compute Type 為 <code>Weighted Average</code> 時使用。</p>
+</blockquote>
+</li>
+<li>將 <strong>1st Trigger Level</strong> 設為偏好的觸發類型。</li>
+<li>將 <strong>2nd Trigger Level</strong> 設為偏好的觸發類型。若不需要第二層觸發，請將其設為與 <strong>1st Trigger Level</strong> 相同的值。</li>
+<li>在前兩欄中調整、新增或刪除觸發範圍，以設定偏好的觸發條件。</li>
+<li>在最後一欄中調整或新增項目以設定核心資料。信心水準的核心資料代表依據觸發設定所指派的信心水準值。</li>
+</ol>
+<h3>調校目標點調整</h3>
+<blockquote>
+<p>注意：為了讓調校更精準且簡便，請先停用所有其他 SA，再針對信心水準為 1.0 的場景優先調校決策點調整。</p>
+</blockquote>
+<ol>
+<li>開啟專案並按一下 <strong>AWB</strong> 分頁。</li>
+<li>在 <strong>Scene Analyzer</strong> 區塊中，選取您要修改的 SA。</li>
+<li>在 <strong>Target Point</strong> 區塊中，選取 <strong>Target Point</strong>。</li>
+</ol>
+<figure>
+  <img src="../../../image/isp_tuning_image/qualcomm/357_ocw1502487405707.png" alt="ocw1502487405707" loading="lazy">
+</figure>
+<ol start="4">
+<li>從 <strong>Target Point Type</strong> 清單中選取適當的調整方式（固定點或增益調整）。</li>
+<li>將 <strong>1st Trigger Level</strong> 設為偏好的觸發類型。</li>
+<li>將 <strong>2nd Trigger Level</strong> 設為偏好的觸發類型。</li>
+<li>在前兩欄中調整、新增或刪除觸發範圍，以設定偏好的觸發條件。</li>
+<li>在最後一欄中調整或新增項目以設定核心資料。目標點調整的核心資料為指派給符合觸發條件之影像的固定決策點座標或 Rg/Bg 增益值。</li>
+</ol>
+
+<nav class="article-pager" aria-label="上下篇導覽">
+  <a href="./32_AWB_SA_Advanced_Gray_World.html" class="article-pager__btn article-pager__btn--prev">
+    <span class="article-pager__dir">← 上一篇</span>
+    <span class="article-pager__title">32. [AWB] AWB 進階灰世界場景分析器（AGW SA）調校</span>
+    <span class="article-pager__desc">AWB 進階灰世界場景分析器（AGW SA）調校</span>
+  </a>
+  <a href="./34_AWB_SA_Face_Assist.html" class="article-pager__btn article-pager__btn--next">
+    <span class="article-pager__dir">下一篇 →</span>
+    <span class="article-pager__title">34. [AWB] AWB 人臉輔助場景分析器（Face-Assist SA）調校</span>
+    <span class="article-pager__desc">AWB 人臉輔助場景分析器（Face-Assist SA）調校</span>
+  </a>
+</nav>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <button type="button" id="back-to-top-btn" aria-label="返回頂部" title="返回頂部">↑</button>
+
+  <footer id="footer" class="site-footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-col">
+        <span class="footer-label">NAVIGATION</span>
+        <nav class="footer-links" aria-label="頁尾導航">
+          <a href="../../../index.html">首頁</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#latest-video">所有影片</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../study_notes.html">所有筆記</a>
+          <span class="footer-sep">｜</span>
+          <a href="../../../index.html#about">關於我</a>
+        </nav>
+      </div>
+
+      <div class="footer-col footer-col--center">
+        <span class="footer-label">CONNECT</span>
+        <div class="footer-social">
+          <span>在其他地方找到我：</span>
+          <a href="https://www.youtube.com/watch?v=vLJ7L4p3lg4" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="YouTube">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/>
+            </svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="footer-icon-btn" aria-label="Instagram">
+            <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.9a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col footer-col--right">
+        <span class="footer-label">COPYRIGHT</span>
+        <p class="footer-copy">© 2026 Sam Chen. All Rights Reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../../js/article.js"></script>
+</body>
+</html>

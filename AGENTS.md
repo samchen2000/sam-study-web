@@ -62,7 +62,7 @@ Agent 在實作或修改任何頁面與元件時，必須嚴格遵守 `DESIGN.md
 | 主題模組 | 分類入口頁 | 子頁面資料夾 | 對應圖片素材資料夾 |
 | :--- | :--- | :--- | :--- |
 | **IQ 影像教學（影像光學說明）** | `study_notes.html` | `study_notes/` | `image/Study_note_image/` |
-| **ISP 影像調整（影像調整）** | `isp_tunning.html` | `isp_tunning/` | `image/isp_tuning_image/` |
+| **ISP 影像調整（影像調整）** | `isp_tuning.html` | `isp_tuning/` | `image/isp_tuning_image/` |
 | **基礎色彩理論實驗室** | `image_lab.html` | `image_lab/` | `image/image_lab_image/`（或共用 `Study_note_image/`） |
 | **AI 互動學習（AI 學習）** | `ai_interactive.html` | `ai_interactive/` | `image/ai_interactive_image/` |
 

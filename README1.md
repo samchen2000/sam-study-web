@@ -74,8 +74,17 @@ ChromaOptics/
 
 *(後續版本預告：`v0.2.0` 將完成基礎暗房工作站 UI 骨架；`v0.3.0` 上線色溫與白平衡模擬器。)*
 
-修改項目提示詞
+修改項目提示詞 (1)
 在 sam-study-web 資料夾下
 1. 依照網站架構修改 "README.md"
 2. 依照 "contact.html" 的設計,幫我連結到 我的google 試算表中.
+3. 遵循 "AGENTS.md"的規範與規定.
+
+修改項目提示詞 (2)
+在 sam-study-web 資料夾下
+1. 將"學習資料\qualcomm\chromatix_7_IQ_tool.md" 做一個網頁"11-qualcomm_IQ_tuning_flow.html"在"isp_tuning" 資料夾下.
+2. 將 "isp_tunning\"資料夾名稱改為 "isp_tuning\" 與 "isp_tunning.html" 更改名稱為"isp_tuning.html" 因為拼字寫錯, 檢查所有的連結有錯誤幫我修正. 
+3. 將"學習資料\qualcomm\option_flow\"資料夾下的.md 檔案轉成網頁,依照資料夾放在 "isp_tuning\qualcomm\"資料夾下.
+4. 依照 "11-qualcomm_IQ_tuning_flow.html" 的內容,幫我產生連結到對應的網頁 .
+5. 在建立的 "isp_tuning\qualcomm\" 下的網頁,網頁文章下方增加 "上一篇" "下一篇"的按鍵,並增加"上一篇" "下一篇"的網頁說明.
 3. 遵循 "AGENTS.md"的規範與規定.
